@@ -103,10 +103,22 @@ try {
       check(await page.locator('.ac-shottools').first().innerText().then(text => text.includes('Phone acceptance screenshot · static record')), 'the phone screenshot caption must be a complete translated phrase')
     }
   }
+  await open('synthesis')
+  await page.getByRole('button', { name: 'Combine strengths', exact: true }).click()
+  const synthInput = page.getByRole('textbox', { name: 'Synthesis preference (optional, up to 500 characters)', exact: true })
+  await synthInput.fill('Keep the shorter labels')
+  check(await page.getByRole('button', { name: 'Generate synthesis S', exact: true }).isEnabled()
+    && (await page.locator('.ac-synthesis-panel').innerText()).includes('This uses additional model capacity.'), 'English readers see the model cost and can submit an optional preference')
+  // The conversation header is inert while this modal is open. Use the dialog's own selector.
+  const synthesisDialog = page.getByRole('dialog', { name: 'AgentCompare', exact: true })
+  await synthesisDialog.getByRole('combobox', { name: 'Interface language', exact: true }).selectOption('zh-CN')
+  check(await synthesisDialog.getByRole('textbox', { name: /综合偏好/ }).inputValue() === 'Keep the shorter labels', 'changing language preserves the open synthesis draft without making a request')
+  await synthesisDialog.getByRole('combobox', { name: '界面语言', exact: true }).selectOption('en')
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 1000 })
-    for (const state of ['compose', 'judging', 'history', 'recovery', 'retained', 'mixed-preview']) {
+    for (const state of ['compose', 'judging', 'history', 'recovery', 'retained', 'mixed-preview', 'synthesis-five']) {
       await open(state)
+      if (state === 'synthesis-five') await openViewControls(page)
       if (state === 'compose') {
         // The conversation preview resolves separately and can move the next
         // disclosure while a pointer click is being dispatched on narrow screens.
@@ -168,9 +180,10 @@ try {
   await page.screenshot({ path: path.join(output, 'results-first-reverted-en-phone.png') })
   await page.setViewportSize({ width: 1440, height: 1000 })
 
-  for (const theme of ['light', 'dark']) for (const state of ['compose', 'running', 'judging', 'install-failure', 'revealed', 'recovery', 'undo-recovery', 'history', 'history-damaged', 'foreign', 'retained', 'mixed-preview', 'reverted-history']) {
+  for (const theme of ['light', 'dark']) for (const state of ['compose', 'running', 'judging', 'install-failure', 'revealed', 'recovery', 'undo-recovery', 'history', 'history-damaged', 'foreign', 'retained', 'mixed-preview', 'reverted-history', 'synthesis', 'synthesis-five']) {
     await page.emulateMedia({ colorScheme: theme })
     await open(state, `&theme=${theme}`)
+    if (state === 'synthesis') await page.getByRole('button', { name: 'Combine strengths', exact: true }).click()
     await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' })
     const result = await page.evaluate(async () => window.axe.run(document.querySelector('[role=dialog]') ?? document.querySelector('.ac-composer-settings'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] } }))
     check(result.violations.length === 0, `${state} English ${theme}: ${JSON.stringify(result.violations.map(v => ({ id: v.id, elements: v.nodes.map(n => n.target) })))}`)

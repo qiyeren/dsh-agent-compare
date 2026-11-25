@@ -9,8 +9,10 @@
 export declare const RUN_SCHEMA = "agent-compare.run/v2";
 export declare const RUN_COORDINATION = "sqlite-run/v1";
 export declare const LEGACY_SCHEMAS: readonly string[];
-/** A comparison has 2–4 candidates, labelled in order. */
-export declare const CANDIDATE_LABELS: readonly ['A', 'B', 'C', 'D'];
+/** Start with 2–4 originals; an explicit synthesis may append exactly one S. */
+export declare const ORIGINAL_CANDIDATE_LABELS: readonly ['A', 'B', 'C', 'D'];
+export declare const CANDIDATE_LABELS: readonly ["A", "B", "C", "D", "S"];
+export declare const MAX_SYNTHESIS_PREFERENCE = 500;
 export type CandidateLabel = typeof CANDIDATE_LABELS[number];
 export declare const MIN_CANDIDATES = 2;
 export declare const MAX_CANDIDATES = 4;

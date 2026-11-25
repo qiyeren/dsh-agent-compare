@@ -28,5 +28,6 @@ export type PromptScope = {
 export interface PromptComparison {
     readonly candidates: number;
     readonly blind: boolean;
+    readonly synthesis?: boolean;
 }
 export declare function candidatePrompt(task: string, strategy: Strategy, isolation: 'own-root' | 'shared-root', conversationContext?: string, scope?: PromptScope, comparison?: PromptComparison): string;

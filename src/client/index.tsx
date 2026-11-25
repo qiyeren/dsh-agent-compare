@@ -27,6 +27,7 @@ import { runningTool, LiveSteps, ReplyBlock, StepsPanel, StepsToggle, useTrace, 
 import { STYLE_CATALOG } from './style-catalog.js'
 import { Banner, ChangeSummary, DiffViewer, FailureMark, ReviewPaths } from './review.js'
 import { StaleBackendNotice } from './version.js'
+import { canRequestSynthesis, SynthesisControl } from './synthesis.js'
 export const name = 'agent-compare-client'
 export const inject = ['slots', 'remote', 'remote.commands']
 interface SlotsLike {
@@ -337,7 +338,7 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
     return undefined
   }, [picked, revealed, run.blind])
   return (
-    <section ref={card} className={`ac-card${picked ? ' picked' : revealed && run.choice?.pick && run.choice.pick !== 'none' ? ' ac-alternative' : ''}`} data-label={c.label} aria-label={t("候选 {0}", { 0: c.label })} hidden={hidden}>
+    <section ref={card} className={`ac-card${picked ? ' picked' : revealed && run.choice?.pick && run.choice.pick !== 'none' ? ' ac-alternative' : ''}`} data-label={c.label} aria-label={t("候选 {0}", { 0: c.label })} hidden={hidden} tabIndex={-1}>
       <div className="ac-card-head">
         <div className="ac-row">
           <span className="ac-label">{c.label}
@@ -345,6 +346,7 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
               <WhaleFace stage={c.stage} picked={picked} eligible={c.verdict?.eligible}/>}
           </span>
           <StagePill c={c} />
+          {c.label === 'S' && <span className="ac-pill" title={t("综合版另行生成，不替代原版。")}>{t("综合版")}</span>}
           {picked && <span className="ac-pill brand ac-picked ac-seal">{t("你的选择")}</span>}
           {c.previewKind === 'dev' && live && run.acceptance.checks.includes('build') && <span className="ac-pill warn" title={t("构建没有通过，这是开发模式，只供观察")}>{t("开发模式")}</span>}
           {c.stage === 'ready' && c.result === 'answer' && <span className="ac-pill">{t("回答")}</span>}
@@ -634,14 +636,15 @@ function ActionBar({ run, sessionId, busy, pending, act, onDone, onContinue, exc
   const pick = run.choice?.pick
   const picked = run.candidates.find((c) => c.label === pick)
   const retrying = run.candidates.filter(c => c.verificationHistory?.length && busyStage(c.stage))
-  const total = Math.max(...(retrying.length ? retrying : run.candidates).map(elapsed))
+  const activeS = run.candidates.find(c => c.label === 'S' && (c.stage === 'queued' || busyStage(c.stage)))
+  const total = Math.max(...(retrying.length ? retrying : activeS ? [activeS] : run.candidates).map(elapsed))
   const ready = run.candidates.filter((c) => c.stage === 'ready').length
   switch (run.state) {
     case 'running':
       return (
         <div className="ac-bar running">
-          <span className="ac-bar-text">{retrying.length ? t("正在重新验收 {0} · 本次已用 ", { 0: retrying.map(c => c.label).join('、') }) : t("{0} 个版本并行进行中 · 已用 ", { 0: run.candidates.length })}<strong>{fmt(total)}</strong>{ready ? t(" · {0} 个已可体验", { 0: ready }) : ''}</span>
-          <button className="ac-btn danger" disabled={busy} onClick={() => act('cancel')}>{retrying.length ? t("停止验收") : t("全部停止")}</button>
+          <span className="ac-bar-text">{retrying.length ? t("正在重新验收 {0} · 本次已用 ", { 0: retrying.map(c => c.label).join('、') }) : activeS ? t("综合版 S · 已用 ") : t("{0} 个版本并行进行中 · 已用 ", { 0: run.candidates.length })}<strong>{fmt(total)}</strong>{ready ? t(" · {0} 个已可体验", { 0: ready }) : ''}</span>
+          <button className="ac-btn danger" disabled={busy} onClick={() => act('cancel', activeS ? { label: 'S' } : {})}>{retrying.length ? t("停止验收") : activeS ? t("停止综合版 S") : t("全部停止")}</button>
         </div>
       )
     case 'judging':
@@ -691,14 +694,14 @@ function ActionBar({ run, sessionId, busy, pending, act, onDone, onContinue, exc
         <div className="ac-bar">
           <span className="ac-bar-text">{text}</span>
           {picked !== undefined && !run.choice?.reasons?.length && !run.choice?.note && <WhyLink pick={picked.label} />}
-          {alternatives.map(c => <button key={c.label} className={`ac-btn${!eligible && c.verdict?.eligible ? ' primary' : ''}`} disabled={busy} onClick={() => act('choose', { pick: c.label })} title={t("揭晓后改选；最初的盲选结果仍保留在记录中。")}>{t("改选 {0}", { 0: c.label })}</button>)}
+          {alternatives.map(c => <button key={c.label} className={`ac-btn${!eligible && c.verdict?.eligible ? ' primary' : ''}`} disabled={busy} onClick={() => act('choose', { pick: c.label })} title={run.blind === false ? t("改选不会删除最初的选择记录。") : t("揭晓后改选；最初的盲选结果仍保留在记录中。")}>{t("改选 {0}", { 0: c.label })}</button>)}
           {(pick === 'none' || picked === undefined || (!eligible && !folder && !answer)) && <RerunControl run={run} sessionId={sessionId} busy={busy} act={act} />}
           {!answer && <button className="ac-btn" disabled={busy} onClick={() => act('reviewCopyCleanup')}>{t("整理工作副本")}</button>}
           {answer && picked?.answer && <CopyButton className="ac-btn" text={picked.answer} label={t("复制回答")} title={t("复制选中回答的原文")} />}
           {answer && onContinue && <button className="ac-btn primary" disabled={busy} onClick={onContinue} title={t("退出比较模式，在原输入框中继续。比较记录仍然保留。")}>{t("继续主对话")}</button>}
-          {picked !== undefined && !folder && !answer && <button className="ac-btn" disabled={busy} onClick={() => act('adopt', { mode: 'branch' })} title={t("只新建分支（含一个提交），不切换、不改当前文件")}>{t("另存为分支")}</button>}
-          {picked !== undefined && !folder && !answer && eligible && <button className="ac-btn primary" disabled={busy} onClick={() => act('reviewAdoption')}>{t("审查并采用 ")}{pick}</button>}
-          {picked !== undefined && folder && !answer && run.target?.folder && <button className="ac-btn primary" disabled={busy} onClick={() => act('adopt', { mode: 'folder' })} title={t("新建一个文件夹保存选中的文件；不会覆盖或改动已有文件，之后可以撤销")}>{t("保存到当前目录")}</button>}
+          {picked !== undefined && !folder && !answer && <button className="ac-btn" disabled={busy} onClick={() => act(pick === 'S' ? 'reviewExport' : 'adopt', { mode: 'branch', expectedPick: picked.label })} title={t("只新建分支（含一个提交），不切换、不改当前文件")}>{t("另存为分支")}</button>}
+          {picked !== undefined && !folder && !answer && eligible && <button className="ac-btn primary" disabled={busy} onClick={() => act('reviewAdoption', { expectedPick: picked.label })}>{t("审查并采用 ")}{pick}</button>}
+          {picked !== undefined && folder && !answer && run.target?.folder && <button className="ac-btn primary" disabled={busy} onClick={() => act(pick === 'S' ? 'reviewExport' : 'adopt', { mode: 'folder', expectedPick: picked.label })} title={t("新建一个文件夹保存选中的文件；不会覆盖或改动已有文件，之后可以撤销")}>{t("保存到当前目录")}</button>}
         </div>
       )
     }
@@ -855,8 +858,9 @@ function Banners({ run, recordOnly = false }: { run: Run; recordOnly?: boolean }
   const pickedTitle = run.candidates.find((c) => c.label === pick)?.strategy?.title
   const a = run.adoption
   const bad = a && ['blocked', 'rolled-back', 'needs-recovery'].includes(a.state)
+  const originalCount = run.candidates.filter(c => c.label !== 'S').length
   const comparison = revealed && pick !== undefined ? <>
-    <div className="ac-decision-result">{run.blind === false ? t("公开对比，") : ''}{t("{0} 版，", { 0: run.candidates.length })}{run.mode === 'same-model' ? t("同一模型、不同风格。") : t("不同模型、同一风格。")}{t("你选了 ")}<strong>{pick === 'none' ? t("都不满意") : `${pick}${pickedTitle ? `（${pickedTitle}）` : ''}`}</strong>{run.choice?.initialPick !== undefined && <>{t("（揭晓后改选；盲选时选了 {0}）", { 0: run.choice.initialPick === 'none' ? t("都不满意") : run.choice.initialPick })}</>}{fav !== undefined && <>{t("；程序验收倾向 ")}<strong>{fav === 'tie' ? t("持平") : fav === 'none' ? t("无") : fav}</strong></>}
+    <div className="ac-decision-result">{run.blind === false ? t("公开对比，") : ''}{t("{0} 版，", { 0: originalCount })}{run.mode === 'same-model' ? t("同一模型、不同风格。") : t("不同模型、同一风格。")}{originalCount !== run.candidates.length && t("另有综合版 S。")}{t("你选了 ")}<strong>{pick === 'none' ? t("都不满意") : `${pick}${pickedTitle ? `（${pickedTitle}）` : ''}`}</strong>{run.choice?.initialPick !== undefined && <>{run.blind === false ? t("（最初选了 {0}）", { 0: run.choice.initialPick === 'none' ? t("都不满意") : run.choice.initialPick }) : t("（揭晓后改选；盲选时选了 {0}）", { 0: run.choice.initialPick === 'none' ? t("都不满意") : run.choice.initialPick })}</>}{fav !== undefined && <>{t("；程序验收倾向 ")}<strong>{fav === 'tie' ? t("持平") : fav === 'none' ? t("无") : fav}</strong></>}
       {pick !== 'none' && fav !== undefined && fav !== 'tie' && fav !== 'none' && fav !== pick ? t("。你的选择和验收结论不同。") : '。'}</div>
     <div className="disclaimer">{t("单次任务的结果不代表模型或策略的整体优劣。")}</div>
   </> : null
@@ -917,6 +921,13 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
   // Narrowing down is a view of this card only; the record keeps every candidate.
   const [excluded, setExcluded] = useState<ReadonlySet<Label>>(new Set())
   const grid = useRef<HTMLDivElement>(null)
+  const keyboardFocus = useRef<Label | undefined>(undefined)
+  useLayoutEffect(() => {
+    if (keyboardFocus.current && keyboardFocus.current === layout) {
+      grid.current?.querySelector<HTMLElement>(`:scope > .ac-card[data-label="${layout}"]`)?.focus()
+    }
+    keyboardFocus.current = undefined
+  }, [layout])
   const beforeLayout = useRef(new Map<string,DOMRect>())
   function measureCards(): void {
     beforeLayout.current.clear()
@@ -937,7 +948,12 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
     beforeLayout.current.clear()
   }, [excluded])
   useEffect(() => { setExcluded(new Set()); setLayout('side'); setAlignPages(false) }, [runId])
-  const [preflight, setPreflight] = useState<{ ok: boolean; reasons: string[]; overlapping?: string[]; rehearsal?: boolean; protectedWorktreeApply?: boolean }>()
+  type Preflight = { ok: boolean; reasons: string[]; overlapping?: string[]; rehearsal?: boolean; protectedWorktreeApply?: boolean }
+  type Review = Preflight & { pick: Label; mode: 'worktree' | 'folder' | 'branch'; target: string | undefined }
+  const [review, setPreflight] = useState<Review>()
+  const reviewTarget = review?.mode === 'folder' ? run?.target?.folder : run?.baseline.repoRoot
+  const preflight = review && run?.state === 'revealed' && review.pick === run.choice?.pick && review.target === reviewTarget ? review : undefined
+  useEffect(() => { setPreflight(undefined) }, [run?.choice?.pick, run?.state, run?.target?.folder, run?.baseline.repoRoot])
   const publish = useCallback((next: Run, expectedId: string): void => {
     if (!mounted.current || activeId.current !== expectedId || next.runId !== expectedId) return
     setRun(previous => previous?.runId === next.runId && typeof previous.rev === 'number' && typeof next.rev === 'number'
@@ -999,6 +1015,16 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
     }
     if (!run || run.runId !== runId || action.current.pending || copyBusy) return
     if (run?.control?.allowed === false) { setErr(run.control.reason ?? t("当前仅可查看这次比较")); return }
+    if (method === 'synthesize' && !canRequestSynthesis(run, sessionId)) return
+    const expectedPick = run.choice?.pick
+    if (['reviewAdoption', 'reviewExport', 'adopt'].includes(method) &&
+      (run.state !== 'revealed' || !expectedPick || expectedPick === 'none' || extra.expectedPick !== expectedPick)) {
+      setPreflight(undefined); setErr(t("选择已变化，请重新核对要写入的候选。")); return
+    }
+    if (method === 'reviewExport' && expectedPick === 'S' && (extra.mode === 'folder' || extra.mode === 'branch')) {
+      const target = extra.mode === 'folder' ? run.target?.folder : run.baseline.repoRoot
+      setPreflight({ pick: expectedPick, mode: extra.mode, target, ok: !!target, reasons: target ? [] : [t("记录中未提供项目路径")] }); return
+    }
     if (method === 'cleanup' || method === 'reviewCopyCleanup') {
       if (!REVEALED.has(run.state) && run.choice === undefined) { setErr(t("请先结束选择，再查看副本清单；尚未删除任何内容。")); return }
       setCopyRequest(previous => ({ runId, id: (previous?.id ?? 0) + 1 }))
@@ -1014,8 +1040,12 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
     setPending(method)
     if (method==='adopt') ownAdoption.current=runId
     setErr(undefined)
-    if (method === 'reviewAdoption') {
-      call<NonNullable<typeof preflight>>('preflight', { runId, sessionId, ...extra }).then(value => { if (current()) setPreflight(value.protectedWorktreeApply === true ? value : { ...value, ok: false, reasons: [t("插件服务尚未启用文件交接保护。请重启 DSH 后重新审查；也可以先另存为分支。")] }) }, failed).finally(finished)
+    if (method === 'reviewAdoption' && expectedPick && expectedPick !== 'none') {
+      call<Preflight>('preflight', { runId, sessionId, ...extra }).then(value => {
+        if (!current()) return
+        setPreflight({ ...value, ...(value.protectedWorktreeApply === true ? {} : { ok: false, reasons: [t("插件服务尚未启用文件交接保护。请重启 DSH 后重新审查；也可以先另存为分支。")] }),
+          pick: expectedPick, mode: 'worktree', target: run.baseline.repoRoot })
+      }, failed).finally(finished)
       return
     }
     if (method === 'rerun') {
@@ -1070,10 +1100,10 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
   const operationBlocked = busy || copyBusy || run.control?.allowed === false
   const blocked = operationBlocked || confirmation !== undefined
   const confirmationLabel = confirmation?.method === 'choose'
-    ? confirmation.extra.pick === 'none' ? t("都不采用并揭晓") : t("选择 {0} 并揭晓", { 0: LABELS.find(label => label === confirmation.extra.pick) ?? '' })
-    : confirmation?.method === 'adopt' ? confirmation.extra.mode === 'branch' ? t("另存 {0} 为分支", { 0: run.choice?.pick ?? '' }) : t("采用候选 {0}", { 0: run.choice?.pick ?? '' }) : undefined
+    ? confirmation.extra.pick === 'none' ? t("都不采用并揭晓") : t("选择 {0} 并揭晓", { 0: run.candidates.find(c => c.label === confirmation.extra.pick)?.label ?? '' })
+    : confirmation?.method === 'adopt' ? confirmation.extra.mode === 'branch' ? t("另存 {0} 为分支", { 0: String(confirmation.extra.expectedPick ?? '') }) : t("采用候选 {0}", { 0: String(confirmation.extra.expectedPick ?? '') }) : undefined
   // An open comparison shows every identity from the start.
-  const revealed = REVEALED.has(run.state) || run.choice !== undefined || run.blind === false
+  const revealed = REVEALED.has(run.state) || run.revealedAt !== undefined || run.choice !== undefined || run.blind === false
   const judging = run.state === 'judging'
   const shown = run.candidates.filter(c => !excluded.has(c.label))
   const visibleCards = judging ? shown : run.candidates
@@ -1084,13 +1114,17 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
   const restore = (label: Label): void => { measureCards(); setExcluded(previous => { const next = new Set(previous); next.delete(label); return next }) }
   const keyboard = (event: React.KeyboardEvent): void => {
     // Digits focus a version, 0 shows them all; typing in a field is never taken over.
-    if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented || event.nativeEvent.isComposing || !/^[0-4]$/.test(event.key)) return
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented || event.nativeEvent.isComposing || !/^\d$/.test(event.key)) return
     const target = event.target as HTMLElement
     if (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"]')) return
     const index = Number(event.key)
     if (index === 0) { setLayout('side'); event.preventDefault(); return }
     const candidate = run.candidates[index - 1]
-    if (candidate && !excluded.has(candidate.label)) { setLayout(candidate.label); event.preventDefault() }
+    if (candidate && (!judging || !excluded.has(candidate.label))) {
+      // The previously focused control may be in the card we are about to hide.
+      if (layout !== candidate.label && grid.current?.contains(target)) keyboardFocus.current = candidate.label
+      setLayout(candidate.label); event.preventDefault()
+    }
   }
   const continueConversation = sessionId ? (): void => {
     if (!leaveMode(sessionId)) { setErr(t("消息正在提交，请等它结束后继续对话。")); return }
@@ -1113,13 +1147,25 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
       {(err || readErr) && <div className="ac-error" role="alert" style={{ marginTop: 12 }}><Diagnostic text={err ?? readErr} /></div>}
       {confirmation && <div ref={confirmationBox} tabIndex={-1} className="ac-review" role="region" aria-label={t("跨对话操作确认")} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setConfirmation(undefined) } }}><div><b>{t("这次比较来自另一个对话")}</b><p>{t("请确认要操作的项目：")}{run.baseline.repoRoot ?? t("记录中未提供项目路径")}</p><p>{t("运行编号：")}<code>{runId}</code>{t(" · 将执行：")}{confirmationLabel ?? ({ choose: t("选择并揭晓"), reviewAdoption: t("审查采用"), adopt: t("采用候选"), revert: t("撤销采用"), recover: t("恢复文件"), cancel: t("停止比较"), cancelAdoption: t("停止采用预演"), salvage: t("验收已有改动"), retryVerification: t("重新验收"), reopenPreview: t("重新打开预览") } as Record<string, string>)[confirmation.method] ?? t("更新这次比较")}</p><p>{t("确认仅适用于这一次操作，仍会重新核验项目、候选与归属。")}</p></div><div className="ac-row"><button className="ac-btn" onClick={() => setConfirmation(undefined)}>{t("取消操作")}</button><button className="ac-btn primary" disabled={cancelBusy || (confirmation.method === 'cancelAdoption' ? run.control?.allowed === false : operationBlocked)} onClick={() => { const next = confirmation; setConfirmation(undefined); act(next.method, { ...next.extra, confirmOtherSession: true }) }}>{t("确认本次操作")}</button></div></div>}
       <div ref={adoptionDock} className="ac-action-dock">{run.state === 'running' && !compact && <RunRing />}<ActionBar run={run} {...(sessionId ? { sessionId } : {})} busy={busy || copyBusy || !!confirmation} pending={confirmation ? 'confirmation' : cancelBusy ? 'cancelAdoption' : pending} act={act} excluded={judging ? excluded : new Set()} {...(onDone ? { onDone } : {})} {...(continueConversation ? { onContinue: continueConversation } : {})} /></div>
+      <SynthesisControl key={`synthesis:${runId}`} run={run} sessionId={sessionId} busy={blocked} pending={pending === 'synthesize'}
+        submit={preference => act('synthesize', preference ? { preference } : {})} view={() => {
+          if (excluded.has('S')) restore('S')
+          if (layout === 'S') grid.current?.querySelector<HTMLElement>('.ac-card[data-label="S"]')?.focus()
+          else { keyboardFocus.current = 'S'; setLayout('S') }
+        }} />
       {!!run.leftovers?.length && <section className="ac-banner warn" role="status" aria-label={t("资源清理状态")}><div><b>{run.state === 'adopted' ? t("采用已完成，仍有资源等待清理") : t("仍有资源等待清理")}</b><p>{t("可以重试清理。清理只处理本次比较拥有的资源。")}</p><ul>{run.leftovers.map((detail, index) => <li key={index}>{detail}</li>)}</ul><button className="ac-btn" disabled={blocked} onClick={() => act('cleanup')}>{t("重试清理")}</button></div></section>}
-      {preflight && <section className="ac-review" aria-label={t("采用前审查")} role="region"><div><b>{preflight.ok ? t("目标核验通过，请确认采用") : t("当前无法采用")}</b><p className="ac-project-path">{t("目标：")}{run.baseline.repoRoot ?? t("本次比较的项目")}</p><p>{preflight.ok ? preflight.rehearsal ? t("项目有新改动，将先合并到临时副本中重新验收。") : t("将写入选中版本；不自动提交，保留暂存状态。") : preflight.reasons.join('；')}</p>{preflight.ok && <ReviewPaths candidate={run.candidates.find(c=>c.label===run.choice?.pick)}/>}
-          {preflight.ok && <p>{t("先保留原始文件，再交接候选。交接时出现新编辑会停止并保留双方内容；请等操作完成后再继续编辑涉及的文件。")}</p>}{preflight.overlapping?.length ? <code>{preflight.overlapping.join('、')}</code> : null}</div><div className="ac-row"><button className="ac-btn" onClick={() => setPreflight(undefined)}>{t("返回审查")}</button><button className="ac-btn primary" disabled={blocked || !preflight.ok} onClick={() => act('adopt', { mode: 'worktree' })}>{t("确认采用 ")}{run.choice?.pick}</button></div></section>}
+      {preflight && preflight.mode !== 'worktree' && <section className="ac-review" aria-label={t("保存综合版前确认")}><div>
+        <b>{preflight.mode === 'folder' ? t("保存综合版 S 到新文件夹？") : t("将综合版 S 另存为分支？")}</b>
+        <p className="ac-project-path">{t("目标：")}{preflight.target ?? t("记录中未提供项目路径")}</p>
+        <p>{preflight.mode === 'folder' ? t("在上述目录中新建文件夹，不覆盖已有文件。") : t("在上述仓库新建分支（含一个提交），不切换、不改当前文件。")}</p>
+      </div><div className="ac-row"><button className="ac-btn" onClick={() => setPreflight(undefined)}>{t("取消操作")}</button>
+        <button className="ac-btn primary" disabled={blocked || !preflight.ok} onClick={() => act('adopt', { mode: preflight.mode, expectedPick: preflight.pick })}>{t("确认保存综合版 S")}</button></div></section>}
+      {preflight?.mode === 'worktree' && <section className="ac-review" aria-label={t("采用前审查")} role="region"><div><b>{preflight.ok ? t("目标核验通过，请确认采用") : t("当前无法采用")}</b><p className="ac-project-path">{t("目标：")}{run.baseline.repoRoot ?? t("本次比较的项目")}</p><p>{preflight.ok ? preflight.rehearsal ? t("项目有新改动，将先合并到临时副本中重新验收。") : t("将写入选中版本；不自动提交，保留暂存状态。") : preflight.reasons.join('；')}</p>{preflight.ok && <ReviewPaths candidate={run.candidates.find(c=>c.label===run.choice?.pick)}/>}
+          {preflight.ok && <p>{t("先保留原始文件，再交接候选。交接时出现新编辑会停止并保留双方内容；请等操作完成后再继续编辑涉及的文件。")}</p>}{preflight.overlapping?.length ? <code>{preflight.overlapping.join('、')}</code> : null}</div><div className="ac-row"><button className="ac-btn" onClick={() => setPreflight(undefined)}>{t("返回审查")}</button><button className="ac-btn primary" disabled={blocked || !preflight.ok} onClick={() => act('adopt', { mode: 'worktree', expectedPick: preflight.pick })}>{t("确认采用 ")}{preflight.pick}</button></div></section>}
       <Banners run={run} />
       <div className="ac-compare-tools"><button type="button" className="ac-view-trigger" aria-expanded={viewsOpen} aria-controls={viewControlsId}
         onClick={() => setViewsOpen(value => !value)}>{t("视图")} <span aria-hidden="true">⌄</span></button>
-        <div className="ac-view-controls" id={viewControlsId} data-open={viewsOpen}><div className="ac-seg" role="group" aria-label={t("比较布局")} title={t("在卡片里按 1–{0} 专注某一版，按 0 回到全部", { 0: run.candidates.length })}>{(['side', ...run.candidates.filter(c => !excluded.has(c.label) || !judging).map(c => c.label)] as const).map((v) => { const text = v === 'side' ? (run.candidates.length > 2 ? t("全部并排") : t("并排比较")) : t("专注 {0}", { 0: v }); return <button key={v} className={layout === v ? 'on' : ''} aria-pressed={layout === v} data-text={text} data-shortcut={v==='side' ? 0 : LABELS.indexOf(v)+1} onClick={() => setLayout(v)}>{text}</button> })}</div>{!contentOnly && <div className="ac-seg" aria-label={t("预览尺寸")}>{([['adaptive', t("适应窗口")], ['desktop', t("桌面 1280")], ['phone', t("手机 390")]] as const).map(([value, text]) => <button key={value} className={device === value ? 'on' : ''} aria-pressed={device === value} data-text={text} onClick={() => setDevice(value)}>{text}</button>)}</div>}{canAlignPages && <div className="ac-seg ac-align-pages"><button type="button" aria-pressed={alignPages} className={alignPages ? 'on' : ''} onClick={() => setAlignPages(value => !value)}>{t("对齐网页")}</button></div>}</div><span className="ac-meta">{previewHint}</span></div>
+        <div className="ac-view-controls" id={viewControlsId} data-open={viewsOpen} onKeyDown={keyboard}><div className="ac-seg" role="group" aria-label={t("比较布局")} title={t("在卡片里按 1–{0} 专注某一版，按 0 回到全部", { 0: run.candidates.length })}>{(['side', ...run.candidates.filter(c => !excluded.has(c.label) || !judging).map(c => c.label)] as const).map((v) => { const text = v === 'side' ? (run.candidates.length > 2 ? t("全部并排") : t("并排比较")) : t("专注 {0}", { 0: v }); const shortcut = v === 'side' ? '0' : String(run.candidates.findIndex(c => c.label === v) + 1); return <button key={v} type="button" className={layout === v ? 'on' : ''} aria-pressed={layout === v} aria-keyshortcuts={shortcut} data-text={text} data-shortcut={shortcut} onClick={() => setLayout(v)}>{text}</button> })}</div>{!contentOnly && <div className="ac-seg" aria-label={t("预览尺寸")}>{([['adaptive', t("适应窗口")], ['desktop', t("桌面 1280")], ['phone', t("手机 390")]] as const).map(([value, text]) => <button key={value} className={device === value ? 'on' : ''} aria-pressed={device === value} data-text={text} onClick={() => setDevice(value)}>{text}</button>)}</div>}{canAlignPages && <div className="ac-seg ac-align-pages"><button type="button" aria-pressed={alignPages} className={alignPages ? 'on' : ''} onClick={() => setAlignPages(value => !value)}>{t("对齐网页")}</button></div>}</div><span className="ac-meta">{previewHint}</span></div>
       {previewHosts.length > 0 && <details className="ac-preview-limits"><summary>{t("预览环境与限制")}</summary><p>{independentHosts ? t("候选使用独立本地地址，避免同名 Cookie 相互影响。") : t("这条旧记录的预览没有独立本地域名，两个端口的 Cookie 可能相互影响；建议使用当前版本重新开始比较。")}{t("嵌入页面仍受浏览器的 Cookie 与存储策略限制；登录、外部后端和共享数据库暂不在支持范围内。重新启动预览会更换浏览器地址，页面内临时数据不保留；比较记录和验收截图仍保留。外部标签页可能使用不同的存储上下文。")}</p></details>}
       <div ref={grid} className={`ac-grid count-${layout === 'side' ? (judging ? shown.length : run.candidates.length) : 1}${layout !== 'side' ? ' focus' : ''}`} data-state={run.state} data-align-pages={canAlignPages && alignPages} onKeyDown={keyboard}>
         {run.candidates.map((c) => judging && excluded.has(c.label)

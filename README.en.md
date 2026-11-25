@@ -117,6 +117,8 @@ After restarting DSH, enable **A|B at the bottom left of the conversation compos
 5. The conversation renders a persistent A|B card with **answers, files or runnable web pages**. Live pages support clicking and typing. In a new conversation without a chat timeline, the same record appears above the composer. Adaptive views support direct interaction. Matching desktop/phone sizes are available, and you can focus one version (press 1–4 in the card, 0 for all). With three or four versions, **Set aside** the ones you have ruled out so the rest move up side by side. Expand the card for closer inspection.
 6. Choose a version or **None of these**. A blind pick reveals models and styles; an open comparison shows them from the start. For project changes that pass checks, **Review and adopt** shows the target, differences and preflight before a separate write confirmation. Outside Git, save into a new folder. Answers require no file adoption. **Continue conversation** returns to the composer, retaining the choice and recovery record.
 
+**New in this fork: synthesize a candidate (S).** Once at least two originals are ready and before adoption, open the synthesis control in the original conversation. Leave the preference empty or say what to keep, such as “A’s layout and B’s keyboard navigation.” This starts one additional candidate with the current conversation’s model, at most once per run. S reads the sealed results and starts from the same baseline; it gets its own preview or answer and the same checks. Generating S does not reveal, replace, choose or adopt anything. Compare it with the originals, then select and confirm separately if you want its files. An answer-only result writes no files.
+
 The example selector offers a smaller search-and-clear case or the full filtering/mobile case and remembers the choice. It creates a separate repository in the same conversation, preserving unrelated drafts; adoption targets that example repository. Every version uses the configured real model and consumes usage. Smaller scope is not a fixed-time guarantee. [Example scope and timing](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/first-use.md).
 
 Use **comparison records** and **tutorial** at the upper right of new or existing conversations. History retains the task, checks, choice, adoption and undo. When previews stop, verification screenshots remain available.
@@ -369,6 +371,8 @@ Binding does not infer every file an arbitrary program can read dynamically. Pro
 | Projects | Answers, files and web pages; folders outside Git, repositories with or without commits, repository subfolders, Vite, non-Vite Node projects and static sites. See [folders and project types](docs/workspaces-and-projects.md#english), and the [execution matrix](docs/package-managers.md) for complete package-manager checks and known limitations |
 
 ### Verified (maintained through current CI and the cases below)
+
+Fork-specific smoke test: after `npm run build`, run `node scripts/smoke.mjs --synthesize`. A scripted model combines A’s clear control with B’s keyboard focus style. Git, Vite, the browser checks and adoption rehearsal are real. S passes independently without being chosen or adopted; explicit choice and confirmation preserve unrelated user edits. This test does not call a model provider.
 
 The cases below retain their original source and tool versions. 1.2.0 scripts use the baseline above; historical run numbers are not presented as new-version measurements.
 

@@ -11,8 +11,10 @@ export const RUN_SCHEMA = 'agent-compare.run/v2'
 export const RUN_COORDINATION = 'sqlite-run/v1'
 export const LEGACY_SCHEMAS: readonly string[] = ['agent-compare.run/v1']
 
-/** A comparison has 2–4 candidates, labelled in order. */
-export const CANDIDATE_LABELS = ['A', 'B', 'C', 'D'] as const
+/** Start with 2–4 originals; an explicit synthesis may append exactly one S. */
+export const ORIGINAL_CANDIDATE_LABELS = ['A', 'B', 'C', 'D'] as const
+export const CANDIDATE_LABELS = [...ORIGINAL_CANDIDATE_LABELS, 'S'] as const
+export const MAX_SYNTHESIS_PREFERENCE = 500
 export type CandidateLabel = typeof CANDIDATE_LABELS[number]
 export const MIN_CANDIDATES = 2
 export const MAX_CANDIDATES = 4

@@ -1,4 +1,4 @@
-import type { Strategy } from './types.ts';
+import type { Candidate, Strategy } from './types.ts';
 export type TraceItemKind = 'thinking' | 'text' | 'tool';
 export interface TraceItem {
     readonly kind: TraceItemKind;
@@ -58,7 +58,9 @@ export declare const MASK = "\u2592\u2592";
  * of the same words ("font-weight: bold", "一个极简的页面") stays readable.
  */
 export declare function maskStyle(text: string, strategy?: Strategy): string;
-export declare function maskTrace(trace: Trace, strategy?: Strategy): Trace;
+/** An S reply can identify any source, not just its own style. Compile once per public result/trace. */
+export declare function synthesisTextMask(candidates: readonly Candidate[]): (text: string) => string;
+export declare function maskTrace(trace: Trace, strategy?: Strategy, synthesisCandidates?: readonly Candidate[]): Trace;
 /**
  * What a reader is shown of a stored trace. Before a blind pick, words that
  * name the version's style are masked. A summary keeps the counts and the
@@ -69,6 +71,7 @@ export declare function traceView(stored: Trace, options: {
     blind: boolean;
     strategy?: Strategy;
     summary?: boolean;
+    synthesisCandidates?: readonly Candidate[];
 }): Trace & {
     masked: boolean;
 };

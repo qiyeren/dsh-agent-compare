@@ -1,10 +1,11 @@
-import { canRetryVerification, favoured, verdictOf } from './run-view.ts'
+import { canRetryVerification, favoured, synthesisUnavailable, verdictOf } from './run-view.ts'
+import { synthesisInstructions } from './synthesis-input.ts'
 export { publicView, verdictOf, type PublicCandidate, type PublicRun } from './run-view.ts'
 import { planCopyCleanup, type CopyCleanupPlan } from './copy-resources.ts'
 import path from 'node:path'
 import { randomBytes, randomInt } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, readdir, rm, rmdir } from 'node:fs/promises'
+import { mkdir, rm, rmdir } from 'node:fs/promises'
 import { addOwnedWorktree, ALWAYS_EXCLUDED, YARN_RUNTIME_FILES, captureChange, changedPaths, commitTree, dropRefs, ensureWorktreePool, git, gitTry, headCommit, ownedCopyTree, ownedWorktreeAdmin, pinRef, readPatchSha, removeOwnedWorktree, snapshotTree, treeOf, withRepositoryWrite, writePatch, type OwnedCopy } from './git.ts'
 import { adoptAsBranch, AdoptError, CandidateWriteError, checkWritten, pinPreAdopt, preflight, targetChanges, undoAdoption, writeCandidate, type NameStatus } from './adopt.ts'
 import { newFileTransferRef } from './file-transfer.ts'
@@ -23,7 +24,7 @@ import { isRunId } from './record-validation.ts'
 import { BALANCED, candidatePrompt, DEFAULT_STRATEGIES } from './strategies.ts'
 import { readTrace, traceFile, writeTrace, type Trace } from './trace.ts'
 import { copyTree, manifestDigests, removeTree, sameManifests, stageManifests, warmable } from './deps-warm.ts'
-import { CANDIDATE_LABELS, MAX_CANDIDATES, MAX_PICK_NOTE, MIN_CANDIDATES, PICK_REASONS, RUN_COORDINATION, RUN_SCHEMA, type PickReason, type Acceptance, type AgentRoute, type Candidate, type CandidateLabel, type CandidateStage, type CheckResult, type ChecksSpec, type FolderTarget, type PreviewInfo, type RunRecord, type Strategy, type Usage, type Verdict } from './types.ts'
+import { ORIGINAL_CANDIDATE_LABELS, MAX_SYNTHESIS_PREFERENCE, MAX_CANDIDATES, MAX_PICK_NOTE, MIN_CANDIDATES, PICK_REASONS, RUN_COORDINATION, RUN_SCHEMA, type PickReason, type Acceptance, type AgentRoute, type Candidate, type CandidateLabel, type CandidateStage, type CheckResult, type ChecksSpec, type FolderTarget, type PreviewInfo, type RunRecord, type Strategy, type Usage, type Verdict } from './types.ts'
 
 export interface AgentRunRequest {
   readonly label: CandidateLabel
@@ -166,7 +167,12 @@ function verificationDuration(c: Candidate): number | undefined {
 }
 
 export class ChoiceChangedError extends Error {
-  constructor() { super('选择已变化，请刷新后再说明理由。'); this.name = 'ChoiceChangedError' }
+  constructor(message = '选择已变化，请刷新后再说明理由。') { super(message); this.name = 'ChoiceChangedError' }
+}
+
+/** Bind the adoption confirmation to its displayed pick; old clients cannot implicitly adopt S. */
+function checkAdoptionPick(r: RunRecord, expectedPick?: CandidateLabel): void {
+  if ((expectedPick !== undefined || r.choice?.pick === 'S') && expectedPick !== r.choice?.pick) throw new ChoiceChangedError('请刷新并确认当前选择的版本后再采用。')
 }
 
 export class Comparer {
@@ -177,6 +183,8 @@ export class Comparer {
   private readonly operations = new Set<Promise<unknown>>()
   private readonly owners = new Map<string, Promise<FileLease>>()
   private readonly ownerUses = new Map<string, number>()
+  /** Admission replaces a settled live record. No action may retain the old record across this handoff. */
+  private readonly synthesisAdmissions = new Set<string>()
   private readonly adoptionControllers = new Map<string, { controller: AbortController; record: RunRecord }>()
   private readonly lifetime = new AbortController()
   private closing = false
@@ -259,7 +267,7 @@ export class Comparer {
       isolation: this.opts.runner.isolation,
       budget: { generationMs: input.generationMs ?? this.opts.generationMs ?? DEFAULT_GENERATION_MS },
       state: 'running',
-      candidates: order.map((source, i) => mk(CANDIDATE_LABELS[i]!, source)),
+      candidates: order.map((source, i) => mk(ORIGINAL_CANDIDATE_LABELS[i]!, source)),
       rev: 0,
       updatedAt: Date.now(),
     }
@@ -294,6 +302,41 @@ export class Comparer {
       await this.releaseOwnership(runId)
       throw error
     }
+  }
+
+  /** Append one S to this run, without replacing its originals, choice, previews or bound acceptance. */
+  synthesize(runId: string, preference: string, hostContext?: unknown, route: AgentRoute = {}): Promise<RunRecord> {
+    return this.operation(() => this.withOwnership(runId, () => this.serial(runId, async () => {
+      const current = await this.fresh(runId)
+      const reason = synthesisUnavailable(current)
+      if (reason) throw new Error(reason)
+      if (typeof preference !== 'string' || preference.length > MAX_SYNTHESIS_PREFERENCE) throw new Error(`综合偏好不能超过 ${MAX_SYNTHESIS_PREFERENCE} 个字符`)
+      if (!this.opts.prepareProjectProcess || this.opts.runner.isolation !== current.isolation) throw new Error('当前宿主无法提供原比较使用的执行边界')
+      const active = [...this.live.values()].filter(lr => lr.record.state === 'running').length
+      if (active + this.startReservations.size >= (this.opts.maxActiveRuns ?? 1)) throw new BusyError('已有比较正在准备或生成，请稍后再生成综合版')
+      const reservation = {}
+      this.startReservations.add(reservation)
+      try {
+        const base = current.baseline
+        const pinned = await gitTry(base.repoRoot, ['rev-parse', '--verify', `refs/agent-compare/${runId}/base^{commit}`])
+        if (pinned?.trim() !== base.snapshotCommit || await treeOf(base.repoRoot, base.snapshotCommit) !== base.snapshotTree) throw new Error('基线封存与本轮记录不符，不能生成综合版')
+        // Read and validate the original sealed results before consuming the only S slot.
+        const instructions = await synthesisInstructions(current, preference.trim())
+        this.assertOpen()
+        const record = structuredClone(current)
+        const s: Candidate = { label: 'S', strategy: { id: 'synthesis', title: '综合方案', instruction: 'Synthesize the original results into one coherent result for the same task.' }, route: { ...route }, stage: 'queued', timings: {} }
+        record.candidates.push(s)
+        record.state = 'running'
+        delete record.checksFavoured
+        await this.store.save(record) // A rejected save leaves the old live run untouched.
+        const old = this.live.get(runId)
+        const lr: LiveRun = { record, hostContext: hostContext ?? old?.hostContext, controller: new AbortController(), perCandidate: new Map(), previews: old?.previews ?? new Map(), done: Promise.resolve() }
+        this.live.set(runId, lr)
+        lr.done = this.drive(lr, [s], instructions).catch(() => {})
+        this.opts.onUpdate?.(record)
+        return record
+      } finally { this.startReservations.delete(reservation) }
+    }), 'synthesis'))
   }
 
   /** Resolve once every candidate has settled (ready, failed or cancelled). */
@@ -343,24 +386,26 @@ export class Comparer {
     })
   }
 
-  private async drive(lr: LiveRun): Promise<void> {
+  private async drive(lr: LiveRun, candidates: readonly Candidate[] = lr.record.candidates, supplement?: string): Promise<void> {
     const record = lr.record
-    const preparation = record.candidates.map(() => {
+    const preparation = candidates.map(() => {
       let complete!: () => void
       const ready = new Promise<void>(resolve => { complete = resolve })
       return { complete, ready }
     })
     const allPrepared = Promise.all(preparation.map(p => p.ready)).then(() => {})
-    const settled = await Promise.allSettled(record.candidates.map(async (c, i) => {
-      try { await this.driveCandidate(lr, c, preparation[i]!.complete, allPrepared) }
+    const settled = await Promise.allSettled(candidates.map(async (c, i) => {
+      try { await this.driveCandidate(lr, c, preparation[i]!.complete, allPrepared, supplement) }
       catch (error) { lr.controller.abort(error); throw error }
     }))
     // Every version has installed or failed; the shared warm install is no longer needed.
     if (lr.warm) { const warm = lr.warm; delete lr.warm; warm.stop(); await warm.ready; await removeTree(warm.dir).catch(() => {}) }
-    if (settled.some(result => result.status === 'rejected')) {
+    if (settled.some(result => result.status === 'rejected') && supplement === undefined) {
       record.state = 'interrupted'
     } else if (record.state === 'running') {
-      record.state = 'judging'
+      // A failed or stopped S does not take the completed originals out of judging.
+      for (const c of candidates) if (!SETTLED.has(c.stage)) c.stage = 'interrupted'
+      record.state = record.choice ? 'revealed' : 'judging'
       record.checksFavoured = favoured(record.candidates)
     }
     await this.persist(record)
@@ -408,11 +453,11 @@ export class Comparer {
     }
   }
 
-  private async driveCandidate(lr: LiveRun, c: Candidate, prepared: () => void, allPrepared: Promise<void>): Promise<void> {
+  private async driveCandidate(lr: LiveRun, c: Candidate, prepared: () => void, allPrepared: Promise<void>, supplement?: string): Promise<void> {
     const record = lr.record
     const ctl = new AbortController()
     lr.perCandidate.set(c.label, ctl)
-    const signal = AbortSignal.any([lr.controller.signal, ctl.signal])
+    const signal = AbortSignal.any([this.lifetime.signal, lr.controller.signal, ctl.signal])
     const enter = async (stage: CandidateStage): Promise<void> => {
       const prev = c.timings[c.stage]
       if (prev && prev.endedAt === undefined) prev.endedAt = Date.now()
@@ -423,6 +468,7 @@ export class Comparer {
     const repo = record.baseline.repoRoot
     try {
       await enter('preparing')
+      signal.throwIfAborted()
       const dir = record.isolation === 'own-root'
         ? path.join(this.store.copies(record.runId), c.label)
         : path.join(await ensureWorktreePool(repo), `ac-${record.runId}-${c.label}`)
@@ -464,7 +510,7 @@ export class Comparer {
         cwd: dir,
         prompt: candidatePrompt(record.task, c.strategy, record.isolation, record.conversationContext?.text,
           record.target ? { kind: 'folder' } : { kind: 'repository', ...(record.baseline.projectPath ? { projectPath: record.baseline.projectPath } : {}), answers: nothingToRun(record) },
-          { candidates: record.candidates.length, blind: record.blind !== false }),
+          { candidates: record.candidates.length, blind: record.blind !== false, ...(supplement !== undefined ? { synthesis: true } : {}) }) + (supplement === undefined ? '' : `\n\n${supplement}`),
         route: c.route,
         signal: AbortSignal.any([signal, budget]),
         hostContext: lr.hostContext,
@@ -1047,12 +1093,13 @@ export class Comparer {
   }
 
   /** Report-only adoption check: overlap, eligibility and whether a rehearsal will run. Writes nothing. */
-  adoptPreflight(runId: string): Promise<{ ok: boolean; eligible: boolean; reasons: string[]; overlapping?: string[]; targetChanged?: boolean; rehearsal?: boolean }> {
-    return this.operation(() => this.preflightAdoption(runId), runId)
+  adoptPreflight(runId: string, expectedPick?: CandidateLabel): Promise<{ ok: boolean; eligible: boolean; reasons: string[]; overlapping?: string[]; targetChanged?: boolean; rehearsal?: boolean }> {
+    return this.operation(() => this.serial(runId, () => this.preflightAdoption(runId, expectedPick)), runId)
   }
 
-  private async preflightAdoption(runId: string): Promise<{ ok: boolean; eligible: boolean; reasons: string[]; overlapping?: string[]; targetChanged?: boolean; rehearsal?: boolean }> {
-    const r = await this.mustLoad(runId)
+  private async preflightAdoption(runId: string, expectedPick?: CandidateLabel): Promise<{ ok: boolean; eligible: boolean; reasons: string[]; overlapping?: string[]; targetChanged?: boolean; rehearsal?: boolean }> {
+    const r = await this.fresh(runId)
+    checkAdoptionPick(r, expectedPick)
     const c = r.candidates.find((x) => x.label === r.choice?.pick)
     if (!c?.candidateCommit) return { ok: false, eligible: false, reasons: ['没有选中的候选'] }
     if (r.target !== undefined) return { ok: false, eligible: c.verdict?.eligible === true, reasons: ['这次比较从非 Git 目录开始，请用「保存到当前目录」把选中的版本存成新文件夹'] }
@@ -1077,10 +1124,10 @@ export class Comparer {
    * `branch`: create a branch with the candidate, switching nothing. Allowed
    * for any finished candidate, so an unverified one can still be inspected.
    */
-  adopt(runId: string, mode: 'worktree' | 'branch' | 'folder' = 'worktree'): Promise<RunRecord> {
-    if (mode === 'folder') return this.operation(() => this.exportPick(runId), runId)
+  adopt(runId: string, mode: 'worktree' | 'branch' | 'folder' = 'worktree', expectedPick?: CandidateLabel): Promise<RunRecord> {
+    if (mode === 'folder') return this.operation(() => this.exportPick(runId, expectedPick), runId)
     const controller = new AbortController()
-    return this.operation(() => this.adoptRun(runId, mode, controller), runId).finally(() => {
+    return this.operation(() => this.adoptRun(runId, mode, controller, expectedPick), runId).finally(() => {
       if (this.adoptionControllers.get(runId)?.controller === controller) this.adoptionControllers.delete(runId)
     })
   }
@@ -1096,12 +1143,13 @@ export class Comparer {
     return pending.record
   }
 
-  private async adoptRun(runId: string, mode: 'worktree' | 'branch', controller: AbortController): Promise<RunRecord> {
+  private async adoptRun(runId: string, mode: 'worktree' | 'branch', controller: AbortController, expectedPick?: CandidateLabel): Promise<RunRecord> {
     const first = await this.mustLoad(runId)
     if (first.target !== undefined) throw new AdoptError('state', '这次比较从非 Git 目录开始，请用「保存到当前目录」把选中的版本存成新文件夹')
     return withRepositoryWrite(first.baseline.repoRoot, () => this.serial(runId, async () => {
       const r = await this.fresh(runId)
       if (r.state !== 'revealed') throw new AdoptError('state', `现在不能采用（${r.state}）`)
+      checkAdoptionPick(r, expectedPick)
       const pick = r.choice?.pick
       if (pick === undefined || pick === 'none') throw new AdoptError('state', '没有选中的候选')
       const c = r.candidates.find((x) => x.label === pick)!
@@ -1278,13 +1326,14 @@ export class Comparer {
    * that folder. Existing files are never replaced: the subfolder is new, and
    * its name gets a number when the first choice already exists.
    */
-  private async exportPick(runId: string): Promise<RunRecord> {
+  private async exportPick(runId: string, expectedPick?: CandidateLabel): Promise<RunRecord> {
     const first = await this.mustLoad(runId)
     return withRepositoryWrite(first.baseline.repoRoot, () => this.serial(runId, async () => {
       const r = await this.fresh(runId)
       if (r.state !== 'revealed') throw new AdoptError('state', `现在不能保存（${r.state}）`)
       if (r.target === undefined) throw new AdoptError('state', '只有从非 Git 目录开始的比较可以保存到文件夹')
       if (r.target.folder === undefined) throw new AdoptError('state', '这次比较没有关联的目录；可以在卡片里查看文件内容')
+      checkAdoptionPick(r, expectedPick)
       const pick = r.choice?.pick
       if (pick === undefined || pick === 'none') throw new AdoptError('state', '没有选中的候选')
       const c = r.candidates.find((x) => x.label === pick)!
@@ -1529,9 +1578,6 @@ export class Comparer {
 
   private async recoverRuns(): Promise<string[]> {
     const touched: string[] = []
-    // A warm install left by a host that stopped mid-run is never reused; only this store's own folder is cleared.
-    const warmRoot = path.dirname(this.store.warmDeps('00000000'))
-    for (const entry of existsSync(warmRoot) ? await readdir(warmRoot) : []) if (isRunId(entry) && !this.live.has(entry)) await removeTree(path.join(warmRoot, entry)).catch(() => {})
     for (const summary of await this.store.list()) {
       if (this.closing) break
       const runId = summary.runId
@@ -1544,6 +1590,9 @@ export class Comparer {
             // Re-read after acquiring ownership: the listed record may be stale.
             const r = await this.store.load(runId)
             if (!r || this.live.has(runId)) return
+            // Only the lease holder may remove a warm install. Another host's synthesis may still be using it.
+            const warm = this.store.warmDeps(runId)
+            if (r.coordination === RUN_COORDINATION && existsSync(warm)) await removeTree(warm).catch(() => {})
             if (await this.recoverRecord(r)) touched.push(runId)
           })
         }, 'recover')
@@ -1577,7 +1626,11 @@ export class Comparer {
       }
     }
     if (r.state === 'running') {
-      r.state = 'interrupted'
+      // A synthesis starts only after the originals have settled. Never strand those results on a host restart.
+      if (r.candidates.some(c => c.label === 'S')) {
+        r.state = r.choice ? 'revealed' : 'judging'
+        r.checksFavoured = favoured(r.candidates)
+      } else r.state = 'interrupted'
       changed = true
     }
     if (r.state === 'adopting' && r.adoption) {
@@ -1673,10 +1726,13 @@ export class Comparer {
     await pending
   }
 
-  private async withOwnership<T>(runId: string, fn: () => Promise<T>, mode: 'recover' | 'action' = 'action'): Promise<T> {
+  private async withOwnership<T>(runId: string, fn: () => Promise<T>, mode: 'recover' | 'action' | 'synthesis' = 'action'): Promise<T> {
+    if (this.synthesisAdmissions.has(runId) || (mode === 'synthesis' && this.ownerUses.has(runId))) throw new BusyError('本轮比较正在处理另一项操作，请稍后再试')
+    if (mode === 'synthesis') this.synthesisAdmissions.add(runId)
     this.ownerUses.set(runId, (this.ownerUses.get(runId) ?? 0) + 1)
-    try { await this.ensureOwnership(runId, mode); this.assertOpen(); return await fn() }
+    try { await this.ensureOwnership(runId, mode === 'synthesis' ? 'action' : mode); this.assertOpen(); return await fn() }
     finally {
+      if (mode === 'synthesis') this.synthesisAdmissions.delete(runId)
       const uses = (this.ownerUses.get(runId) ?? 1) - 1
       if (uses) this.ownerUses.set(runId, uses)
       else this.ownerUses.delete(runId)

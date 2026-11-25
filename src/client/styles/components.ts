@@ -469,7 +469,15 @@ export const UI_COMPONENTS = `
 .ac-root .ac-card .ac-seal{font-weight:750;transform:rotate(-9deg);color:var(--ac-v-ink);border:1.5px solid currentColor;background:var(--ac-glass-thick)}
 .ac-root .ac-alternative:not(:hover):not(:focus-within){box-shadow:inset 0 0 0 1px var(--ac-glass-edge);background:var(--ac-glass-mid)}
 .ac-root .ac-reason-check{width:14px;height:14px;vertical-align:middle;margin-inline-end:3px}
+.ac-root .ac-synthesis,.ac-root .ac-synthesis-status{margin:8px 16px 0;color:var(--ac-reading-soft);font-size:13px}
+.ac-root .ac-synthesis>.ac-meta{margin-inline-start:8px}
+.ac-root .ac-synthesis-panel:not([hidden]){display:grid;gap:8px;margin-block-start:6px;padding:12px;max-width:62ch;border:1px solid var(--ac-glass-edge);border-radius:12px;background:var(--ac-glass-thick);color:var(--ac-reading-ink)}
+.ac-root .ac-synthesis-panel p{margin:0;line-height:1.5}.ac-root .ac-synthesis-panel label{display:grid;gap:4px}
+.ac-root .ac-synthesis-panel textarea{box-sizing:border-box;width:100%;max-width:100%;resize:vertical;padding:8px;font:inherit;border-radius:6px;border:1px solid var(--ac-glass-edge);background:var(--ac-glass-solid);color:var(--ac-reading-ink)}
 .ac-root .ac-view-controls{display:contents}
+.ac-root .ac-view-controls>.ac-seg{max-width:100%;box-sizing:border-box;flex-wrap:wrap}
+/* With four originals + S, every preview keeps the same judging width. */
+@media(min-width:901px){.ac-grid.count-5{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ac-root .ac-view-trigger{display:none}
 .ac-root .ac-seg [data-shortcut]:is(:hover,:focus-visible)::after{content:attr(data-shortcut);position:absolute;inset:0 0 auto auto;padding:0 2px;font:9px/1.2 monospace;color:var(--ac-reading-soft);background:var(--ac-glass-solid);border:1px solid var(--ac-glass-edge);border-radius:3px}
 .ac-root .ac-decision-result strong{padding:1px 5px;border-radius:5px;background:var(--ac-glass-solid);color:var(--ac-reading-ink)}

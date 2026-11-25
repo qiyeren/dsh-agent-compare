@@ -100,7 +100,7 @@ export declare function candidatePlan(input: Pick<StartInput, 'mode' | 'candidat
 };
 export declare const DEFAULT_GENERATION_MS: number;
 export declare class ChoiceChangedError extends Error {
-    constructor();
+    constructor(message?: string);
 }
 export declare class Comparer {
     private readonly opts;
@@ -111,6 +111,8 @@ export declare class Comparer {
     private readonly operations;
     private readonly owners;
     private readonly ownerUses;
+    /** Admission replaces a settled live record. No action may retain the old record across this handoff. */
+    private readonly synthesisAdmissions;
     private readonly adoptionControllers;
     private readonly lifetime;
     private closing;
@@ -120,6 +122,8 @@ export declare class Comparer {
     start(input: StartInput): Promise<RunRecord>;
     private startRun;
     private prepareStart;
+    /** Append one S to this run, without replacing its originals, choice, previews or bound acceptance. */
+    synthesize(runId: string, preference: string, hostContext?: unknown, route?: AgentRoute): Promise<RunRecord>;
     /** Resolve once every candidate has settled (ready, failed or cancelled). */
     wait(runId: string): Promise<RunRecord | undefined>;
     get(runId: string): Promise<RunRecord | undefined>;
@@ -217,7 +221,7 @@ export declare class Comparer {
         truncated: boolean;
     }>;
     /** Report-only adoption check: overlap, eligibility and whether a rehearsal will run. Writes nothing. */
-    adoptPreflight(runId: string): Promise<{
+    adoptPreflight(runId: string, expectedPick?: CandidateLabel): Promise<{
         ok: boolean;
         eligible: boolean;
         reasons: string[];
@@ -238,7 +242,7 @@ export declare class Comparer {
      * `branch`: create a branch with the candidate, switching nothing. Allowed
      * for any finished candidate, so an unverified one can still be inspected.
      */
-    adopt(runId: string, mode?: 'worktree' | 'branch' | 'folder'): Promise<RunRecord>;
+    adopt(runId: string, mode?: 'worktree' | 'branch' | 'folder', expectedPick?: CandidateLabel): Promise<RunRecord>;
     /** Interrupt only this owner's rehearsal; file handoff must finish once writing begins. */
     cancelAdoption(runId: string): Promise<RunRecord>;
     private adoptRun;

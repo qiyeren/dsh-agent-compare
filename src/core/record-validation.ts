@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { parseBrowserCheck } from './acceptance-config.ts'
-import { CANDIDATE_LABELS, MAX_CANDIDATES, MIN_CANDIDATES, PICK_REASONS, RUN_COORDINATION, RUN_SCHEMA, type RunRecord } from './types.ts'
+import { CANDIDATE_LABELS, ORIGINAL_CANDIDATE_LABELS, MAX_CANDIDATES, MIN_CANDIDATES, PICK_REASONS, RUN_COORDINATION, RUN_SCHEMA, type RunRecord } from './types.ts'
 import { parsePreviewUrl } from './preview-url.ts'
 
 export const MAX_RECORD_BYTES = 16 * 1024 * 1024
@@ -128,7 +128,7 @@ const record = shape({
     runtime: shape({ node: text(200, false), packageManager: text(200, false), platform: text(200, false), yarnModern: optional(boolean), windowsProcessCompat: optional(oneOf('auto', 'off')) }), source: oneOf('defaults', 'repository'), sha256,
   }),
   mode: oneOf('same-model', 'cross-model'), blind: optional((value, field) => { if (value !== false) invalid(field) }), isolation: oneOf('own-root', 'shared-root'), budget: shape({ generationMs: count(1) }),
-  state: oneOf('running', 'judging', 'revealed', 'adopting', 'adopted', 'recovery', 'abandoned', 'interrupted'), candidates: array(candidate, MAX_CANDIDATES),
+  state: oneOf('running', 'judging', 'revealed', 'adopting', 'adopted', 'recovery', 'abandoned', 'interrupted'), candidates: array(candidate, MAX_CANDIDATES + 1),
   choice: optional(shape({ pick: oneOf(...CANDIDATE_LABELS, 'none'), at: count(), note: optional(text()), initialPick: optional(oneOf(...CANDIDATE_LABELS, 'none')), reasons: optional(array(oneOf(...PICK_REASONS), PICK_REASONS.length)) })), revealedAt: optional(count()), checksFavoured: optional(oneOf(...CANDIDATE_LABELS, 'tie', 'none')),
   adoption: optional(adoption), outsideChanges: optional(paths), leftovers: optional(array(text())), copiesReleasedAt: optional(count()),
 })
@@ -140,7 +140,8 @@ export function assertRunRecord(value: unknown, expectedId: string, allowInitial
   const raw = value as RunRecord
   if (raw.runId !== expectedId) invalid('runId（与文件名不一致）')
   if (raw.rev < (allowInitial ? 0 : 1)) invalid('rev')
-  if (raw.candidates.length < MIN_CANDIDATES || raw.candidates.length > MAX_CANDIDATES || raw.candidates.some((c, i) => c.label !== CANDIDATE_LABELS[i])) invalid('candidates（必须是按 A、B、C、D 顺序排列的 2 到 4 个候选）')
+  const originals = raw.candidates.at(-1)?.label === 'S' ? raw.candidates.slice(0, -1) : raw.candidates
+  if (originals.length < MIN_CANDIDATES || originals.length > MAX_CANDIDATES || originals.some((c, i) => c.label !== ORIGINAL_CANDIDATE_LABELS[i])) invalid('candidates（必须是按 A、B、C、D 顺序排列的 2 到 4 个候选，可在末尾附加一个综合版 S）')
   // A pick, favoured result or adoption must name a candidate of this record.
   const labels = new Set<string>(raw.candidates.map(c => c.label))
   for (const [field, value] of [['choice.pick', raw.choice?.pick], ['choice.initialPick', raw.choice?.initialPick], ['checksFavoured', raw.checksFavoured], ['adoption.label', raw.adoption?.label]] as const) {

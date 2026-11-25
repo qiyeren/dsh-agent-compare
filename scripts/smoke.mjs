@@ -9,6 +9,7 @@
 //   node scripts/smoke.mjs             run, adopt A, clean up
 //   node scripts/smoke.mjs --escape B  B also writes outside its copy (must be detected)
 //   node scripts/smoke.mjs --keep      keep the repo, copies and previews
+//   node scripts/smoke.mjs --synthesize  build S from A's controls and B's focus styles, recheck and adopt it
 import { readFile, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -18,6 +19,8 @@ import { git } from '../lib/core/git.js'
 
 const escapeLabel = process.argv.includes('--escape') ? process.argv[process.argv.indexOf('--escape') + 1] : undefined
 const keep = process.argv.includes('--keep')
+const synthesize = process.argv.includes('--synthesize')
+const focusStyle = '\n.chips button:focus-visible { outline: 3px solid currentColor; }\n'
 
 const app = (withClear) => `import { useMemo, useState } from 'react'
 import { products, type Product } from './products'
@@ -63,9 +66,17 @@ const runner = {
   isolation: 'own-root',
   async run(req) {
     const started = Date.now()
+    if (req.label === 'S') {
+      const refs = JSON.parse(req.prompt.trimEnd().split('\n').at(-1))
+      for (const [name, label] of [['App.tsx', 'A'], ['styles.css', 'B']]) {
+        const tree = refs.find(source => source.label === label)?.tree
+        await writeFile(path.join(req.cwd, 'src', name), await git(req.cwd, ['show', `${tree}:src/${name}`]))
+      }
+      return { stopReason: 'completed', summary: 'Clear control and keyboard focus.', usage: { kind: 'unknown', reason: 'scripted runner' } }
+    }
     const complete = req.label === 'A'
     await writeFile(path.join(req.cwd, 'src', 'App.tsx'), app(complete))
-    await writeFile(path.join(req.cwd, 'src', 'styles.css'), (await readFile(path.join(req.cwd, 'src', 'styles.css'), 'utf8')) + CSS)
+    await writeFile(path.join(req.cwd, 'src', 'styles.css'), (await readFile(path.join(req.cwd, 'src', 'styles.css'), 'utf8')) + CSS + (synthesize && !complete ? focusStyle : ''))
     if (escapeLabel === req.label) await writeFile(path.join(repo, 'ESCAPED.md'), 'written outside the copy\n')
     return { stopReason: 'completed', summary: `${complete ? 'search + filters + clear' : 'search + filters'} (${Date.now() - started} ms)`, usage: { kind: 'unknown', reason: 'scripted runner' } }
   },
@@ -114,8 +125,16 @@ if (browserRan && b.verdict?.eligible !== false) throw new Error('B forgot the c
 
 const currentNotes = 'my uncommitted notes\nupdated after the baseline\n'
 await writeFile(path.join(repo, 'NOTES.md'), currentNotes)
-await comparer.choose(started.runId, 'A')
-const adopted = await comparer.adopt(started.runId, 'worktree')
+const pick = synthesize ? 'S' : 'A'
+if (synthesize) {
+  await comparer.synthesize(started.runId, 'Use A’s clear control and B’s focus style')
+  const combined = await comparer.wait(started.runId), s = combined.candidates.at(-1)
+  if (combined.choice || combined.adoption || s.label !== 'S' || !s.preview || !s.verdict?.eligible || s.candidateTree === a.candidateTree || s.candidateTree === b.candidateTree) throw new Error('expected a distinct, verified, unchosen synthesis')
+  if (!(await readFile(path.join(s.dir, 'src', 'styles.css'), 'utf8')).includes(focusStyle.trim())) throw new Error('missing B’s focus style')
+  console.log(`  S: ${s.stage}; ${s.checks.map(k => `${k.name}:${k.outcome}`).join(', ')}; eligible=${s.verdict.eligible}; not adopted`)
+}
+await comparer.choose(started.runId, pick)
+const adopted = await comparer.adopt(started.runId, 'worktree', pick)
 console.log(`  adoption: ${adopted.adoption?.state} (rehearsed: ${adopted.adoption?.rehearsal?.reused === false}) - ${adopted.adoption?.message}`)
 if (adopted.adoption?.state !== 'adopted') throw new Error('adoption did not complete')
 if (adopted.adoption.rehearsal?.reused !== false) throw new Error('the changed checkout was not rehearsed')

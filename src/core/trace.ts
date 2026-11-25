@@ -9,7 +9,7 @@
  */
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import type { Strategy } from './types.ts'
+import type { Candidate, Strategy } from './types.ts'
 
 export type TraceItemKind = 'thinking' | 'text' | 'tool'
 
@@ -87,12 +87,32 @@ export function maskStyle(text: string, strategy?: Strategy): string {
   return out
 }
 
-export function maskTrace(trace: Trace, strategy?: Strategy): Trace {
-  const mask = (value: string | undefined): string | undefined => value === undefined ? undefined : maskStyle(value, strategy)
+/** An S reply can identify any source, not just its own style. Compile once per public result/trace. */
+export function synthesisTextMask(candidates: readonly Candidate[]): (text: string) => string {
+  const identities = new Set<string>(), customs = new Set<Strategy>()
+  for (const c of candidates) {
+    if (c.strategy.id === 'custom') customs.add(c.strategy)
+    for (const route of [c.route, c.actualRoute]) for (const value of [route?.provider, route?.model]) {
+      if (value && value.length >= 2) identities.add(value)
+    }
+  }
+  const tokens = [...identities].sort((a, b) => b.length - a.length).map(id => id.length > 2 ? escape(id) : `(?<![a-z0-9_])${escape(id)}(?![a-z0-9_])`)
+  const pattern = tokens.length ? new RegExp(tokens.join('|'), 'gi') : undefined
+  return text => {
+    let masked = maskStyle(pattern ? text.replace(pattern, MASK) : text)
+    for (const style of customs) masked = maskStyle(masked, style)
+    return masked
+  }
+}
+
+export function maskTrace(trace: Trace, strategy?: Strategy, synthesisCandidates?: readonly Candidate[]): Trace {
+  const maskText = synthesisCandidates ? synthesisTextMask(synthesisCandidates) : (text: string) => maskStyle(text, strategy)
+  const mask = (value: string | undefined): string | undefined => value === undefined ? undefined : maskText(value)
   return {
     ...trace,
     items: trace.items.map(item => ({
       ...item,
+      ...(synthesisCandidates && item.name !== undefined ? { name: maskText(item.name) } : {}),
       ...(item.text === undefined ? {} : { text: mask(item.text)! }),
       ...(item.target === undefined ? {} : { target: mask(item.target)! }),
       ...(item.input === undefined ? {} : { input: mask(item.input)! }),
@@ -107,9 +127,9 @@ export function maskTrace(trace: Trace, strategy?: Strategy): Trace {
  * newest few steps, enough to show live what the version is doing.
  */
 export const SUMMARY_ITEMS = 3
-export function traceView(stored: Trace, options: { blind: boolean; strategy?: Strategy; summary?: boolean }): Trace & { masked: boolean } {
+export function traceView(stored: Trace, options: { blind: boolean; strategy?: Strategy; summary?: boolean; synthesisCandidates?: readonly Candidate[] }): Trace & { masked: boolean } {
   const wanted = options.summary === true ? { ...stored, items: stored.items.slice(-SUMMARY_ITEMS) } : stored
-  return { ...(options.blind ? maskTrace(wanted, options.strategy) : wanted), masked: options.blind }
+  return { ...(options.blind ? maskTrace(wanted, options.strategy, options.synthesisCandidates) : wanted), masked: options.blind }
 }
 
 export function traceFile(artifacts: string, label: string): string {

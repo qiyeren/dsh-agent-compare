@@ -21,8 +21,9 @@ export interface ProjectSetup {
   warning?: string
 }
 export interface Setup { pluginVersion?: string; dshVersion?: string; projectProcess?: { platform: string; windowsCompatControl: boolean }; capabilities?: { ok: boolean; missing: string[]; warnings: string[] }; current: Route; generationMinutes: number; project?: ProjectSetup }
-export type Label = 'A' | 'B' | 'C' | 'D'
-export const LABELS: readonly Label[] = ['A', 'B', 'C', 'D']
+/** Only the original candidates can be configured at launch. */
+export const LABELS = ['A', 'B', 'C', 'D'] as const
+export type Label = typeof LABELS[number] | 'S'
 /** Why a pick won; the host keeps the same list. */
 export type PickReason = 'layout' | 'look' | 'interaction' | 'wording' | 'complete' | 'robust' | 'simple' | 'fast'
 export const PICK_REASONS: ReadonlyArray<{ id: PickReason; name: string }> = [
@@ -86,6 +87,9 @@ export interface Run {
   mode: 'same-model' | 'cross-model'
   /** `false`: an open comparison; styles and models are shown from the start. */
   blind?: false
+  revealedAt?: number
+  /** Absent on older hosts. The host verifies which original results can be used. */
+  canSynthesize?: boolean
   isolation: 'own-root' | 'shared-root'
   createdAt: number
   follows?: string

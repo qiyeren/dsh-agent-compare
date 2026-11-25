@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { launchUiBrowser } from './ui-browser.mjs'
 import { createUiHarness } from './preview-ui.mjs'
+import { checkSynthesisUi } from './check-synthesis-ui.mjs'
 
 // Real client components and browser interaction, using labelled sample runs.
 const harness = await createUiHarness({ port: 0, demoPort: 0 })
@@ -1243,6 +1244,8 @@ try {
   await multi.getByRole('button', { name: '3 版', exact: true }).click()
   await page.locator('.ac-models select[aria-label="第 3 个模型"]').waitFor()
   check(await multi.getByLabel('各版共用的风格', { exact:true }).inputValue() === 'balanced', 'models compared together share one balanced style by default')
+
+  await checkSynthesisUi({ open, page, check, requests })
 
   // Four live versions: 2×2, narrowed down one at a time, focused from the keyboard, picked.
   await open('four')

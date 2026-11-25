@@ -2,12 +2,25 @@ import { existsSync } from 'node:fs'
 import { blindEvidence } from './blind-view.ts'
 import { checksScore } from './checks.ts'
 import { fileTransferDirectory } from './file-transfer.ts'
-import { maskStyle } from './trace.ts'
+import { maskStyle, synthesisTextMask } from './trace.ts'
+import { RUN_COORDINATION } from './types.ts'
 import type { Acceptance, AgentRoute, Candidate, CandidateLabel, CandidateStage, CheckResult, PreviewInfo, RunRecord, Strategy, Usage, Verdict } from './types.ts'
 
 const REVEALED_STATES = new Set(['revealed', 'adopting', 'adopted', 'recovery'])
 /** Shared by every sealing failure that found no change in the copy. */
 export const NO_CHANGES = '没有改动任何文件'
+
+/** Shared by action admission and the public affordance. Ownership and the live slot are checked at admission. */
+export function synthesisUnavailable(r: RunRecord): string | undefined {
+  if (r.candidates.some(c => c.label === 'S')) return '本轮比较已有综合版，不能重复生成'
+  if (r.state !== 'judging' && r.state !== 'revealed') return `现在不能生成综合版（${r.state}）`
+  if ((r.state === 'revealed') !== Boolean(r.choice) || (r.state === 'judging' && r.revealedAt !== undefined)) return '选择与揭晓状态不一致，不能生成综合版'
+  if (r.adoption || r.coordination !== RUN_COORDINATION || r.copiesReleasedAt !== undefined || r.leftovers?.length) return '已有采用记录、副本已释放或资源归属待处理，不能生成综合版'
+  if (r.candidates.some(c => c.stopUnconfirmed || !['ready', 'failed', 'cancelled', 'interrupted'].includes(c.stage))) return '请等所有原方案停止或完成后再生成综合版'
+  const sources = r.candidates.filter(c => c.stage === 'ready')
+  if (sources.length < 2 || sources.some(c => !c.candidateCommit || !c.candidateTree)) return '至少需要两份已完成的原方案，且每份都必须有封存内容'
+  return undefined
+}
 
 export function canRetryVerification(r: RunRecord, c: Candidate): boolean {
   return (r.state === 'judging' || r.state === 'interrupted') && ['failed', 'interrupted', 'cancelled'].includes(c.stage)
@@ -110,6 +123,7 @@ export interface PublicCandidate {
 
 export type PublicRun = Omit<RunRecord, 'candidates' | 'baseline' | 'acceptance' | 'adoption'> & {
   candidates: PublicCandidate[]
+  canSynthesize: boolean
   baseline: { dirty: boolean; headCommit?: string; repoRoot: string; projectPath?: string }
   acceptance: { source: Acceptance['source']; checks: string[]; steps: number; sha256: string; frozenInstall: boolean }
   adoption?: Omit<NonNullable<RunRecord['adoption']>, 'rehearsal' | 'preAdoptCommit' | 'expectedTree' | 'headBefore' | 'stagedBefore' | 'fileTransfer' | 'transferReturn' | 'retainedTransfers' | 'exportDigests' | 'retainedExports'> & { rehearsed?: boolean; rehearsalChecks?: CheckResult[]; retainedDirectory?: string; retainedDirectories?: string[] }
@@ -127,6 +141,7 @@ export function publicView(r: RunRecord): PublicRun {
   const a = adoption
   return {
     ...rest,
+    canSynthesize: synthesisUnavailable(r) === undefined,
     baseline: { dirty: baseline.dirty, repoRoot: baseline.repoRoot, ...(baseline.headCommit === undefined ? {} : { headCommit: baseline.headCommit.slice(0, 12) }), ...(baseline.projectPath ? { projectPath: baseline.projectPath } : {}) },
     acceptance: {
       source: acceptance.source,
@@ -152,7 +167,7 @@ export function publicView(r: RunRecord): PublicRun {
     }),
     candidates: candidates.map((candidate) => {
       const c = revealed ? candidate : { ...candidate, ...blindEvidence(candidate) }
-      const shownText = (text: string): string => revealed ? text : maskStyle(text, candidate.strategy)
+      const shownText = !revealed && candidate.label === 'S' ? synthesisTextMask(candidates) : (text: string): string => revealed ? text : maskStyle(text, candidate.strategy)
       return {
       label: c.label,
       stage: c.stage,

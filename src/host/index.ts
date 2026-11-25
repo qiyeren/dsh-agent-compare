@@ -35,6 +35,7 @@ import { observedRoute, selectedRoute } from './routes.ts'
 import { createProjectProcess, projectCommandArgv, type ManagedPnpm, type ProjectSandbox } from './project-process.ts'
 import { conversationResolver, SessionAccessError, type SessionController } from './session.ts'
 import { readComparisonStatus } from './status.ts'
+import { synthesizeForCaller } from './synthesis.ts'
 import { withCurrentComparisonState, type ComparisonAssembly } from './current-state.ts'
 import { assertComparisonActionRoutes, dispatchComparisonAction } from './action-access.ts'
 import { startToolComparison, type StartToolArgs } from './start-tool.ts'
@@ -370,6 +371,7 @@ function brief(r: RunRecord): Record<string, unknown> {
     mode: v.mode,
     isolation: v.isolation,
     baselineDirty: v.baseline.dirty,
+    canSynthesize: v.canSynthesize,
     acceptance: v.acceptance.checks,
     checksFavoured: v.checksFavoured,
     choice: v.choice?.pick,
@@ -514,6 +516,19 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     },
   })), 'agent-compare: agent_compare_status tool')
 
+  ctx.effect(() => ctx.tools.register(defineTool({
+    name: 'agent_compare_synthesize',
+    description: 'Only when asked to combine the existing versions, generate a separate synthesis candidate in this conversation’s run. Optional preferences describe what to retain. This uses the current model and independent verification. It never chooses or adopts the result; use agent_compare_status to follow progress.',
+    parameters: {
+      run_id: { type: 'string', required: true, description: 'Run ID of the original comparison in this main conversation.' },
+      preference: { type: 'string', description: 'Optional user preference (at most 500 characters), e.g. keep A’s layout and B’s keyboard behavior.' },
+    },
+    output: { schema: { type: 'json' }, render: (_a: unknown, v: unknown) => [{ type: 'text', text: JSON.stringify(v, null, 2) }] },
+    async execute(args: { run_id: string; preference?: string }, exec: ToolExec) {
+      return brief(await synthesizeForCaller(comparer, exec.agent, args.run_id, args.preference, currentRoute, exec.signal))
+    },
+  })), 'agent-compare: agent_compare_synthesize tool')
+
   // `/ab <task>`: start a comparison from the conversation itself. DSH logs the
   // command (`command/run`, `command/done`) in the session, and the chat renders
   // it through our `ab` command view: the live A/B card.
@@ -597,6 +612,12 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     return base
   }
   const label = (v: unknown): CandidateLabel | undefined => ((CANDIDATE_LABELS as readonly unknown[]).includes(v) ? v as CandidateLabel : undefined)
+  const reviewedPick = (v: unknown): CandidateLabel | undefined => {
+    if (v === undefined) return undefined // older clients can still review/adopt originals
+    const pick = label(v)
+    if (!pick) throw new HttpError(400, 'expectedPick must name the reviewed candidate')
+    return pick
+  }
   const resolveConversation = conversationResolver({ attached: () => agents?.list() ?? [], controller: () => ctx.get('sessionController') as SessionController<AgentLike> | undefined, guard })
   const agentFor = (b: Record<string, unknown>, signal: AbortSignal): Promise<AgentLike> => resolveConversation(b.sessionId, signal)
   const view = async (runId: string): Promise<unknown> => {
@@ -657,10 +678,10 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
       let comparisons = 0
       for (const r of await store.list()) {
         const pick = r.choice?.pick
-        if (pick === undefined || pick === 'none' || r.mode !== 'same-model') continue
+        if (pick === undefined || pick === 'none' || pick === 'S' || r.mode !== 'same-model') continue
         comparisons++
         for (const c of r.candidates) {
-          if (c.stage !== 'ready') continue
+          if (c.label === 'S' || c.stage !== 'ready') continue
           const id = c.strategy.id === 'custom' ? 'custom' : c.strategy.id
           const entry = stats.get(id) ?? { id, title: id === 'custom' ? '自定义 · Custom' : c.strategy.title, picked: 0, offered: 0 }
           entry.offered++
@@ -718,19 +739,22 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
       })
       return present(r)
     },
+    async synthesize(b, signal) {
+      return present(await synthesizeForCaller(comparer, await agentFor(b, signal), runIdOf(b), b.preference, currentRoute, signal))
+    },
     async reopenPreview(b) {
       const l = label(b.label)
-      if (l === undefined) throw new HttpError(400, 'label must be A, B, C or D')
+      if (l === undefined) throw new HttpError(400, 'label must be A, B, C, D or S')
       return present(await comparer.reopenPreview(runIdOf(b), l))
     },
     async salvage(b) {
       const l = label(b.label)
-      if (l === undefined) throw new HttpError(400, 'label must be A, B, C or D')
+      if (l === undefined) throw new HttpError(400, 'label must be A, B, C, D or S')
       return present(await comparer.salvage(runIdOf(b), l))
     },
     async retryVerification(b) {
       const l = label(b.label)
-      if (l === undefined) throw new HttpError(400, 'label must be A, B, C or D')
+      if (l === undefined) throw new HttpError(400, 'label must be A, B, C, D or S')
       return present(await comparer.retryVerification(runIdOf(b), l))
     },
     async choose(b) {
@@ -746,8 +770,8 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
       if (b.note !== undefined && typeof b.note !== 'string') throw new HttpError(400, 'note must be text')
       return present(await comparer.explainChoice(runIdOf(b), reasons as PickReason[], typeof b.note === 'string' ? b.note : undefined, b.pick as CandidateLabel))
     },
-    async preflight(b) { return { ...await comparer.adoptPreflight(runIdOf(b)), protectedWorktreeApply: true } },
-    async adopt(b) { return present(await comparer.adopt(runIdOf(b), b.mode === 'branch' ? 'branch' : b.mode === 'folder' ? 'folder' : 'worktree')) },
+    async preflight(b) { return { ...await comparer.adoptPreflight(runIdOf(b), reviewedPick(b.expectedPick)), protectedWorktreeApply: true } },
+    async adopt(b) { return present(await comparer.adopt(runIdOf(b), b.mode === 'branch' ? 'branch' : b.mode === 'folder' ? 'folder' : 'worktree', reviewedPick(b.expectedPick))) },
     /**
      * Turn the conversation's folder into a Git repository so both versions
      * start from its files. `check: true` only reports whether it may.
@@ -811,7 +835,8 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
       const c = r?.candidates.find((x) => x.label === label(b.label))
       if (r === undefined || c === undefined) throw new HttpError(404, '没有这个候选')
       const stored = await comparer.readTrace(runId, c.label) ?? EMPTY_TRACE
-      return traceView(stored, { blind: !identitiesShown(r), ...(c.strategy ? { strategy: c.strategy } : {}), summary: b.summary === true })
+      const blind = !identitiesShown(r)
+      return traceView(stored, { blind, ...(c.strategy ? { strategy: c.strategy } : {}), ...(blind && c.label === 'S' ? { synthesisCandidates: r.candidates } : {}), summary: b.summary === true })
     },
     async patch(b) {
       const r = await comparer.get(runIdOf(b))

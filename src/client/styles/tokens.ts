@@ -46,6 +46,8 @@ export const UI_TOKENS = `
 .ac-root [data-label="B"] { --ac-version:var(--ac-ver-b) }
 .ac-root [data-label="C"] { --ac-version:var(--ac-ver-c) }
 .ac-root [data-label="D"] { --ac-version:var(--ac-ver-d) }
+/* S is an additional result, not a fifth preset style. Use a neutral theme colour. */
+.ac-root [data-label="S"] { --ac-version:var(--ac-reading-soft) }
 @media(prefers-color-scheme:dark) {
   .ac-root {
     --ac-glass-thin:rgba(20,28,56,.65); --ac-glass-mid:rgba(24,36,65,.83);

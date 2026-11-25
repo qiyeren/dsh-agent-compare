@@ -48,6 +48,7 @@ const strat = { A: { strategy: { id: 'conservative', title: '稳妥 · Conservat
 // Three and four candidates: C and D are live pages too.
 const C = { ...A, label: 'C', previewUrl: 'http://127.0.0.1:4318/c', patchStats: { files: 2, insertions: 31, deletions: 12, binary: 0 }, usage: { kind: 'reported', totalTokens: 39120 } }
 const D = { ...A, label: 'D', previewUrl: 'http://127.0.0.1:4318/d', patchStats: { files: 4, insertions: 160, deletions: 20, binary: 0 }, usage: { kind: 'reported', totalTokens: 80211 } }
+const synthesisPage = { ...A, label: 'S', previewUrl: 'http://127.0.0.1:4318/s', reply: '单独生成的综合版。' }
 const history = [
   { ...base, runId: '11111111', state: 'adopted', choice: { pick: 'A', reasons: ['layout', 'simple'] }, candidates: [] },
   { ...base, runId: '22222222', state: 'abandoned', task: '把设置页改成分组卡片布局，并加上保存成功提示', choice: { pick: 'none' }, candidates: [], createdAt: now - 86400000 },
@@ -114,6 +115,11 @@ const states = {
   recovery: [{ ...base, state: 'recovery', checksFavoured: 'A', choice: { pick: 'A' }, revealedAt: now, adoption: { state: 'needs-recovery', mode: 'worktree', message: '写入过程中宿主停止了。可以恢复到采用前，或保留当前文件。', attention: ['src/App.tsx'] }, candidates: [{ ...A, ...strat.A, previewUrl: undefined }, { ...B, ...strat.B, previewUrl: undefined }] }],
   // A folder outside Git: one version answered, the other wrote files with no page.
   four: [{ ...base, runId: '4a4a4a4a', state: 'judging', candidates: [A, B, C, D] }],
+  synthesis: [{ ...base, state: 'judging', canSynthesize: true, candidates: [A, B, C, D] }],
+  'synthesis-selected': [{ ...base, state: 'revealed', revealedAt: now, choice: { pick: 'A', reasons: ['layout'] }, canSynthesize: true, candidates: [A, B].map(c => ({ ...c, ...strat[c.label] })) }],
+  'synthesis-unavailable': [{ ...base, state: 'judging', canSynthesize: false, candidates: [A, { ...B, stage: 'interrupted', previewUrl: undefined }] }],
+  'synthesis-five': [{ ...base, state: 'judging', canSynthesize: false, candidates: [A, B, C, D, synthesisPage] }],
+  'folder-synthesis': [{ ...folderRun, state: 'revealed', choice: { pick: 'S' }, revealedAt: now, canSynthesize: false, candidates: [folderAnswer, folderFiles, { ...folderFiles, label: 'S' }] }],
   'four-open': [{ ...base, runId: '4b4b4b4b', blind: false, state: 'judging', candidates: [A, B, C, D].map(c => ({ ...c, ...strat[c.label] })) }],
   'three-revealed': [{ ...base, runId: '3c3c3c3c', state: 'revealed', checksFavoured: 'C', choice: { pick: 'C' }, revealedAt: now, candidates: [A, B, C].map(c => ({ ...c, ...strat[c.label] })) }],
   folder: [{ ...folderRun, state: 'judging', candidates: [folderAnswer, folderFiles] }],
@@ -255,6 +261,12 @@ window.fetch = async (url, init) => {
     : m[1] === 'styleStats' ? {comparisons:8,styles:[{id:'bold',title:'大胆 · Bold',picked:5,offered:8},{id:'minimal',title:'极简 · Minimal',picked:2,offered:4},{id:'conservative',title:'稳妥 · Conservative',picked:1,offered:8}]}
     : runs.find(r=>r.runId===body.runId) ?? history.find(r=>r.runId===body.runId) ?? runs[0] ?? null;
   const selected = runs.findIndex(r=>r.runId===body.runId);
+  if (m[1] === 'synthesize' && selected >= 0 && !window.__actionPlans.find(plan=>plan.method==='synthesize')?.error) {
+    const before=runs[selected], originals=before.candidates;
+    runs[selected]={...before,rev:before.rev+1,state:'running',canSynthesize:false,candidates:[...originals,{label:'S',stage:'queued',timings:{}}]};value=runs[selected];
+    window.__finishSynthesis=(stage='ready')=>{const live=runs[selected];runs[selected]={...live,rev:live.rev+1,state:before.state,candidates:[...originals,stage==='ready'?${JSON.stringify(synthesisPage)}:{label:'S',stage,timings:{},error:{stage:'generating',message:'综合未完成'}}]}};
+  }
+  if (m[1] === 'cancel' && body.label === 'S' && selected >= 0 && window.__finishSynthesis) {window.__finishSynthesis('cancelled');value=runs[selected];}
   if (m[1] === 'choose' && selected >= 0 && !window.__actionPlans.find(plan=>plan.method==='choose')?.error) { runs[selected] = {...runs[selected],rev:(runs[selected].rev??0)+1,state:'revealed',choice:{pick:body.pick},candidates:runs[selected].candidates.map(c=>({...c,...${JSON.stringify(strat)}[c.label]}))}; value=runs[selected]; }
   if (m[1] === 'adopt' && selected >= 0 && !window.__actionPlans.find(plan=>plan.method==='adopt')?.error) { const rehearsal=window.__actionPlans.find(plan=>plan.method==='adopt')?.rehearsal; runs[selected] = {...runs[selected],rev:(runs[selected].rev??0)+1,state:rehearsal?'adopting':'adopted',control:rehearsal?{allowed:true,canCancelAdoption:true,adoptionCancellationRequested:false}:runs[selected].control,adoption:{state:rehearsal?'rehearsing':'adopted',mode:body.mode,message:rehearsal?'正在预演':'已采用',...(body.mode==='folder'?{exportPath:'D:\\\\Notes\\\\写一个统计单词数的小脚本-0f0f0f0f',writtenPaths:['README.md','count_words.py']}:{})}}; value=runs[selected]; }
   if (m[1] === 'cancelAdoption' && selected >= 0 && !window.__actionPlans.find(plan=>plan.method==='cancelAdoption')?.error) {runs[selected]={...runs[selected],rev:(runs[selected].rev??0)+1,state:'revealed',control:{allowed:true},adoption:{state:'blocked',mode:'worktree',message:'已停止采用预演，候选成果仍保留。尚未写入任何文件。'}};value=runs[selected];}
@@ -379,12 +391,12 @@ const previewRequests = []
 const demoServers = (previewHosts ?? ['127.0.0.1']).map(() => createServer((req, res) => {
   // Retain names only, never cookie values. Browser tests use their own canary.
   previewRequests.push({ host: req.headers.host, path: req.url, cookieNames: (req.headers.cookie ?? '').split(';').map(item => item.trim().split('=')[0]).filter(Boolean) })
-  res.setHeader('content-type', 'text/html; charset=utf-8'); res.end(demo((/^\/([a-d])/.exec(req.url ?? '')?.[1] ?? 'a').toUpperCase()))
+  res.setHeader('content-type', 'text/html; charset=utf-8'); res.end(demo((/^\/([a-ds])/.exec(req.url ?? '')?.[1] ?? 'a').toUpperCase()))
 }))
 const listen = (s, p, host = '127.0.0.1') => new Promise((resolve, reject) => { s.once('error', reject); s.listen(p, host, resolve) })
 try { for (let i = 0; i < demoServers.length; i++) await listen(demoServers[i], demoPort, previewHosts?.[i]); await listen(server, port) }
 catch (error) { await Promise.all(demoServers.map(s => new Promise(resolve => s.close(() => resolve())))); throw error }
-const demoHosts = { A: previewHosts?.[0] ?? `ac-${randomBytes(16).toString('hex')}.localhost`, B: previewHosts?.[1] ?? `ac-${randomBytes(16).toString('hex')}.localhost`, C: previewHosts?.[0] ?? `ac-${randomBytes(16).toString('hex')}.localhost`, D: previewHosts?.[1] ?? `ac-${randomBytes(16).toString('hex')}.localhost` }
+const demoHosts = { S: previewHosts?.[0] ?? `ac-${randomBytes(16).toString('hex')}.localhost`, A: previewHosts?.[0] ?? `ac-${randomBytes(16).toString('hex')}.localhost`, B: previewHosts?.[1] ?? `ac-${randomBytes(16).toString('hex')}.localhost`, C: previewHosts?.[0] ?? `ac-${randomBytes(16).toString('hex')}.localhost`, D: previewHosts?.[1] ?? `ac-${randomBytes(16).toString('hex')}.localhost` }
 for (const list of Object.values(states)) for (const run of list) for (const candidate of run.candidates) {
   if (candidate.previewUrl) candidate.previewUrl = `http://${demoHosts[candidate.label]}:${demoServers[previewHosts && (candidate.label === 'B' || candidate.label === 'D') ? 1 : 0].address().port}/${candidate.label.toLowerCase()}`
 }

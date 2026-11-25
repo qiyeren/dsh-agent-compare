@@ -1,6 +1,8 @@
 import type { Acceptance, AgentRoute, Candidate, CandidateLabel, CandidateStage, CheckResult, PreviewInfo, RunRecord, Strategy, Usage, Verdict } from './types.ts';
 /** Shared by every sealing failure that found no change in the copy. */
 export declare const NO_CHANGES = "\u6CA1\u6709\u6539\u52A8\u4EFB\u4F55\u6587\u4EF6";
+/** Shared by action admission and the public affordance. Ownership and the live slot are checked at admission. */
+export declare function synthesisUnavailable(r: RunRecord): string | undefined;
 export declare function canRetryVerification(r: RunRecord, c: Candidate): boolean;
 /** Which candidate the checks favour: eligibility first, then passes minus failures; a shared best score is a tie. */
 export declare function favoured(cands: readonly Candidate[]): RunRecord['checksFavoured'];
@@ -49,6 +51,7 @@ export interface PublicCandidate {
 }
 export type PublicRun = Omit<RunRecord, 'candidates' | 'baseline' | 'acceptance' | 'adoption'> & {
     candidates: PublicCandidate[];
+    canSynthesize: boolean;
     baseline: {
         dirty: boolean;
         headCommit?: string;

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (fork)
+
+- Create one optional synthesis (S) in the original comparison, with an optional preference. It uses a fresh copy and the same acceptance definition; it does not choose a winner, replace A–D, or write into the project. Review and adopt explicitly as before.
+
 ## 3.3.0
 
 - Choose version styles from visual swatches or the native keyboard-accessible selector. The comparison keeps letter and color labels across light and dark themes.
