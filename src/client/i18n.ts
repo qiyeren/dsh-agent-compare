@@ -53,7 +53,8 @@ export function t(value: string | undefined, parameters?: Parameters): string | 
   if (currentLocale() === 'zh-CN') return fill(exact || source === trimmed ? value : source, parameters)
   const translated = messages[source]!
   if (exact) return fill(translated, parameters)
-  const leading = /^\s*/.exec(value)![0], trailing = /\s*$/.exec(value)![0]
+  // Keep the caller's spacing, unless the translation already spaces that side.
+  const leading = /^\s/.test(translated) ? '' : /^\s*/.exec(value)![0], trailing = /\s$/.test(translated) ? '' : /\s*$/.exec(value)![0]
   return fill(`${leading}${translated}${trailing}`, parameters)
 }
 /** Unknown diagnostics stay verbatim; the UI labels them as original evidence. */

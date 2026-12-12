@@ -199,6 +199,8 @@ export interface Candidate {
   ownerToken?: string
   childId?: string
   stopReason?: string
+  /** Files its own completed writes reached outside its copy (absolute paths). Present only when it happened. */
+  outsideWrites?: string[]
   /** Bounded final assistant message. */
   summary?: string
   usage?: Usage

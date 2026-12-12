@@ -11,6 +11,8 @@
  */
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { CSS } from './styles.js'
+import { readApiResponse } from './api-response.js'
+import { modelListResponse, setupResponse } from './setup-response.js'
 import type { Route, Setup, Cand, Run, CopyPlan, ListResult, ModelItem } from './model.js'
 import { PIPELINE, STAGE_TEXT, ERROR_STAGE, STATE_TEXT, ACTIVE, LIVE_POLL, REVEALED, fmt, elapsed, busyStage, routeText, when, StagePill, Track, Checks, Verdict } from './candidate-evidence.js'
 import { t, currentLocale, localeSnapshot, subscribeLocale } from './i18n.js'
@@ -18,8 +20,8 @@ import { LanguageControl, Diagnostic } from './language.js'
 import { runIdFromToolResult } from './tool-result.js'
 import { clientCapabilities } from './capabilities.js'
 import { WindowsProcessControl, WindowsProcessEvidence } from './windows-compat.js'
-import { ConversationContextControl, type ContextMode } from './conversation-context.js'
-import { CopyButton, FilesView, ProjectNotes, ResultView } from './results.js'
+import { ConversationContextControl, selectedDigests, type ContextMode, type SelectedMessage } from './conversation-context.js'
+import { CopyButton, FilesView, ProjectDirectory, ProjectNotes, ResultView } from './results.js'
 import { BlindControl, MAX_VERSIONS, MIN_VERSIONS, revealedStyleName, Segmented, StyleSwatch, StyleCombos, StyleHabit, StylePicker, StyleSlots, stylesFor, VersionsControl, type StyleChoice } from './style-picker.js'
 import { LABELS, MAX_PICK_NOTE, PICK_REASONS, type Label, type PickReason, type StyleStat } from './model.js'
 import { Ambient, attachFx, burst, RunRing } from './fx.js'
@@ -38,13 +40,16 @@ interface ClientCtx { slots: SlotsLike; effect?(fn: () => () => void): void }
 async function call<T>(method: string, body: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
   const url = new URL(`agent-compare/api/${method}`, document.baseURI.replace(/[?#].*$/, '').replace(/[^/]*$/, ''))
   const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), ...(signal ? { signal } : {}) })
-  const env = (await res.json()) as { ok: boolean; value?: T; error?: string; code?: string }
-  if (!env.ok) throw Object.assign(new Error(env.error ?? `HTTP ${res.status}`), { code: env.code })
-  return env.value as T
+  return readApiResponse<T>(res)
 }
 // ---- tiny shared store: which session's sheet is open, optionally on one run ----
 type Tab = 'history' | 'guide'
-let openSession: { sessionId: string; runId?: string; tab?: Tab; trigger?: HTMLElement } | undefined
+interface OpenSheet { sessionId: string; runId?: string; tab?: Tab; trigger?: HTMLElement }
+const reloadSheetKey = Symbol.for('dsh-agent-compare.sheet-reload')
+type ReloadSheet = { view: Omit<OpenSheet, 'trigger'>; expires: number }
+type SheetDocument = Document & { [reloadSheetKey]?: ReloadSheet }
+const reloadWindowMs = 5_000
+let openSession: OpenSheet | undefined
 let focusComposerOnClose: string | undefined
 const listeners = new Set<() => void>()
 function setOpen(sessionId: string | undefined, runId?: string, tab?: Tab, trigger?: HTMLElement): void {
@@ -53,6 +58,26 @@ function setOpen(sessionId: string | undefined, runId?: string, tab?: Tab, trigg
 }
 function useOpen(): typeof openSession {
   return useSyncExternalStore(useCallback(listener => { listeners.add(listener); return () => { listeners.delete(listener) } }, []), () => openSession, () => undefined)
+}
+function rememberSheetForReload(): void {
+  if (!openSession || typeof document === 'undefined') return
+  const owner = document as SheetDocument
+  const { sessionId, runId, tab } = openSession
+  // DSH can replace this module within the same page. Hand over the view
+  // briefly, without retaining an old element or restoring pending actions.
+  const saved: ReloadSheet = {
+    view: { sessionId, ...(runId ? { runId } : {}), ...(tab ? { tab } : {}) },
+    expires: performance.now() + reloadWindowMs,
+  }
+  owner[reloadSheetKey] = saved
+  setTimeout(() => { if (owner[reloadSheetKey] === saved) delete owner[reloadSheetKey] }, reloadWindowMs)
+}
+function takeSheetAfterReload(): OpenSheet | undefined {
+  if (typeof document === 'undefined') return undefined
+  const owner = document as SheetDocument
+  const saved = owner[reloadSheetKey]
+  delete owner[reloadSheetKey]
+  return saved && saved.expires >= performance.now() ? saved.view : undefined
 }
 // ---- the session's composer, reached through DSH's conversation service ----
 interface InputShell {
@@ -100,29 +125,61 @@ function withVersions(p: AbPreferences, versions: number): AbPreferences {
   const models = Array.from({ length: Math.max(MIN_VERSIONS, versions, p.models.length) }, (_, i) => p.models[i] ?? {}).slice(0, MAX_VERSIONS)
   return { ...p, versions, styles: stylesFor(versions, p.styles), models }
 }
-/** `contextIds`: main-conversation entries ticked for the next submission; kept per conversation in memory only. */
-interface AbMode { preferences: AbPreferences; version: number; loaded: boolean; loading: boolean; collapsed: boolean; saving: number; runId?: string; refreshVersion?: number; dismissedRunId?: string; autoCollapsedRunId?: string; contextIds: number[]; error?: string; pending: Promise<void>; listeners: Set<() => void> }
+/** Selected messages stay in this conversation's composer memory until submission. */
+interface AbMode { preferences: AbPreferences; version: number; loaded: boolean; loading: boolean; collapsed: boolean; saving: number; runId?: string; refreshVersion?: number; dismissedRunId?: string; autoCollapsedRunId?: string; contextSelection: SelectedMessage[]; error?: string; saveError?: string; submitError?: string; pending: Promise<void>; listeners: Set<() => void> }
 const modes = new Map<string, AbMode>()
 const registeredShells = new WeakSet<InputShell>()
 function modeFor(sessionId: string): AbMode {
   let mode = modes.get(sessionId)
-  if (!mode) { mode = { preferences: { enabled: false, mode: 'same-model', generationMinutes: 30, models: [{}, {}] }, version: 0, loaded: false, loading: false, collapsed: startWithSettingsFolded(), saving: 0, contextIds: [], pending: Promise.resolve(), listeners: new Set() }; modes.set(sessionId, mode) }
+  if (!mode) { mode = { preferences: { enabled: false, mode: 'same-model', generationMinutes: 30, models: [{}, {}] }, version: 0, loaded: false, loading: false, collapsed: startWithSettingsFolded(), saving: 0, contextSelection: [], pending: Promise.resolve(), listeners: new Set() }; modes.set(sessionId, mode) }
   return mode
 }
 function publishMode(mode: AbMode): void { mode.version++; for (const update of mode.listeners) update() }
+function savedPreferences(value: unknown): AbPreferences {
+  const preferences = value as AbPreferences | undefined
+  const isStyle = (choice?: StyleChoice): boolean =>
+    typeof choice?.id === 'string' && (choice.note === undefined || typeof choice.note === 'string')
+  if (!preferences || typeof preferences.enabled !== 'boolean' ||
+    (preferences.mode !== 'same-model' && preferences.mode !== 'cross-model') ||
+    !Number.isFinite(preferences.generationMinutes) || preferences.generationMinutes < 5 || preferences.generationMinutes > 120 ||
+    !Array.isArray(preferences.models) || preferences.models.length < MIN_VERSIONS ||
+    preferences.models.length > MAX_VERSIONS || preferences.models.some(route => !route || typeof route !== 'object' || Array.isArray(route)) ||
+    (preferences.versions !== undefined && (!Number.isSafeInteger(preferences.versions) || preferences.versions < MIN_VERSIONS || preferences.versions > MAX_VERSIONS)) ||
+    (preferences.styles !== undefined && (!Array.isArray(preferences.styles) || !preferences.styles.every(isStyle))) ||
+    (preferences.crossStyle !== undefined && !isStyle(preferences.crossStyle))) {
+    throw new Error("保存的比较设置无法读取。")
+  }
+  return preferences
+}
 async function loadMode(sessionId: string): Promise<void> {
   const mode = modeFor(sessionId)
   if (mode.loading) return
   mode.loading = true; delete mode.error; publishMode(mode)
-  try { mode.preferences = await call<AbPreferences>('preferences', { sessionId }); mode.loaded = true }
+  try { mode.preferences = savedPreferences(await call('preferences', { sessionId })); mode.loaded = true }
   catch (e) { mode.error = (e as Error).message }
   finally { mode.loading = false; publishMode(mode) }
 }
 function saveMode(sessionId: string, next: AbPreferences): void {
   const mode = modeFor(sessionId)
-  mode.preferences = next; mode.saving++; delete mode.error; publishMode(mode)
-  mode.pending = mode.pending.catch(() => {}).then(async () => { await call('preferences', { sessionId, value: next }) }).catch((e: Error) => { mode.error = t("设置未保存：{0}", { 0: e.message }); throw e }).finally(() => { mode.saving--; publishMode(mode) })
-  void mode.pending.catch(() => {})
+  if (!mode.loaded) return
+  mode.preferences = next
+  mode.saving++
+  delete mode.error
+  delete mode.saveError
+  const pending: Promise<void> = mode.pending.catch(() => {}).then(async () => {
+    try {
+      await call('preferences', { sessionId, value: next })
+    } catch (error) {
+      if (mode.pending === pending) mode.saveError = t("设置未保存：{0}", { 0: (error as Error).message })
+      throw error
+    } finally {
+      mode.saving--
+      publishMode(mode)
+    }
+  })
+  mode.pending = pending
+  publishMode(mode)
+  void pending.catch(() => {})
 }
 function useAbMode(sessionId: string): AbMode {
   const mode = modeFor(sessionId)
@@ -142,19 +199,20 @@ function useAbMode(sessionId: string): AbMode {
   useEffect(() => { if (!mode.loaded && !mode.loading) void loadMode(sessionId) }, [mode, sessionId])
   return mode
 }
-async function executeComparison(sessionId: string, task: string, example = false): Promise<{ kind: 'success' | 'error'; text?: string }> {
+async function startComparison(sessionId: string, task: string, example = false): Promise<{ kind: 'success' | 'error'; text?: string }> {
   const mode = modeFor(sessionId)
   const preferences = mode.preferences
   if (!mode.loaded) return { kind: 'error', text: t("比较设置尚未读取，请稍后重试") }
   await mode.pending
   const support = clientSupport(sessionId)
   if (!support.canExecute || (!example && !support.ok)) return { kind: 'error', text: clientSupportMessage(sessionId) ?? t("会话命令执行接口不可用，请检查 DSH 版本。") }
-  const setup = await call<Setup>('setup', { sessionId })
+  const setup = setupResponse(await call('setup', { sessionId }))
   if (setup.capabilities?.ok === false) return { kind: 'error', text: t("当前 DSH ") + (setup.dshVersion ?? t("（版本未知）")) + t(" 缺少比较所需接口：") + setup.capabilities.missing.join('、') + t("。请升级或回退至已验证的版本；草稿保留。") }
+  if (!example && setup.project?.runtimeInstall) return { kind: 'error', text: t("还差一步：请先在设置区点「一键安装运行环境」。草稿会保留。") }
   if (!example && setup.project?.supported === false) return { kind: 'error', text: t("当前项目不受支持：") + (setup.project.reason ?? t("这个项目暂时无法比较。")) + t(" 草稿保留，也可以试跑内置示例。") }
   const remote = clientCtx?.remote?.commands
   if (!remote) throw new Error(t("会话命令执行器不可用，请重新打开对话"))
-  const contextIds = !example && (preferences.contextMode ?? 'recent') === 'selected' ? { contextIds: mode.contextIds } : {}
+  const contextIds = !example && (preferences.contextMode ?? 'recent') === 'selected' ? { contextIds: mode.contextSelection.map(entry => entry.id), contextDigests: selectedDigests(mode.contextSelection) } : {}
   const result = await remote.execute(sessionId, `/ab @ui ${JSON.stringify({ version: 1, task, example, preferences, ...contextIds })}`, [])
   if (!result.ok) throw new Error(result.error?.message ?? t("比较未能进入会话"))
   if (!result.value) throw new Error(t("比较命令未注册，请检查插件是否已加载"))
@@ -176,18 +234,50 @@ async function executeComparison(sessionId: string, task: string, example = fals
   }
   return outcome
 }
+/**
+ * Start a comparison from the composer. A new conversation has no transcript
+ * to hold the command's error card, and DSH keeps the draft without saying
+ * why, so a refusal is also shown beside the settings until dismissed.
+ */
+async function executeComparison(sessionId: string, task: string, example = false, announce = false): Promise<{ kind: 'success' | 'error'; text?: string }> {
+  const mode = modeFor(sessionId)
+  if (mode.submitError !== undefined) { delete mode.submitError; publishMode(mode) }
+  // Callers with their own error display (the example button, the guide, a rerun) do not announce.
+  if (!announce) return startComparison(sessionId, task, example)
+  let outcome: { kind: 'success' | 'error'; text?: string }
+  try { outcome = await startComparison(sessionId, task, example) }
+  catch (error) { mode.submitError = (error as Error).message || t("比较未能进入会话"); publishMode(mode); throw error }
+  if (outcome.kind === 'error') { mode.submitError = outcome.text || t("比较未能进入会话"); publishMode(mode) }
+  return outcome
+}
 function enterMode(sessionId: string): boolean {
   const shell = inputShell(sessionId), state = inputSnapshot(sessionId)
   if (typeof shell?.beginCommand !== 'function' || !state || !['plain', 'claimed'].includes(state.phase) || (state.claim && state.claim.name !== 'ab')) return false
-  const applied = shell.beginCommand({ name: 'ab', token: '/ab ', hint: t("只需写需求；模型与时长在上方选择"), submit: (task) => executeComparison(sessionId, task) }, { start: 0, end: state.claim?.name === 'ab' ? 1 : 0, draftRev: state.draftRev })
-  if (applied) registeredShells.add(shell)
-  return applied
+  const applied = shell.beginCommand({ name: 'ab', token: '/ab ', hint: t("只需写需求；模型与时长在上方选择"), submit: (task) => executeComparison(sessionId, task, false, true) }, { start: 0, end: state.claim?.name === 'ab' ? 1 : 0, draftRev: state.draftRev })
+  if (!applied) return false
+  // DSH can reuse the first space of a pre-existing draft as its command separator.
+  // Give the chip its own space without replacing any text, references or attachments.
+  if (!state.claim && state.draft.startsWith(' ')) {
+    const claimed = shell.state?.getSnapshot()
+    if (claimed?.claim?.name === 'ab' && claimed.draft === '/ab' + state.draft) {
+      const scope = sessionScope(sessionId)
+      const span = { start: 1, end: 1, draftRev: claimed.draftRev }
+      if (scope?.bail?.(scope, 'slash/input-insert-text', { span, text: ' ' }) !== true) {
+        scope?.bail?.(scope, 'slash/input-consume-token', { guard: { kind: 'span', span: { ...span, start: 0 } } })
+        return false
+      }
+    }
+  }
+  registeredShells.add(shell)
+  return true
 }
 function leaveMode(sessionId: string): boolean {
   const scope = sessionScope(sessionId), state = inputSnapshot(sessionId)
   if (!state || !['plain', 'claimed'].includes(state.phase)) return false
   if (state.claim?.name !== 'ab') return true
-  return scope?.bail?.(scope, 'slash/input-consume-token', { guard: { kind: 'span', span: { start: 0, end: 1, draftRev: state.draftRev } } }) === true
+  // In detect coordinates the chip is one unit. Consume its separator only when present.
+  const end = state.claim.token === '/ab ' && state.draft.startsWith('/ab ') ? 2 : 1
+  return scope?.bail?.(scope, 'slash/input-consume-token', { guard: { kind: 'span', span: { start: 0, end, draftRev: state.draftRev } } }) === true
 }
 /** Re-render every second while `on`, for live elapsed times. */
 function useTick(on: boolean): void {
@@ -378,7 +468,7 @@ function CandidateCard({ run, c, revealed, picked, busy, act, device, compact, h
           {c.install?.failure && <FailureMark kind={c.install.failure.kind}/>}
           <b>{t(c.install?.failure?.summary) ?? (c.error ? (stage => c.stage === 'interrupted' ? `${stage}${t("时中断")}` : c.stage === 'cancelled' ? t("{0}已停止", { 0: stage }) : t("{0}失败", { 0: stage }))(t(ERROR_STAGE[c.error.stage]) ?? t(STAGE_TEXT[c.error.stage]) ?? c.error.stage) : t("验收已停止"))}</b>
           {c.install?.failure ? <p><Diagnostic text={c.install.failure.hint} />{c.install.failure.code ? `（${c.install.failure.code}）` : ''}</p> : <Diagnostic text={c.error?.message} />}
-          {c.canRetryVerification && <div className="ac-salvage"><span>{t("保留已封存代码与共同验收，不重新生成。")}</span><button className="ac-btn primary sm" disabled={busy} onClick={() => act('retryVerification', { label: c.label })}>{t("重新验收 ")}{c.label}</button></div>}
+          {c.canRetryVerification && <div className="ac-salvage"><span>{c.commandMissing ? t("缺少运行环境时，先在设置区一键安装，再重新验收；不重新生成。") : t("保留已封存代码与共同验收，不重新生成。")}</span><button className="ac-btn primary sm" disabled={busy} onClick={() => act('retryVerification', { label: c.label })}>{t("重新验收 ")}{c.label}</button></div>}
           {revealed && c.install?.failure?.diagnostic && <details className="ac-details"><summary>{t("查看安装日志")}</summary><pre className="ac-install-log" tabIndex={0}>{c.install.failure.diagnostic}</pre></details>}
           {c.salvageable && (
             <div className="ac-salvage">
@@ -434,11 +524,24 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
   const [error, setError] = useState<string>()
   const state = inputSnapshot(sessionId)
   const enabled = p.enabled || state?.claim?.name === 'ab'
+  const modelRequest = useRef<AbortController | undefined>(undefined)
   const loadModels = useCallback(async () => {
-    setLoading(true); setModelError(undefined)
-    try { setModels((await call<{ models: ModelItem[] }>('models', { sessionId })).models) }
-    catch (e) { setModelError((e as Error).message) }
-    finally { setLoading(false) }
+    modelRequest.current?.abort()
+    const request = new AbortController()
+    modelRequest.current = request
+    setLoading(true)
+    setModelError(undefined)
+    try {
+      const models = modelListResponse(await call('models', { sessionId }, request.signal))
+      if (!request.signal.aborted) setModels(models)
+    } catch (error) {
+      if (!request.signal.aborted) setModelError((error as Error).message)
+    } finally {
+      if (modelRequest.current === request) {
+        modelRequest.current = undefined
+        setLoading(false)
+      }
+    }
   }, [sessionId])
   useEffect(() => {
     if (!enabled) return
@@ -447,13 +550,20 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
     const refresh = (): void => {
       if (document.visibilityState === 'hidden') return
       const version = ++request
-      call<Setup>('setup', { sessionId }).then(value => { if (active && version >= applied) { applied = version; setSetup(value); setSetupError(undefined) } }, (error: Error) => { if (active && version >= applied) { applied = version; setSetup(undefined); setSetupError(error.message) } })
+      call('setup', { sessionId }).then(setupResponse).then(value => { if (active && version >= applied) { applied = version; setSetup(value); setSetupError(undefined) } }, (error: Error) => { if (active && version >= applied) { applied = version; setSetup(undefined); setSetupError(error.message) } })
     }
     refresh()
     const timer = mode.collapsed ? undefined : setInterval(refresh, 10000)
     return () => { active = false; clearInterval(timer) }
   }, [enabled, mode.collapsed, session, sessionId, setupRetry])
-  useEffect(() => { if (enabled && p.mode === 'cross-model') void loadModels() }, [enabled, p.mode, loadModels])
+  useEffect(() => {
+    if (!enabled || p.mode !== 'cross-model') return
+    void loadModels()
+    return () => {
+      modelRequest.current?.abort()
+      modelRequest.current = undefined
+    }
+  }, [enabled, p.mode, loadModels])
   useEffect(() => {
     if (!p.enabled || !mode.loaded || !state || !clientSupport(sessionId).ok || !['plain', 'claimed'].includes(state.phase)) return
     if (!state.claim || (state.claim.name === 'ab' && !registeredShells.has(inputShell(sessionId)!))) {
@@ -480,15 +590,21 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
   const validPair = slots.every(m => m.provider && m.model) && new Set(slots.map(m => `${m.provider}/${m.model}`)).size === slots.length
   const styles = p.styles?.length === versions ? p.styles : stylesFor(versions, p.styles)
   const blind = p.blind !== false
-  if (!enabled && !mode.error) return null
+  if (!mode.loaded) {
+    if (!mode.error) return null
+    return <section lang={currentLocale()} className="ac-root ac-composer-settings" aria-label={t("A|B 比较设置")}><Styles />
+      <div className="ac-feedback" role="alert"><Diagnostic text={mode.error} /><button className="ac-text-btn" onClick={() => { void loadMode(sessionId) }}>{t("重新读取设置")}</button></div>
+    </section>
+  }
+  if (!enabled && !mode.error && !mode.saveError) return null
   return <section lang={currentLocale()} className="ac-root ac-composer-settings" aria-label={t("A|B 比较设置")}><Styles />
     <div className="ac-settings-head"><span className="ac-logo">A|B</span><div><b>{t("对比模式")}</b><span>{mode.collapsed ? t("{0} · {1} 版 · {2} · 每版 {3} 分钟", { 0: p.mode === 'same-model' ? t("同一模型 · 不同风格") : t("不同模型 · 同一风格"), 1: versions, 2: blind ? t("盲选") : t("公开对比"), 3: p.generationMinutes }) : t("在下方写需求，发送后在这条对话里同时运行各版。")}</span></div><button className="ac-text-btn" onClick={toggleSettings} aria-expanded={!mode.collapsed}>{mode.collapsed ? t("展开设置") : t("收起")}</button><button className="ac-icon-btn" onClick={close} disabled={busy} aria-label={t("退出 A|B 模式")}><IconClose /></button></div>
     {setup?.capabilities?.ok === false && <div className="ac-feedback" role="alert">{t("当前 DSH ")}{setup.dshVersion ?? t("（版本未知）")}{t(" 缺少比较所需接口：")}{setup.capabilities.missing.join('、')}{t("。请升级或回退至已验证版本；比较记录和草稿保留。")}</div>}
     {setup?.capabilities?.warnings.includes('sessionController.resolveAgent') && <div className="ac-feedback" role="status">{t("当前 DSH 缺少会话恢复接口：sessionController.resolveAgent。已打开的对话仍可使用；历史对话请先在 DSH 中重新打开。")}</div>}
     {/* One text run: inline pieces must not become separate flex columns. */}
-    {setup?.project?.supported === false && <div className="ac-feedback" role="status"><span>{t("当前项目不受支持：")}<Diagnostic text={setup.project.reason ?? t("这个项目暂时无法比较。")} />{t(" 草稿保留，可试跑内置示例。")}</span></div>}
+    {setup?.project?.supported === false && !setup.project.runtimeInstall && <div className="ac-feedback" role="status"><span>{t("当前项目不受支持：")}<Diagnostic text={setup.project.reason ?? t("这个项目暂时无法比较。")} />{t(" 草稿保留，可试跑内置示例。")}</span></div>}
     {setup?.project?.supported && setup.project.warning && <div className="ac-feedback" role="status"><Diagnostic text={setup.project.warning} /></div>}
-    {setup?.project?.supported && !mode.collapsed && <ProjectNotes project={setup.project} sessionId={sessionId} call={call} disabled={busy} onChanged={() => setSetupRetry(value => value + 1)} />}
+    {(setup?.project?.supported || setup?.project?.runtimeInstall) && !mode.collapsed && <ProjectNotes project={setup.project} sessionId={sessionId} call={call} disabled={busy} onChanged={() => setSetupRetry(value => value + 1)} />}
     {!mode.collapsed && <>
     <div className="ac-settings-row">
       <Segmented label={t("比较方式")} value={p.mode} onChange={value => saveMode(sessionId, { ...p, mode: value })} options={[{ value: 'same-model', text: t("同一模型 · 不同风格") }, { value: 'cross-model', text: t("不同模型 · 同一风格") }]} />
@@ -496,16 +612,16 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
       <BlindControl blind={blind} disabled={busy || !mode.loaded} onChange={value => saveMode(sessionId, { ...p, blind: value })} />
     </div>
     {p.mode === 'cross-model' && <div className="ac-models" role="group" aria-label={t("各版模型")}>{slots.map((slot, i) => <label key={i}><span className="ac-style-badge" aria-hidden="true">{blind ? i + 1 : LABELS[i]}</span><select aria-label={t("第 {0} 个模型", { 0: i + 1 })} disabled={loading || busy} value={slot.model ? `${slot.provider}/${slot.model}` : ''} onChange={e => { const item = models.find(m => `${m.provider}/${m.id}` === e.target.value); const next = slots.map((value, at) => at === i ? (item ? { provider: item.provider, model: item.id } : {}) : value); saveMode(sessionId, { ...p, versions, models: next }) }}><option value="">{t("选择已配置的模型")}</option>{models.map(m => <option key={`${m.provider}/${m.id}`} value={`${m.provider}/${m.id}`} disabled={slots.some((other, at) => at !== i && other.provider === m.provider && other.model === m.id)}>{m.name} · {m.providerName}</option>)}</select></label>)}
-      {loading ? <span className="ac-meta" role="status">{t("正在读取模型…")}</span> : modelError ? <span className="ac-meta" role="alert">{modelError} <button className="ac-text-btn" onClick={() => { void loadModels() }}>{t("重试模型列表")}</button></span> : models.length < versions ? <span className="ac-meta">{t("当前可读取的模型不足 {0} 个，可减少版本数，或使用同一模型的不同风格。", { 0: versions })}</span> : null}</div>}
+      {loading ? <span className="ac-meta" role="status">{t("正在读取模型…")}</span> : modelError ? <span className="ac-meta" role="alert"><Diagnostic text={modelError} /> <button className="ac-text-btn" onClick={() => { void loadModels() }}>{t("重试模型列表")}</button></span> : models.length < versions ? <span className="ac-meta">{t("当前可读取的模型不足 {0} 个，可减少版本数，或使用同一模型的不同风格。", { 0: versions })}</span> : null}</div>}
     <div className="ac-meta ac-settings-facts">
-      {p.mode === 'same-model' && <span>{t("当前模型：")}{routeText(setup?.current) || (setup ? t("请先在输入框右下角选择模型") : t("正在读取…"))}</span>}
-      {setup?.project?.path ? <span className="ac-settings-project" title={setup.project.path}>{t("项目：")}{setup.project.path}</span> : null}
+      {p.mode === 'same-model' && <span>{t("当前模型：")}{routeText(setup?.current) || (setup ? t("请先在输入框右下角选择模型") : setupError ? t("暂时读不到模型") : t("正在读取…"))}</span>}
+      {setup?.project?.path ? <ProjectDirectory path={setup.project.path} /> : null}
       {versions > 2 && <span className="ac-usage-hint">{t("生成 {0} 个候选。实际用量取决于任务和模型。", { 0: versions })}</span>}
       <StyleHabit load={() => call<{ comparisons: number; styles: StyleStat[] }>('styleStats', { sessionId })} />
     </div>
-    <ConversationContextControl sessionId={sessionId} mode={p.contextMode ?? 'recent'} turns={p.contextTurns ?? 3} selected={mode.contextIds} disabled={busy || !mode.loaded} call={call}
+    <ConversationContextControl key={sessionId} sessionId={sessionId} mode={p.contextMode ?? 'recent'} turns={p.contextTurns ?? 3} selected={mode.contextSelection} disabled={busy || !mode.loaded} call={call}
       onMode={contextMode => saveMode(sessionId, { ...p, contextMode })} onTurns={contextTurns => saveMode(sessionId, { ...p, contextTurns })}
-      onSelected={ids => { mode.contextIds = ids; publishMode(mode) }} />
+      onSelected={entries => { mode.contextSelection = entries; publishMode(mode) }} />
     <button type="button" className="ac-text-btn ac-more-settings" title={t("风格、时长和内置示例")} aria-controls={advancedId} aria-expanded={advanced} onClick={() => setAdvanced(value => !value)}>{advanced ? t("收起更多设置") : t("更多设置")}<span aria-hidden="true">{advanced ? '▴' : '▾'}</span></button>
     <div id={advancedId} className="ac-advanced-settings" data-open={advanced} data-project-blocked={setup?.project?.supported === false}>
       <div className="ac-settings-row">
@@ -522,11 +638,20 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
         <button className="ac-btn sm" disabled={busy || !mode.loaded || setup?.capabilities?.ok === false || !clientSupport(sessionId).canExecute || (p.mode === 'cross-model' ? !validPair : !setup?.current.model)} onClick={() => { void example() }}>{busy ? t("正在创建示例…") : t("试跑内置示例")}</button>
       </div>
       {setup?.projectProcess?.platform === 'win32' && setup.projectProcess.windowsCompatControl && <WindowsProcessControl mode={p.windowsProcessCompat} disabled={busy || !mode.loaded} onChange={windowsProcessCompat => saveMode(sessionId, { ...p, windowsProcessCompat })} />}
-      <div className="ac-settings-foot"><span>{t("到时验收已写的改动 · 各版分别消耗用量 · 示例也使用真实模型，生成耗时随模型与环境变化 · ")}{mode.saving ? t("正在保存设置…") : t("设置已保存在此对话")}</span>{(p.exampleKind ?? 'quick') === 'quick' && <ExampleTimingEvidence />}</div>
+      <div className="ac-settings-foot"><span>{t("到时验收已写的改动 · 各版分别消耗用量 · 示例也使用真实模型，生成耗时随模型与环境变化 · ")}{mode.saving ? t("正在保存设置…") : mode.saveError ? t("等待重试保存") : mode.loaded ? t("设置已保存在此对话") : null}</span>{(p.exampleKind ?? 'quick') === 'quick' && <ExampleTimingEvidence />}</div>
     </div>
     </>}
     {setupError && !mode.collapsed && <div className="ac-feedback" role="alert"><span>{t("无法读取当前模型与项目：")}<Diagnostic text={setupError} /></span><button className="ac-text-btn" onClick={() => { setSetupError(undefined); setSetupRetry(value => value + 1) }}>{t("重新读取模型与项目")}</button></div>}
-    {(error || mode.error) && <div className="ac-feedback" role="alert"><Diagnostic text={error ?? mode.error} /><button className="ac-text-btn" onClick={() => { void loadMode(sessionId); setError(undefined) }}>{t("重新读取设置")}</button></div>}
+    {mode.submitError && <div className="ac-feedback ac-submit-error" role="alert">
+      <span><b>{t("A|B 比较没有开始")}</b>{t("：")}<Diagnostic text={mode.submitError} /></span>
+      <button className="ac-text-btn" onClick={() => { delete mode.submitError; publishMode(mode) }}>{t("知道了")}</button>
+    </div>}
+    {(mode.saveError || error || mode.error) && <div className="ac-feedback" role="alert">
+      <Diagnostic text={mode.saveError ?? error ?? mode.error} />
+      {mode.saveError
+        ? <button className="ac-text-btn" onClick={() => { setError(undefined); saveMode(sessionId, mode.preferences) }}>{t("重试保存")}</button>
+        : <button className="ac-text-btn" onClick={() => { setError(undefined); void loadMode(sessionId) }}>{t("重新读取设置")}</button>}
+    </div>}
   </section>
 }
 
@@ -688,6 +813,9 @@ function ActionBar({ run, sessionId, busy, pending, act, onDone, onContinue, exc
       const answer = picked?.result === 'answer'
       const text = pick === 'none' || picked === undefined ? alternatives.length ? t("这次都没选。揭晓后仍可改选一版，或用同一需求再比较一次。") : t("这次都没选。可以换个描述再来一次。")
         : answer ? <><strong>{t("你选了 {0} 的回答。", { 0: pick })}</strong>{t("接着在主对话里提问就会用上它，没有需要保存的文件。")}</>
+        : folder && run.adoption?.state === 'reverted' && run.adoption.mode === 'folder' && run.adoption.retainedDirectories?.length
+          // An undone save moves the files aside instead of deleting them; say where.
+          ? <span>{t("已撤销保存。撤下的文件移到了 {0}，确认不需要后可以删除这个文件夹；也可以重新保存。", { 0: run.adoption.retainedDirectories.at(-1)!.split(/[\\/]/).filter(Boolean).at(-1)! })}</span>
         : folder ? run.target?.folder ? <span title={run.target.folder}>{t("选中的文件还没有保存。保存时会在 {0} 里新建一个文件夹，不改动原有文件。", { 0: `「${run.target.folder.split(/[\\/]/).filter(Boolean).at(-1) ?? run.target.folder}」` })}</span> : t("这条对话没有目录；选中的文件可以在卡片里查看。")
         : eligible ? t("先核对目标与改动，必要时在副本中预演；确认后才写入。") : alternativeEligible ? t("这一版没有通过共同验收，不能写入工作区。可以改选通过验收的另一版，或另存为分支查看。") : t("这一版没有通过共同验收，不能写入工作区，可以另存为分支查看。")
       return (
@@ -722,7 +850,9 @@ function ActionBar({ run, sessionId, busy, pending, act, onDone, onContinue, exc
         <div className="ac-bar" {...(busy && pending ? { role: 'status', 'aria-label': t("采用操作状态") } : {})}>
           <span className="ac-bar-text">{busy && pending ? <><span className="ac-spin" style={{ display: 'inline-block', marginRight: 8 }} />{pending === 'adopt' ? t("改动已写入，正在整理记录、预览与副本；完成后可撤销或继续。") : pending === 'revert' ? t("正在撤销采用并核对项目，请稍候…") : t("正在处理这次比较，请稍候…")}</>
             : run.adoption?.mode === 'folder' ? <><strong>{t("已保存到新文件夹")}</strong><code className="ac-path-chip" title={run.adoption.exportPath}>{run.adoption.exportPath}</code><StarNudge /></>
+            : run.adoption?.mode === 'branch' && run.adoption.branch ? <><strong>{t("已另存为分支")}</strong><code className="ac-path-chip" title={run.adoption.branch}>{run.adoption.branch}</code>{t("没有切换分支，当前文件没有改动。")}{' '}<StarNudge /></>
             : <>{t("采用记录已保存。")}{' '}<span className="ac-project-path">{t("目标：")}{run.baseline.repoRoot ?? t("本次比较的仓库")}</span> <StarNudge /></>}</span>
+          {run.adoption?.mode === 'branch' && run.adoption.branch && <CopyButton className="ac-btn" text={run.adoption.branch} label={t("复制分支名")} title={t("复制新分支的名称")} />}
           {run.adoption?.mode === 'worktree' && <button className="ac-btn" disabled={busy} onClick={() => act('revert')}>{t("撤销采用")}</button>}
           {run.adoption?.mode === 'folder' && run.adoption.exportPath && <CopyButton className="ac-btn" text={run.adoption.exportPath} label={t("复制路径")} title={t("复制保存的文件夹路径")} />}
           {run.adoption?.mode === 'folder' && <button className="ac-btn" disabled={busy} onClick={() => act('revert')} title={t("只删除保存后没有改过的文件；改过的文件会保留")}>{t("撤销保存")}</button>}
@@ -733,7 +863,7 @@ function ActionBar({ run, sessionId, busy, pending, act, onDone, onContinue, exc
     default:
       return (
         <div className="ac-bar">
-          <span className="ac-bar-text">{run.state === 'interrupted' ? t("这次比较在宿主停止时中断，可验收副本里已经写出的改动。") : t("这次比较已结束。")}</span>
+          <span className="ac-bar-text">{run.state === 'interrupted' ? (run.candidates.some(c => c.salvageable) ? t("这次比较在宿主停止时中断，可验收副本里已经写出的改动。") : t("这次比较在宿主停止时中断，各版还没有写出改动；可以用同一需求再比较一次。")) : t("这次比较已结束。")}</span>
           {run.state === 'interrupted' && <button className="ac-btn" disabled={busy} onClick={() => act('choose', { pick: 'none' })}>{t("不采用本次结果，查看保留内容")}</button>}
           {(run.state === 'abandoned' || run.state === 'interrupted') && <RerunControl run={run} sessionId={sessionId} busy={busy} act={act} />}
         </div>
@@ -749,7 +879,7 @@ function WhyLink({ pick }: { pick: Label }): React.ReactElement {
   }}>{t("为什么选 {0}？", { 0: pick })}</button>
 }
 /** After a pick, queue the user's reasons alongside the result for their conversation. */
-function PickReasons({ run, busy, act }: { run: Run; busy: boolean; act: Act }): React.ReactElement | null {
+function PickReasons({ run, busy, act, settledSaves }: { run: Run; busy: boolean; act: Act; settledSaves: number }): React.ReactElement | null {
   const pick = run.choice?.pick
   const order = PICK_REASONS.map(reason => reason.id)
   const canonical = (list: readonly PickReason[]): PickReason[] => order.filter(id => list.includes(id))
@@ -767,11 +897,17 @@ function PickReasons({ run, busy, act }: { run: Run; busy: boolean; act: Act }):
   useEffect(() => {
     if (!wanted) return
     if (key(wanted) === key({ reasons: saved, note: savedNote })) { setWanted(undefined); tried.current = ''; return }
-    // A save that did not take is not repeated; the comparison shows why.
-    if (busy || tried.current === key(wanted)) { if (!busy) setWanted(undefined); return }
+    if (busy) return
+    // A fast reply may settle inside one render, without a visible busy transition.
+    // Roll back the attempted edit after settlement so the user can try it again.
+    if (tried.current === key(wanted)) {
+      tried.current = ''
+      setWanted(undefined)
+      return
+    }
     const timer = setTimeout(() => { tried.current = key(wanted); act('explain', { pick, reasons: wanted.reasons, note: wanted.note }) }, 450)
     return () => clearTimeout(timer)
-  }, [wanted, busy, saved.join(','), savedNote])
+  }, [wanted, busy, saved.join(','), savedNote, settledSaves])
   if (!pick || pick === 'none') return null
   const toggle = (id: PickReason): void => setWanted({ reasons: canonical(shown.reasons.includes(id) ? shown.reasons.filter(reason => reason !== id) : [...shown.reasons, id]), note: shown.note })
   const commit = (): void => { const note = clean(draft); if (note !== shown.note) setWanted({ reasons: shown.reasons, note }) }
@@ -831,10 +967,12 @@ function CopySpace({ run, sessionId, blocked, publish, requestKey = 0, onRelease
     {error && <p className="ac-feedback" role="alert"><Diagnostic text={error} /></p>}
     {plan && <div className="ac-copy-plan">
       <p><strong>{t("本次清单：")}{plan.resources.some(resource => resource.estimated) ? '≥ ' : ''}{copySize(plan.bytes)}</strong>{t("（文件逻辑大小；不跟随链接，硬链接的实际释放量可能更少）")}{plan.resources.some(resource => resource.estimated) ? t("依赖与缓存目录较大，已在时限内估算，实际释放量更多；它们会随副本一起删除。") : ''}</p>
-      <p>{t("确认后停止清单内的预览，删除对应副本及依赖。运行记录、封存源码与 Git 引用、截图、示例原仓库、候选会话及撤销原件保留；不修改当前项目。释放后不能重开这些副本的预览，仍可查看截图、审查采用或撤销已有采用。")}</p>
+      {plan.sourceMissing
+        ? <p className="ac-feedback" role="note">{t("原项目已不在记录的位置：{0}。这些副本不能再采用，只能释放；释放会删除整个副本目录，包括其中没有封存的修改。运行记录、源码补丁和截图继续保留。", { 0: plan.sourceMissing })}</p>
+        : <p>{t("确认后停止清单内的预览，删除对应副本及依赖。运行记录、封存源码与 Git 引用、截图、示例原仓库、候选会话及撤销原件保留；不修改当前项目。释放后不能重开这些副本的预览，仍可查看截图、审查采用或撤销已有采用。")}</p>}
       {plan.retained && <details><summary>{t("单独保留的资源")}</summary><p>{t("记录了 ")}{plan.retained.sealedPatches}{t(" 份封存补丁、")}{plan.retained.childSessions}{t(" 个候选会话，以及 ")}{plan.retained.gitRefs === undefined ? t("数量暂不可确认的") : plan.retained.gitRefs + t(" 个")}{t(" Git 引用。会话、原仓库和采用恢复目录均不在删除清单中；占用空间不计入上面的可释放量。")}</p><code>{plan.retained.sourceRepository}</code></details>}
       {plan.resources.length > 0 && <ul>{plan.resources.map(resource => <li key={resource.label}><b>{t("副本 ")}{resource.label} · {resource.estimated ? '≥ ' : ''}{copySize(resource.bytes)}</b> · {resource.files}{t(" 个文件")}{resource.links ? t(" · {0} 个链接未跟随", { 0: resource.links }) : ''}{resource.stopsPreview ? t(" · 将停止预览") : ''}<details><summary>{t("目录位置")}</summary><code>{resource.path}</code></details>{resource.reason && <p><Diagnostic text={resource.reason} /></p>}</li>)}</ul>}
-      {plan.reasons.map(reason => <p className="ac-feedback" key={reason}>{reason}</p>)}
+      {plan.reasons.map(reason => <p className="ac-feedback" key={reason}><Diagnostic text={reason} /></p>)}
       {stale && <p className="ac-feedback" role="alert">{t("比较已变化，请重新查看清单后再确认。")}</p>}
       {plan.otherSession && <label className="ac-row"><input type="checkbox" checked={otherConfirmed} onChange={event => setOtherConfirmed(event.target.checked)} />{t("这是其他对话的比较，确认释放该比较的副本。")}</label>}
       <div className="ac-row"><button className="ac-btn" disabled={!!busy} onClick={() => setPlan(undefined)}>{t("保留副本")}</button><button className="ac-btn primary" disabled={blocked || !!busy || !plan.allowed || stale || (!!plan.otherSession && !otherConfirmed)} onClick={() => { void release() }}>{busy === 'release' ? t("正在停止预览并释放…") : t("确认释放 {0} 副本", { 0: `${plan.resources.some(resource => resource.estimated) ? '≥ ' : ''}${copySize(plan.bytes)}` })}</button></div>
@@ -851,6 +989,19 @@ function ConversationLink({ run }: { run: Run }): React.ReactElement | null {
     {memory && <span className={`ac-link-item${memory === 'synced' ? ' ok' : ''}`} role="status"><span className={`ac-link-dot ${memory === 'synced' ? 'ok' : 'wait'}`} aria-hidden="true" />{memory === 'synced' ? t("结果已写入主对话记忆") : t("结果已排队，将随主对话分批写入记忆")}</span>}
   </div>
 }
+function adoptionLabel(adoption: NonNullable<Run['adoption']>): string {
+  return {
+    rehearsing: t("预演中"),
+    blocked: t("未写入"),
+    writing: t("写入中"),
+    reverting: t("恢复中"),
+    adopted: adoption.mode === 'branch' ? t("已建分支") : adoption.mode === 'folder' ? t("已保存") : t("已采用"),
+    'needs-attention': t("已采用 · 请查看"),
+    'rolled-back': t("已恢复"),
+    'needs-recovery': t("需要处理"),
+    reverted: t("已撤销"),
+  }[adoption.state] ?? adoption.state
+}
 function Banners({ run, recordOnly = false }: { run: Run; recordOnly?: boolean }): React.ReactElement | null {
   const pick = run.choice?.pick
   const fav = run.checksFavoured
@@ -865,7 +1016,7 @@ function Banners({ run, recordOnly = false }: { run: Run; recordOnly?: boolean }
     <div className="disclaimer">{t("单次任务的结果不代表模型或策略的整体优劣。")}</div>
   </> : null
   if (recordOnly) return comparison ? <details className="ac-banner"><summary>{t("已选 ")}{pick === 'none' ? t("都不满意") : pick}{t(" · 查看比较与选择记录")}</summary>{comparison}</details> : null
-  const adoptionTitle = a ? { rehearsing: t("预演中"), blocked: t("未写入"), writing: t("写入中"), reverting: t("恢复中"), adopted: a.mode === 'branch' ? t("已建分支") : a.mode === 'folder' ? t("已保存") : t("已采用"), 'needs-attention': t("已采用 · 请查看"), 'rolled-back': t("已恢复"), 'needs-recovery': t("需要处理"), reverted: t("已撤销") }[a.state] ?? a.state : ''
+  const adoptionTitle = a ? adoptionLabel(a) : ''
   const adoptionDetails = a ? <>
     <div style={{ color: 'var(--ac-fg2)' }}><Diagnostic text={a.message} /></div>
     {a.rehearsalChecks && <Checks checks={a.rehearsalChecks} />}
@@ -902,6 +1053,7 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
   const [readErr, setReadErr] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [pending, setPending] = useState<string>()
+  const [settledExplanations, setSettledExplanations] = useState(0)
   const [copyBusy, setCopyBusy] = useState(false)
   const [cancelBusy, setCancelBusy] = useState(false)
   const cancellation = useRef({ version: 0, pending: false })
@@ -1035,7 +1187,14 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
     reads.current.version++; reads.current.controller?.abort()
     const current = (): boolean => mounted.current && activeId.current === targetId && action.current.version === version
     const failed = (error: Error): void => { if (current()) failure(error, method, extra) }
-    const finished = (): void => { if (current()) { action.current.pending = false; setBusy(false); setPending(undefined); void refresh(true) } }
+    const finished = (): void => {
+      if (!current()) return
+      action.current.pending = false
+      setBusy(false)
+      setPending(undefined)
+      if (method === 'explain') setSettledExplanations(count => count + 1)
+      void refresh(true)
+    }
     setBusy(true)
     setPending(method)
     if (method==='adopt') ownAdoption.current=runId
@@ -1096,6 +1255,24 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
     const timer=setTimeout(()=>effect.remove(),900)
     return ()=>{clearTimeout(timer);effect.remove()}
   },[busy,run?.state,runId])
+  const hasRun = run?.runId === runId
+  useLayoutEffect(() => {
+    const dock = adoptionDock.current
+    const scroller = dock?.closest<HTMLElement>(compact ? '.ac-conversation-run-scroll' : '.ac-body')
+    if (!dock || !scroller) return
+    // Keep content brought into view below the sticky bar, even when its labels wrap.
+    const updateScrollPadding = (): void => {
+      const inset = Number.parseFloat(getComputedStyle(dock).top) || 0
+      scroller.style.setProperty('--ac-dock-scroll-padding', `${Math.ceil(dock.offsetHeight + inset) + 8}px`)
+    }
+    updateScrollPadding()
+    const observer = new ResizeObserver(updateScrollPadding)
+    observer.observe(dock, { box: 'border-box' })
+    return () => {
+      observer.disconnect()
+      scroller.style.removeProperty('--ac-dock-scroll-padding')
+    }
+  }, [hasRun, compact])
   if (run === undefined || run.runId !== runId) return <div className={compact ? 'ac-inline-note' : 'ac-empty'}>{err ?? readErr ?? t("正在读取这次比较…")}</div>
   const operationBlocked = busy || copyBusy || run.control?.allowed === false
   const blocked = operationBlocked || confirmation !== undefined
@@ -1135,7 +1312,9 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
   } : undefined
   const previewHosts = run.candidates.filter(c => c.previewUrl).map(c => { try { return new URL(c.previewUrl!).hostname } catch { return '' } })
   const savedOnly = run.candidates.some(c => !c.previewUrl && (c.hasScreenshot || c.hasMobileScreenshot))
-  const contentOnly = previewHosts.length === 0 && !savedOnly && run.candidates.every(c => c.result === 'answer' || c.result === 'files')
+  // A version that ended without a result (stopped or failed) will never show a page either.
+  const ended = (c: Cand): boolean => !c.result && ['failed', 'cancelled', 'interrupted'].includes(c.stage)
+  const contentOnly = previewHosts.length === 0 && !savedOnly && run.candidates.some(c => c.result === 'answer' || c.result === 'files') && run.candidates.every(c => c.result === 'answer' || c.result === 'files' || ended(c))
   const previewHint = previewHosts.length === run.candidates.length && previewHosts.length > 0
     ? device === 'adaptive' ? t("直接在对话中操作真实页面") : t("相同视口 · 按可用宽度缩放")
     : previewHosts.length > 0
@@ -1145,7 +1324,7 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
   const body = (
     <>
       {(err || readErr) && <div className="ac-error" role="alert" style={{ marginTop: 12 }}><Diagnostic text={err ?? readErr} /></div>}
-      {confirmation && <div ref={confirmationBox} tabIndex={-1} className="ac-review" role="region" aria-label={t("跨对话操作确认")} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setConfirmation(undefined) } }}><div><b>{t("这次比较来自另一个对话")}</b><p>{t("请确认要操作的项目：")}{run.baseline.repoRoot ?? t("记录中未提供项目路径")}</p><p>{t("运行编号：")}<code>{runId}</code>{t(" · 将执行：")}{confirmationLabel ?? ({ choose: t("选择并揭晓"), reviewAdoption: t("审查采用"), adopt: t("采用候选"), revert: t("撤销采用"), recover: t("恢复文件"), cancel: t("停止比较"), cancelAdoption: t("停止采用预演"), salvage: t("验收已有改动"), retryVerification: t("重新验收"), reopenPreview: t("重新打开预览") } as Record<string, string>)[confirmation.method] ?? t("更新这次比较")}</p><p>{t("确认仅适用于这一次操作，仍会重新核验项目、候选与归属。")}</p></div><div className="ac-row"><button className="ac-btn" onClick={() => setConfirmation(undefined)}>{t("取消操作")}</button><button className="ac-btn primary" disabled={cancelBusy || (confirmation.method === 'cancelAdoption' ? run.control?.allowed === false : operationBlocked)} onClick={() => { const next = confirmation; setConfirmation(undefined); act(next.method, { ...next.extra, confirmOtherSession: true }) }}>{t("确认本次操作")}</button></div></div>}
+      {confirmation && <div ref={confirmationBox} tabIndex={-1} className="ac-review" role="region" aria-label={t("跨对话操作确认")} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setConfirmation(undefined) } }}><div><b>{t("这次比较来自另一个对话")}</b><p>{t("请确认要操作的项目：")}{comparisonLocation(run) ?? (run.target ? t("未选择文件夹") : t("记录中未提供项目路径"))}</p><p>{t("运行编号：")}<code>{runId}</code>{t(" · 将执行：")}{confirmationLabel ?? ({ choose: t("选择并揭晓"), reviewAdoption: t("审查采用"), adopt: t("采用候选"), revert: t("撤销采用"), recover: t("恢复文件"), cancel: t("停止比较"), cancelAdoption: t("停止采用预演"), salvage: t("验收已有改动"), retryVerification: t("重新验收"), reopenPreview: t("重新打开预览") } as Record<string, string>)[confirmation.method] ?? t("更新这次比较")}</p><p>{t("确认仅适用于这一次操作，仍会重新核验项目、候选与归属。")}</p></div><div className="ac-row"><button className="ac-btn" onClick={() => setConfirmation(undefined)}>{t("取消操作")}</button><button className="ac-btn primary" disabled={cancelBusy || (confirmation.method === 'cancelAdoption' ? run.control?.allowed === false : operationBlocked)} onClick={() => { const next = confirmation; setConfirmation(undefined); act(next.method, { ...next.extra, confirmOtherSession: true }) }}>{t("确认本次操作")}</button></div></div>}
       <div ref={adoptionDock} className="ac-action-dock">{run.state === 'running' && !compact && <RunRing />}<ActionBar run={run} {...(sessionId ? { sessionId } : {})} busy={busy || copyBusy || !!confirmation} pending={confirmation ? 'confirmation' : cancelBusy ? 'cancelAdoption' : pending} act={act} excluded={judging ? excluded : new Set()} {...(onDone ? { onDone } : {})} {...(continueConversation ? { onContinue: continueConversation } : {})} /></div>
       <SynthesisControl key={`synthesis:${runId}`} run={run} sessionId={sessionId} busy={blocked} pending={pending === 'synthesize'}
         submit={preference => act('synthesize', preference ? { preference } : {})} view={() => {
@@ -1172,7 +1351,7 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
           ? (layout === 'side' ? <ExcludedCard key={c.label} c={c} onRestore={() => restore(c.label)} /> : null)
           : <CandidateCard key={c.label} run={run} c={c} revealed={revealed} picked={revealed && run.choice?.pick === c.label} busy={blocked} act={act} device={device} compact={compact === true} hidden={layout !== 'side' && layout !== c.label} dense={layout === 'side' && (judging ? shown.length : run.candidates.length) > 2} {...(canExclude ? { onExclude: () => exclude(c.label) } : {})} />)}
       </div>
-      {run.choice !== undefined && run.choice.pick !== 'none' && run.control?.allowed !== false && run.state !== 'recovery' && <PickReasons key={`${runId}:${run.choice.pick}`} run={run} busy={blocked} act={act} />}
+      {run.choice !== undefined && run.choice.pick !== 'none' && run.control?.allowed !== false && run.state !== 'recovery' && <PickReasons key={`${runId}:${run.choice.pick}`} run={run} busy={blocked} act={act} settledSaves={settledExplanations} />}
       {/* Secondary facts follow the applications: what went in from the main conversation and whether the result came back. */}
       <ConversationLink run={run} />
       <Banners run={run} recordOnly />
@@ -1181,7 +1360,7 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
   )
   if (!compact) return body
   return (
-    <div lang={currentLocale()} className="ac-root ac-inline" data-state={run.state} aria-label={t("A|B 比较 {0}", { 0: run.runId })}>
+    <div lang={currentLocale()} className="ac-root ac-inline" data-state={run.state} role="group" aria-label={t("A|B 比较 {0}", { 0: run.runId })}>
       <Styles />
       {run.state === 'running' && <RunRing />}
       <div className="ac-inline-head">
@@ -1236,7 +1415,7 @@ function ToolView(props: { sessionId?: string; callId?: string; phase?: string; 
   if (found === undefined) return <div lang={currentLocale()} className="ac-root ac-inline"><Styles /><div className="ac-inline-note">{props.phase === 'result' ? t("A|B 比较未取得运行编号，请查看此工具的返回结果。") : <><span className="ac-spin" style={{ display: 'inline-block', marginRight: 8 }} />{t("正在准备 A|B 比较…")}</>}</div></div>
   const sid = props.sessionId
   if (!sid) return <RunView key={found} runId={found} compact />
-  return <div lang={currentLocale()} className="ac-root ac-inline ac-tool-summary" aria-label={t("A|B 工具记录 {0}", { 0: found })}><Styles /><div className="ac-inline-note">{t("本次比较 · ")}{found}{t("。进度、预览和采用记录持续保留。")}<button className="ac-text-btn" onClick={() => setOpen(sid, found)}>{t("查看本次比较")}</button></div></div>
+  return <div lang={currentLocale()} className="ac-root ac-inline ac-tool-summary" role="group" aria-label={t("A|B 工具记录 {0}", { 0: found })}><Styles /><div className="ac-inline-note">{t("本次比较 · ")}{found}{t("。进度、预览和采用记录持续保留。")}<button className="ac-text-btn" onClick={() => setOpen(sid, found)}>{t("查看本次比较")}</button></div></div>
 }
 /** The composer owns comparison mode; history never replaces its entry point. */
 function AbModeButton({ sessionId }: { sessionId: string }): React.ReactElement {
@@ -1253,6 +1432,10 @@ function AbModeButton({ sessionId }: { sessionId: string }): React.ReactElement 
   }
   return <><Styles /><button className={`ac-mode-btn${enabled ? ' on' : ''}`} onClick={toggle} disabled={!mode.loaded || mode.loading || !!capabilityError} aria-pressed={enabled} title={capabilityError ?? (enabled ? t("A|B 对比模式已开启，点此退出") : t("开启 A|B 对比模式，在主对话里同时运行 2–4 版"))} aria-label={t("A|B 对比模式")}><span aria-hidden="true" className="ac-mode-letters"><b>A</b>|<b>B</b></span></button></>
 }
+function comparisonLocation(run: Run): string | undefined {
+  return run.target?.kind === 'folder' ? run.target.folder : run.baseline.repoRoot
+}
+
 function History({ sessionId, data, open, busy, failed, scope, query, onScope, onSearch, onPage, onlyUnavailable, problemSupported, onUnavailable }: {
   sessionId:string; data?: ListResult; open: (r: Run) => void; busy: boolean; failed?: string
   scope: 'all' | 'session'; query: string; onScope: (scope: 'all' | 'session') => void; onSearch: (query: string) => void; onPage: (offset: number) => void
@@ -1264,10 +1447,12 @@ function History({ sessionId, data, open, busy, failed, scope, query, onScope, o
   const dates = new Intl.DateTimeFormat(currentLocale(), { year: 'numeric', month: 'short', day: 'numeric' })
   const dateLabel = (time: number): string => time > 0 ? dates.format(time) : t("时间未知")
   const meta = data?.history, outdated = data !== undefined && meta?.version !== 1
+  const recordCount = meta?.total === 1 ? t("1 条") : meta ? String(meta.total) + t(" 条") : ''
+  const comparisonNoun = meta?.total === 1 && currentLocale() === 'en' ? 'comparison' : t("次比较")
   const rows = [...(data?.runs ?? []), ...(data?.legacy ?? [])].sort((a, b) => b.createdAt - a.createdAt || (a.runId === b.runId ? 0 : a.runId < b.runId ? 1 : -1))
   return (
     <section ref={region} className="ac-history" aria-label={t("比较记录列表")} aria-busy={busy} tabIndex={-1}>
-      {meta && <div className="ac-history-totals"><span><b>{meta.total}</b>{t("次比较")}</span>{!!meta.unavailable && <span><b>{meta.unavailable}</b>{t("需处理")}</span>}</div>}
+      {meta && <div className="ac-history-totals"><span><b>{meta.total}</b>{comparisonNoun}</span>{!!meta.unavailable && <span><b>{meta.unavailable}</b>{t("需处理")}</span>}</div>}
       <div className="ac-history-controls">
         <label>{t("记录范围")}<select aria-label={t("记录范围")} value={scope} disabled={outdated} onChange={event => onScope(event.target.value as 'all' | 'session')}><option value="all">{t("全部对话")}</option><option value="session">{t("当前对话")}</option></select></label>
         <form className="ac-history-search" role="search" onSubmit={event => { event.preventDefault(); onSearch(draft) }}>
@@ -1277,13 +1462,20 @@ function History({ sessionId, data, open, busy, failed, scope, query, onScope, o
         </form>
       </div>
       {problemSupported && <label className="ac-history-issue-filter"><input type="checkbox" role="switch" checked={onlyUnavailable} onChange={event => onUnavailable(event.target.checked)} />{t("只看需处理")}</label>}
-      <div className="ac-history-status" role="status">{busy ? <><span className="ac-spin" />{t("正在读取记录…")}</> : failed ? t("记录读取失败，原始文件仍保留。") : meta ? t("{0} · {1} 条{2}", { 0: scope === 'all' ? t("全部对话") : t("当前对话"), 1: meta.total, 2: meta.query ? t(" · 搜索“{0}”", { 0: meta.query }) : '' }) : t("已读取当前服务端提供的记录")}</div>
+      <div className="ac-history-status" role="status">{busy ? <><span className="ac-spin" />{t("正在读取记录…")}</> : failed ? t("记录读取失败，原始文件仍保留。") : meta ? t("{0} · {1}{2}", { 0: scope === 'all' ? t("全部对话") : t("当前对话"), 1: recordCount, 2: meta.query ? t(" · 搜索“{0}”", { 0: meta.query }) : '' }) : t("已读取当前服务端提供的记录")}</div>
       {outdated && <div className="ac-feedback" role="alert">{t("服务端尚未更新。请重启 DSH 后使用全部对话、搜索与翻页；以下仍是旧服务端返回的记录。")}</div>}
       {!!meta?.unavailable && <div className="ac-feedback" role="alert">{t("有 ")}{meta.unavailable}{t(" 条记录无法安全载入。这些记录保持只读，原始文件已保留；可打开“只看需处理”查看原因。")}</div>}
       {busy && !rows.length && <div className="ac-history-skeleton" aria-hidden="true">{Array.from({length:6},(_,i)=><i key={i}/>)}</div>}
       {!busy && !failed && rows.length === 0 && <div className="ac-empty">{!query && !onlyUnavailable && scope==='all' && <span className="ac-sleeping"><WhaleFace stage="cancelled"/></span>}{query ? t("没有匹配的记录。换个关键词，或清空搜索查看已有比较。") : onlyUnavailable ? t("没有需处理的记录。取消筛选可以查看其它比较。") : scope === 'session' ? t("当前对话还没有比较。切换到“全部对话”可以查看以前的结果。") : t("还没有比较记录。点输入框左下角的 A|B，在主对话里开始第一次真实比较。")}{!query && !onlyUnavailable && <button type="button" className="ac-btn" onClick={()=>returnToComposer(sessionId)}>{t("去输入框试一次")}</button>}</div>}
       {rows.map((r,i) => {
         const date=dateLabel(r.createdAt)
+        const root = 'legacy' in r ? undefined : comparisonLocation(r)
+        const subfolder = !('legacy' in r) && !r.target && r.baseline.projectPath
+        const separator = root?.includes('\\') ? '\\' : '/'
+        const location = root && subfolder ? root.replace(/[\\/]$/, '') + separator + subfolder.split('/').join(separator) : root
+        const adoption = 'legacy' in r ? undefined : r.adoption
+        const pillTone = adoption?.state === 'needs-recovery' || adoption?.state === 'needs-attention' ? 'warn' :
+          r.state === 'adopted' ? 'ok' : ACTIVE.has(r.state) ? 'brand' : ''
         return <React.Fragment key={r.runId}>
           {(!i || dateLabel(rows[i-1]!.createdAt)!==date) && <h3 className="ac-history-day">{date}</h3>}
           {'legacy' in r ? (
@@ -1295,24 +1487,54 @@ function History({ sessionId, data, open, busy, failed, scope, query, onScope, o
       ) : (
         <button key={r.runId} className="ac-hrow" onClick={() => open(r)}>
           <span className="ac-history-dots" data-none={r.choice?.pick==='none'} aria-hidden="true">{r.candidates?.map(c=><i key={c.label} data-label={c.label} data-picked={r.choice?.pick===c.label}/>)}</span>
-          <span className={`ac-pill ${r.state === 'adopted' ? 'ok' : ACTIVE.has(r.state) ? 'brand' : ''}`}>{t(STATE_TEXT[r.state]) ?? r.state}</span>
-          <span className="ac-hrow-copy"><span className="t" title={r.task}>{r.task}</span><span className="ac-meta" title={r.baseline.repoRoot}>{r.baseline.repoRoot?.split(/[\\/]/).filter(Boolean).at(-1) ?? t("项目未知")} · {r.runId}{r.choice?.reasons?.length ? <span className="ac-hrow-why">{t(" · 因为")}{PICK_REASONS.filter(reason => r.choice!.reasons!.includes(reason.id)).slice(0, 3).map(reason => t(reason.name)).join(t("、"))}</span> : null}</span></span>
+          <span className={`ac-pill ${pillTone}`}>{adoption ? adoptionLabel(adoption) : t(STATE_TEXT[r.state]) ?? r.state}</span>
+          <span className="ac-hrow-copy"><span className="t" title={r.task}>{r.task}</span><span className="ac-meta" title={location}>{location?.split(/[\\/]/).filter(Boolean).at(-1) ?? (r.target ? t("未选择文件夹") : t("项目未知"))} · {r.runId}{r.copiesOrphaned ? <span className="ac-hrow-orphan">{t(" · 原项目已不在，可释放副本")}</span> : null}{r.choice?.reasons?.length ? <span className="ac-hrow-why">{t(" · 因为")}{PICK_REASONS.filter(reason => r.choice!.reasons!.includes(reason.id)).slice(0, 3).map(reason => t(reason.name)).join(t("、"))}</span> : null}</span></span>
           <span className="ac-meta">{r.choice?.pick && r.choice.pick !== 'none' ? t("选了 {0} · ", { 0: r.choice.pick }) : ''}{when(r.createdAt)}</span>
         </button>
       )}</React.Fragment>})}
-      {meta && meta.total > 0 && <nav className="ac-history-pages" aria-label={t("记录翻页")}><span>{meta.offset + 1}–{Math.min(meta.offset + meta.limit, meta.total)} / {meta.total}{t(" 条")}</span><div className="ac-row"><button className="ac-btn" disabled={busy || meta.offset === 0} onClick={() => { region.current?.focus(); region.current?.scrollIntoView({ block: 'start' }); onPage(Math.max(0, meta.offset - meta.limit)) }}>{t("上一页")}</button><button className="ac-btn" disabled={busy || !meta.hasNext} onClick={() => { region.current?.focus(); region.current?.scrollIntoView({ block: 'start' }); onPage(meta.offset + meta.limit) }}>{t("下一页")}</button></div></nav>}
+      {meta && meta.total > 0 && <nav className="ac-history-pages" aria-label={t("记录翻页")}><span>{meta.offset + 1}–{Math.min(meta.offset + meta.limit, meta.total)} / {recordCount}</span><div className="ac-row"><button className="ac-btn" disabled={busy || meta.offset === 0} onClick={() => { region.current?.focus(); region.current?.scrollIntoView({ block: 'start' }); onPage(Math.max(0, meta.offset - meta.limit)) }}>{t("上一页")}</button><button className="ac-btn" disabled={busy || !meta.hasNext} onClick={() => { region.current?.focus(); region.current?.scrollIntoView({ block: 'start' }); onPage(meta.offset + meta.limit) }}>{t("下一页")}</button></div></nav>}
     </section>
   )
 }
 function Guide({ sessionId }: { sessionId: string }): React.ReactElement {
   const mode = useAbMode(sessionId)
+  const visibleSession = useRef<string | undefined>(undefined)
+  useLayoutEffect(() => {
+    visibleSession.current = sessionId
+    return () => { visibleSession.current = undefined }
+  }, [sessionId])
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const example = async (): Promise<void> => {
     setBusy(true); setError(undefined)
-    try { const result = await executeComparison(sessionId, '', true); if (result.kind === 'success') setOpen(undefined); else setError(result.text ?? t("示例未能开始")) }
-    catch (e) { setError((e as Error).message) }
-    finally { setBusy(false) }
+    try {
+      const result = await executeComparison(sessionId, '', true)
+      if (visibleSession.current !== sessionId) return
+      if (result.kind === 'success') setOpen(undefined)
+      else setError(result.text ?? t("示例未能开始"))
+    } catch (e) {
+      if (visibleSession.current === sessionId) setError((e as Error).message)
+    } finally {
+      if (visibleSession.current === sessionId) setBusy(false)
+    }
+  }
+  const openComposer = async (): Promise<void> => {
+    if (!mode.loaded) {
+      await loadMode(sessionId)
+      if (visibleSession.current !== sessionId) return
+      if (!mode.loaded) {
+        setError(mode.error ?? t("比较设置尚未读取，请稍后重试"))
+        return
+      }
+    }
+    const unavailable = clientSupportMessage(sessionId)
+    if (unavailable || !enterMode(sessionId)) {
+      setError(unavailable ?? t("输入框正在提交或已有其他命令模式，请等它结束后再切换。"))
+      return
+    }
+    mode.collapsed = false
+    saveMode(sessionId, { ...mode.preferences, enabled: true })
+    returnToComposer(sessionId)
   }
   return <div className="ac-guide">
     <div><span className="ac-eyebrow">{t("从比较到交付")}</span><h2 className="ac-h1">{t("体验真实结果，做出开发决策。")}</h2><p className="ac-lead">{t("适合存在多种可行方案的界面、布局与交互任务。已有明确答案的小修复通常用一个 Agent 更直接。")}</p></div>
@@ -1328,13 +1550,13 @@ function Guide({ sessionId }: { sessionId: string }): React.ReactElement {
     <div className="ac-case"><div><b>{t("试跑真实的示例商店")}</b><span>{t("新建独立仓库，不修改当前项目。基础示例实现搜索与清空；完整示例再加入组合筛选和手机适配。使用当前比较与时长设置，各版分别消耗用量；任务、结果和选择保留在主对话。")}</span><label className="ac-budget">{t("示例范围 ")}<select aria-label={t("内置示例范围")} disabled={busy || !mode.loaded} value={mode.preferences.exampleKind ?? 'quick'} onChange={e => saveMode(sessionId, { ...mode.preferences, exampleKind: e.target.value as 'quick' | 'full' })}><option value="quick">{t("基础 · 搜索与清空")}</option><option value="full">{t("完整 · 组合筛选与手机适配")}</option></select></label></div><button className="ac-btn primary" disabled={busy || !mode.loaded} onClick={() => { void example() }}>{busy ? t("正在创建…") : t("试跑内置示例")}</button></div>
     {error && <div className="ac-feedback" role="alert"><Diagnostic text={error} /></div>}
     {(mode.preferences.exampleKind ?? 'quick') === 'quick' && <ExampleTimingEvidence />}
-    <button className="ac-btn" onClick={() => { mode.collapsed = false; if (enterMode(sessionId)) saveMode(sessionId, { ...modeFor(sessionId).preferences, enabled: true }); returnToComposer(sessionId) }}>{t("回到输入框，开启 A|B")}</button><div className="ac-note">{t("支持范围：仓库根目录中的本地 Vite 前端。页面检查通过只代表配置的步骤通过，仍需实际体验需求和边界情况。")}</div>
+    <button type="button" className="ac-btn" disabled={busy || mode.loading} onClick={() => { void openComposer() }}>{t("回到输入框，开启 A|B")}</button><div className="ac-note">{t("可以在普通文件夹中比较回答和文件。网页预览取决于项目类型，请在预览中试用你关心的交互。")}</div>
   </div>
 }
 /** History, guidance, and expanded inspection share the same persisted records. */
 function Sheet({ sessionId, runId, tab, trigger }: { sessionId: string; runId?: string; tab?: Tab; trigger?: HTMLElement }): React.ReactElement {
-  const [view, setView] = useState<Tab>(runId ? 'history' : tab ?? 'history')
-  const [selected, setSelected] = useState<string | undefined>(runId)
+  const view = runId ? 'history' : tab ?? 'history'
+  const selected = runId
   const [list, setList] = useState<ListResult>()
   const [err, setErr] = useState<string>()
   const [historyScope, setHistoryScope] = useState<'all' | 'session'>('all')
@@ -1362,7 +1584,6 @@ function Sheet({ sessionId, runId, tab, trigger }: { sessionId: string; runId?: 
   }, [sessionId, historyScope, historyQuery, historyOffset, onlyUnavailable])
   useEffect(() => { const controller = new AbortController(); void refreshList(controller.signal); return () => controller.abort() }, [refreshList])
   useEffect(() => () => { historyAbort.current?.abort() }, [])
-  useEffect(() => { setSelected(runId); setView(runId ? 'history' : tab ?? 'history') }, [runId, tab])
   useLayoutEffect(() => {
     // Safari does not necessarily focus a button when it is clicked.
     const previous = trigger ?? document.activeElement as HTMLElement | null
@@ -1410,7 +1631,10 @@ function Sheet({ sessionId, runId, tab, trigger }: { sessionId: string; runId?: 
     }
   }, [])
   const current = list?.runs.find((r) => r.runId === selected)
-  const navigate = (next: Tab): void => { setView(next); setSelected(undefined); if (next === 'history') void refreshList() }
+  const navigate = (next: Tab): void => {
+    setOpen(sessionId, undefined, next, trigger)
+    if (next === 'history') void refreshList()
+  }
   return (
     <div lang={currentLocale()} className="ac-root">
       <Styles /><div className="ac-mask" onClick={() => setOpen(undefined)} />
@@ -1436,7 +1660,7 @@ function Sheet({ sessionId, runId, tab, trigger }: { sessionId: string; runId?: 
         <div className="ac-body">{selected ? <>
           <div className="ac-run-heading"><button className="ac-text-btn" onClick={() => navigate('history')}>{t("← 比较记录")}</button><span className="ac-task" title={current?.task}>{current?.task ?? t("比较结果")}</span><span className="ac-meta">{selected}</span></div>
           <RunView key={selected} runId={selected} sessionId={sessionId} {...(current ? { initial: current } : {})} onDone={() => navigate('history')} />
-        </> : view === 'guide' ? <Guide sessionId={sessionId} /> : <History sessionId={sessionId} data={list} open={(r) => setSelected(r.runId)} busy={historyBusy} failed={err} scope={historyScope} query={historyQuery} onScope={scope => { setHistoryScope(scope); setHistoryOffset(0) }} onSearch={query => { const trimmed = query.trim(); if (trimmed === historyQuery && historyOffset === 0) void refreshList(); else { setHistoryQuery(trimmed); setHistoryOffset(0) } }} onPage={setHistoryOffset} onlyUnavailable={onlyUnavailable} problemSupported={problemSupported} onUnavailable={only => { setOnlyUnavailable(only); setHistoryOffset(0) }} />}</div>
+        </> : view === 'guide' ? <Guide sessionId={sessionId} /> : <History sessionId={sessionId} data={list} open={r => setOpen(sessionId, r.runId, undefined, trigger)} busy={historyBusy} failed={err} scope={historyScope} query={historyQuery} onScope={scope => { setHistoryScope(scope); setHistoryOffset(0) }} onSearch={query => { const trimmed = query.trim(); if (trimmed === historyQuery && historyOffset === 0) void refreshList(); else { setHistoryQuery(trimmed); setHistoryOffset(0) } }} onPage={setHistoryOffset} onlyUnavailable={onlyUnavailable} problemSupported={problemSupported} onUnavailable={only => { setOnlyUnavailable(only); setHistoryOffset(0) }} />}</div>
       </dialog>
     </div>
   )
@@ -1492,6 +1716,7 @@ function localized(Component: React.ComponentType<any>): React.ComponentType<any
   }
 }
 export function apply(ctx: ClientCtx): void {
+  openSession = takeSheetAfterReload()
   clientCtx = ctx as unknown as typeof clientCtx
   const disposers: Array<() => void> = []
   const safely = (label: string, fn: () => () => void): void => {
@@ -1524,7 +1749,10 @@ export function apply(ctx: ClientCtx): void {
     name: 'shell.overlay', id: 'agent-compare', order: 30, registrant: 'dsh-agent-compare', inject: () => ({}),
   }, localized(Overlay))))
   try {
-    ctx.effect?.(() => () => { for (const d of disposers.reverse()) d() })
+    ctx.effect?.(() => () => {
+      rememberSheetForReload()
+      for (const d of disposers.reverse()) d()
+    })
   } catch (error) {
     console.warn('[dsh-agent-compare] cleanup hook unavailable:', error)
   }

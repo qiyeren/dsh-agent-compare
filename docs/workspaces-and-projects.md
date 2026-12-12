@@ -14,6 +14,7 @@ A|B 不再只限于 Git 仓库根目录下的 Vite 项目。打开任何目录�
 | 对话没有目录 | 新的空白目录 | 页面、文件或回答 | 在卡片里查看 |
 
 - 项目在仓库的子目录里（例如 monorepo 的 `apps/web`）时，安装、检查和预览都在这个子目录运行。
+- Vite 与其他 Node 项目首次打开 A|B 时会检查所需包管理器。找不到时可按「一键安装运行环境」：插件下载 Node.js 24.23.0（先国内镜像，后 nodejs.org），按内置的官方 SHA-256 校验后放进 AgentCompare 私有目录；pnpm 和 Yarn 由其中的 Corepack 提供。不修改系统 PATH 或 DSH 自带运行时。桌面版安装在本机；Web 版安装在 DSH 服务所在设备。按钮旁会先显示版本和实际安装目录（`<AgentCompare 目录>/node/24.23.0`）。只有系统里找不到项目所需包管理器时才使用它。删除方法：删掉 `<AgentCompare 目录>/node` 文件夹，插件不会自动清理它。
 - 不是 Vite 的项目，会以 `PORT` 和 `HOST=127.0.0.1` 运行它的 `dev` 或 `start` 脚本。服务没有在这个端口响应时，这一版按文件比较，不算失败。
 - 静态网页由插件自带的只读服务提供，只能读取副本里的文件，不列目录，也不会跟随指向副本外的链接。
 - 静态预览只接受本次分配的域名和端口，以及同端口的回环地址；其它域名、错误端口、缺失或重复的 Host 不会得到文件。转发请求头不能改变这个限制。项目自己提供的服务仍使用各自的 Host 策略。
@@ -74,6 +75,8 @@ A|B 不再只限于 Git 仓库根目录下的 Vite 项目。打开任何目录�
 | Any other project in Git (Python, Go, docs) | a copy | the written files, or the answer when nothing changed | as above |
 | A folder outside Git | a new empty folder | a page, files or an answer | save into a new folder here |
 | No folder | a new empty folder | a page, files or an answer | review on the card |
+
+**First-run environment check.** Vite and other Node projects need Node.js. When A|B opens, it checks for the project's npm, pnpm or Yarn. If none can run, choose **Install runtime**. The plugin downloads Node.js 24.23.0 (the npmmirror mirror first, then nodejs.org), checks it against the official SHA-256 built into the code, and keeps it in its private directory; its Corepack provides pnpm and Yarn. The system PATH and DSH's own runtime are not changed. Desktop installs locally; Web installs on the device running the DSH server. The button shows the version and the folder it installs into (`<AgentCompare home>/node/24.23.0`) before you choose it. A project whose package manager the system already has keeps running on the system. To remove the runtime, delete `<AgentCompare home>/node`; the plugin does not clean it up.
 
 Project details:
 - **Subfolder projects.** A project in a repository subfolder (such as `apps/web`) installs, checks and previews there.

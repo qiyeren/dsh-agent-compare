@@ -30,6 +30,13 @@ describe('/ab input', () => {
     expect(parseAbInput('-- --example')).toEqual({ task: '--example', example: false })
     expect(parseAbInput('请解释 --example 这个参数 --minutes 15')).toEqual({ task: '请解释 --example 这个参数', example: false, minutes: 15 })
   })
+  it('keeps code indentation and trailing line breaks after the literal separator', () => {
+    const code = '    if active:\r\n\treturn "鲸🌊"  \r\n\r\n'
+    expect(parseAbInput('--versions 2 --\r\n' + code)).toEqual({ task: code, example: false, versions: 2 })
+    expect(parseAbInput('--  \tcode').task).toBe(' \tcode')
+    expect(parseAbInput('-- --example  ').task).toBe('--example  ')
+  })
+
   it('round-trips the run id through the command result text', () => {
     expect(runIdInText(commandResultText('0a1b2c3d'))).toBe('0a1b2c3d')
     expect(runIdInText('{"runId": "deadbeef"}')).toBe('deadbeef')
@@ -61,6 +68,17 @@ describe('conversation memory notes', () => {
     expect(note).toContain('B: did not produce a result (依赖安装未能完成')
     expect(note).not.toMatch(/Conservative|Bold|稳妥|大胆/)
   })
+  it('bounds tasks and picked answers on whole-character boundaries in conversation notes', () => {
+    const record = run({ task: 'a'.repeat(399) + '𠮷末' })
+    expect(memoryNote(record)).toContain('Task: ' + 'a'.repeat(399) + '\n')
+    expect(memoryNote({ ...record, task: 'a'.repeat(398) + '𠮷末' })).toContain('𠮷\n')
+    const selected = run({
+      ...record, state: 'revealed', choice: { pick: 'A', at: 1 },
+      candidates: record.candidates.map(c => c.label === 'A' ? { ...c, result: 'answer', summary: 'x'.repeat(1999) + '🌊末' } : c),
+    })
+    expect(memoryNote(selected)).toContain('answer:\n' + 'x'.repeat(1999) + '\n[…]')
+  })
+
   it('names the pick and its strategy after the choice, and the files after adoption', () => {
     expect(memoryNote(run({ state: 'revealed', choice: { pick: 'A', at: 1 } }))).toMatch(/picked A \(strategy: 稳妥 · Conservative; model: m\)\. It is not adopted yet/)
     const adopted = run({ state: 'adopted', choice: { pick: 'A', at: 1 }, adoption: { label: 'A', mode: 'worktree', state: 'adopted', startedAt: 5, writtenPaths: ['src/App.tsx', 'src/styles.css'] } })
@@ -98,6 +116,20 @@ function logSession(id = 's1') {
 
 describe('conversation memory in the conversation\'s own steps', () => {
   const create = async () => (message: unknown) => message
+
+  it('reads a restored log with the same id and event count independently', async () => {
+    const first = logSession(), restored = logSession()
+    const memory = new StepMemory({ records: async () => [run({})], createMessage: create })
+    first.commit(await memory.messages(first))
+    expect(await memory.messages(first)).toHaveLength(0)
+    restored.commit([{ content: [{ type: 'text', text: 'Different restored event' }], source: { kind: 'user' } }])
+    expect(restored.seq).toBe(first.seq)
+    const pending = await memory.messages(restored)
+    expect(pending).toHaveLength(1)
+    restored.commit(pending)
+    expect(await memory.messages(restored)).toHaveLength(0)
+    expect(await memory.messages(first)).toHaveLength(0)
+  })
 
   it('adds each current fact once, in the step that follows it, preserving target identity', async () => {
     const session = logSession()

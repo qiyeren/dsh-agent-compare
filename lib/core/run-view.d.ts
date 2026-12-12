@@ -8,8 +8,11 @@ export declare function canRetryVerification(r: RunRecord, c: Candidate): boolea
 export declare function favoured(cands: readonly Candidate[]): RunRecord['checksFavoured'];
 /** Whether identities are visible: after the pick, or from the start of an open comparison. */
 export declare function identitiesShown(r: Pick<RunRecord, 'state' | 'revealedAt' | 'blind'>): boolean;
-/** Decide adoption eligibility from recorded facts only. */
-export declare function verdictOf(c: Candidate, acceptance: Acceptance): Verdict;
+/** A version wrote outside its own copy, or another version wrote into this one: the result is not its own. */
+export declare const WROTE_OUTSIDE = "\u5728\u81EA\u5DF1\u7684\u526F\u672C\u4E4B\u5916\u5199\u4E86\u6587\u4EF6";
+export declare const WRITTEN_INTO = "\u53E6\u4E00\u7248\u5728\u8FD9\u4E00\u7248\u7684\u526F\u672C\u91CC\u5199\u4E86\u6587\u4EF6\uFF0C\u7ED3\u679C\u53EF\u80FD\u4E0D\u662F\u8FD9\u4E00\u7248\u81EA\u5DF1\u7684";
+/** Decide adoption eligibility from recorded facts only; siblings tell whether another version wrote into this copy. */
+export declare function verdictOf(c: Candidate, acceptance: Acceptance, siblings?: readonly Candidate[]): Verdict;
 export interface PublicCandidate {
     readonly label: CandidateLabel;
     readonly stage: CandidateStage;
@@ -35,6 +38,8 @@ export interface PublicCandidate {
     readonly install?: Candidate['install'];
     readonly verificationHistory?: Candidate['verificationHistory'];
     readonly canRetryVerification: boolean;
+    /** The failure was a project command that could not be found, so installing a runtime may let a retry pass. */
+    readonly commandMissing?: true;
     readonly hasScreenshot: boolean;
     readonly hasMobileScreenshot: boolean;
     readonly generation?: Candidate['generation'];

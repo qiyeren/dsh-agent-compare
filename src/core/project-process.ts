@@ -1,6 +1,9 @@
 import { run, type RunOptions, type RunResult } from './proc.ts'
 import type { WindowsCompatEvidence, WindowsProcessCompatMode } from './windows-compat.ts'
 
+/** Starts the error for a project command that cannot be found; the run view marks such failures for the user. */
+export const COMMAND_MISSING = '没有找到项目命令'
+
 /** A host-prepared process: argv already carries its enforced file-write policy. */
 export interface PreparedProjectProcess {
   readonly argv: readonly string[]

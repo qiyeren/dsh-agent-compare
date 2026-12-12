@@ -4,6 +4,72 @@
 
 - Create one optional synthesis (S) in the original comparison, with an optional preference. It uses a fresh copy and the same acceptance definition; it does not choose a winner, replace A–D, or write into the project. Review and adopt explicitly as before.
 
+## 3.6.5
+
+- A Node project whose npm, pnpm or Yarn cannot be found can install a private Node.js 24.23.0 with one click from the A|B settings. The settings name the version and the folder before the install starts. The archive comes from npmmirror first, then nodejs.org, and must match the official SHA-256 built into the plugin; its Corepack provides pnpm and Yarn. A project whose package manager the system already provides never uses it and runs exactly as before. To remove the runtime, delete `<AgentCompare home>/node`. Thanks to @Ares-hl for #237 and #242.
+- The comparison panel is drawn with lines instead of glass. Surfaces sit flat on DSH's own background with one hairline, main actions carry a light brand tint, and the picked version has a firmer outline in the brand colour. The pointer spotlight, the breathing glow and the rotating light around the picked card are gone, and progress, skeletons and masked words fade instead of sweeping a gradient. The sleeping whale's zZ badge is the same circle in every card, and the A|B settings panel takes the width of DSH's input card. Thanks to @Ares-hl for #238 and #244.
+- Native dropdown options follow the host's light or dark palette even when the system preference differs. AgentCompare offers to install its private Node.js runtime again after the user removes it while DSH is open.
+- The README gallery and interface screenshots are still the 3.5.1 and 3.3.0 recordings, as their captions say, and show the earlier glass surfaces.
+
+## 3.6.1
+
+3.5.1 was prepared but not published; its changes are part of this release and listed after the new ones.
+
+- **Upgrade note.** A record in which a version wrote files outside its own copy carries `outsideWrites`. Releases before 3.6.1 cannot read such a record; they list it as read-only history and do not change it.
+- A version whose file writes reach outside its own copy can no longer be adopted, and a version whose copy another version wrote into is marked the same way, with the affected paths. On DSH 0.2.2-rc.1 for Windows, a relative path such as `../B/index.html` in a version's write tool reached a sibling copy; until the host confines these writes, the comparison detects them instead of presenting the result as that version's own.
+- A comparison that cannot start now says why beside the A|B settings. In a new conversation the draft used to stay in place without any message, for example while another comparison was still running or before both models of a cross-model comparison were chosen.
+- Answers are kept whole up to 60,000 characters instead of being cut at 8,000 without notice; a longer answer ends on a complete character with […].
+- Dependencies install ahead of time when the lockfile names a packed package file inside the project, as the built-in example does. The file is copied with the manifests and fingerprinted; a version that changes it installs on its own. In the controlled setup, three Vite versions installed in 1.5–3 seconds instead of 12–14.
+- Page acceptance ends after a failed step once the page has thrown an uncaught error, instead of waiting out every remaining step. A broken example page reports in about 30 seconds instead of about 90.
+- Replies and plain pages no longer show "Installing dependencies". Checking the sealed copy is part of sealing; the installation stage appears only when something is installed.
+- When the model service keeps failing after DSH's own retries, the version reports a failed model request, and the service's response is shown after the reveal, instead of a sealing failure. Each automatic retry appears as a step with its failure class and attempt number, without the service's words, which can name a model in a blind cross-model comparison.
+- Copies whose source project was deleted or moved can be released from the copy space, and history marks these comparisons. Ownership is proven from the run's own copies folder and the copy's Git pointer into the missing project; anything else is kept.
+- A conversation whose folder was moved or deleted says so in the settings instead of failing to load them.
+- A version that failed without writing files, or that a host restart stopped before it wrote anything, no longer offers to verify written changes; the comparison suggests running the same request again.
+- Undoing a save to an ordinary folder names the hidden folder that keeps the removed files. Saving a version as a branch names the branch, states that the current files are unchanged and can copy the name.
+- A comparison whose other versions were stopped or failed compares answers by content and hides the preview size controls.
+- The English interface translates generated acceptance steps, copy-space reasons, model failures, host-stop messages and refusals, and no longer doubles a space next to translated words.
+
+## 3.5.1
+
+- Accept the live peer supplied by DSH's authenticated route and preserve the existing connection check on older hosts. The installed package supplies the version shown by the interface. Thanks to @hengxin for reporting the DSH 0.2.2 admission failure and proposing a fix in #222.
+- When an empty host response or a proxy error arrives, show a readable response in Chinese or English and provide a clear way to retry. A failed model lookup ends its loading status.
+- Apply the newest model list after a comparison mode change. Late results and errors from cancelled requests stay separate from the current choices.
+- Keep the draft and offer a retry when saved settings are unreadable or incomplete. Show editable controls after reading valid settings.
+- Recover from incomplete project and model responses without losing the DSH composer.
+- Browser checks reject text in fully clipped, collapsed or scaled-away boxes. A visible floating hint can still satisfy a check independently of the hidden text beside it.
+- Show saved, undone and needs-attention outcomes directly in history. Use the singular for one comparison in English.
+- Retry a failed file read in place and keep the copy action bound to the selected file.
+- Keep the full adoption action readable on narrow Chinese layouts.
+- Keep preview fields clear of the sticky action bar when a short comparison window scrolls them into view.
+- Keep the highlight aligned with the selected setting when a window is resized. Changing the setting still moves the highlight to the new choice.
+- Reopen an exited preview from its saved candidate without starting the comparison again or stopping the other preview.
+- Return to the same comparison or guide when DSH reloads the plugin within the current page. Pending actions still require their own confirmation.
+- Let users retry the same reason after a failed save without creating background retries.
+- Identify a Windows host workspace permission failure and offer verification of the retained candidate after the environment is corrected.
+
+## 3.4.1
+
+- Read the complete guide in Turkish. The new translation is packaged and verified alongside the other guides. Thanks to @Burakceliks for the translation.
+
+- Search ordinary-folder comparisons by their original folder name or paste a nested project's complete path using either path separator. History and cross-conversation confirmation show the user's folder, including when no folder was selected. Long project paths fit one line in the composer and can be expanded or copied.
+- Bind each manually selected message to its content and role. If a selected entry changes, reselect the replacement in one click before sending. Code excerpts keep their indentation and line breaks. Long messages retain opening instructions and closing corrections without cutting UTF-16 character pairs. Turning context off immediately removes its preview.
+- Structured tasks and the literal body after `/ab --` retain indentation, Markdown line breaks, and trailing blank lines. Switching the composer into and out of comparison mode preserves an existing draft, including its first space. Blank-only tasks are rejected before generation.
+- Read comparison milestones from the restored conversation log even when an earlier log had the same identifier and length. Task and choice summaries preserve complete characters at their length limits.
+- Keep file previews and their copy buttons bound to the currently selected file. Copy answers and code inside a modal on hosts that require a selection. Read inline code and table boundaries as written in the answer.
+- The restart notice shows the interface and running backend versions. A temporary version lookup failure can be retried when a view reopens.
+- If a settings write fails, retry the last choice without losing the draft. A delayed error for an older edit no longer overrides a later successful save.
+- Page and interaction text checks wait for fully transparent confirmations to become visible. A visible copy of the same message can still satisfy the check.
+- Screen readers can identify the current candidate stage, navigate the preview sizes as one group, and distinguish a tool receipt from the comparison in the main conversation.
+- Reject invalid candidate counts, styles and model selections before allocating a private workspace for a folder comparison.
+- Plain-folder comparisons preserve generated line endings when saving files. On Windows, adoption and undo work when the private checkout extends beyond the usual path-length limit.
+
+## 3.3.1
+
+- Programmatic callers can read comparison status while results are pending, after a choice and after adoption. Optional fields appear when their values are available.
+- The guide waits for saved settings before switching to comparison mode. If the composer is busy, the guide explains how to retry and preserves the draft. Leaving the guide during a pending request preserves the new view and input mode.
+- The guide describes answer, file and web comparisons. All eight installation guides use the 3.3.1 archive.
+
 ## 3.3.0
 
 - Choose version styles from visual swatches or the native keyboard-accessible selector. The comparison keeps letter and color labels across light and dark themes.

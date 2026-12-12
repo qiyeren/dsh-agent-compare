@@ -36,6 +36,7 @@ display:flex;flex-direction:column;overflow:hidden;animation:ac-rise .18s ease-o
 .ac-btn.danger{color:var(--ac-err)}
 .ac-btn:focus-visible,.ac-icon-btn:focus-visible,.ac-chip:focus-visible,.ac-tab:focus-visible,.ac-seg button:focus-visible{outline:2px solid var(--ac-brand);outline-offset:2px}
 .ac-body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.ac-body,.ac-conversation-run-scroll{scroll-padding-block-start:var(--ac-dock-scroll-padding,0px)}
 .ac-pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;background:var(--ac-l2);color:var(--ac-fg2);white-space:nowrap}
 .ac-pill.ok{background:color-mix(in srgb,var(--ac-ok) 14%,transparent);color:var(--ac-ok)}
 .ac-pill.err{background:color-mix(in srgb,var(--ac-err) 12%,transparent);color:var(--ac-err)}
@@ -219,7 +220,7 @@ display:flex;flex-direction:column;overflow:hidden;animation:ac-rise .18s ease-o
 .ac-conversation-run{flex:none;width:100%;border:1px solid var(--ac-border-strong);background:var(--ac-bg);border-radius:12px;margin:0 0 10px;overflow:hidden}
 .ac-conversation-run-head{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--ac-border);font-size:12px}.ac-conversation-run-scroll{max-height:min(760px,60vh);max-height:clamp(170px,calc(100dvh - 360px),760px);overflow:auto;overscroll-behavior:contain}.ac-conversation-run .ac-inline{margin:0;border:0;border-radius:0;overflow:visible}.ac-conversation-run .ac-action-dock{position:sticky;top:0}.ac-preview-label{font-weight:700;color:var(--ac-fg);font-size:12px}
 .ac-settings-head{display:flex;align-items:center;gap:10px}.ac-settings-head>div{display:flex;flex:1;flex-wrap:wrap;gap:4px 12px;align-items:center}.ac-settings-head b{font-size:13px}.ac-settings-head span:not(.ac-logo){color:var(--ac-fg2);font-size:12px}
-.ac-settings-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ac-settings-row>.ac-seg button{font-size:12px;height:28px;padding:0 10px}.ac-settings-row>.ac-btn{margin-left:auto}.ac-settings-foot{font-size:11px;color:var(--ac-fg2);display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}.ac-settings-foot>.ac-details{font-size:11px}.ac-settings-foot>.ac-details[open]{flex-basis:100%}.ac-settings-project{overflow-wrap:anywhere}.ac-composer-settings .ac-models{max-width:100%}.ac-composer-settings .ac-models select{min-width:0;width:100%}.ac-composer-settings .ac-feedback{padding:8px;font-size:12px}
+.ac-settings-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ac-settings-row>.ac-seg button{font-size:12px;height:28px;padding:0 10px}.ac-settings-row>.ac-btn{margin-left:auto}.ac-settings-foot{font-size:11px;color:var(--ac-fg2);display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}.ac-settings-foot>.ac-details{font-size:11px}.ac-settings-foot>.ac-details[open]{flex-basis:100%}.ac-settings-project{overflow-wrap:anywhere}.ac-project-disclosure{min-width:0;max-width:100%}.ac-project-disclosure>summary{cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ac-project-disclosure>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;padding-block:4px}.ac-project-disclosure>div>bdi{min-width:0;user-select:all}.ac-composer-settings .ac-models{max-width:100%}.ac-composer-settings .ac-models select{min-width:0;width:100%}.ac-composer-settings .ac-feedback{padding:8px;font-size:12px}
 @media(max-width:600px){.ac-composer-settings{padding:10px}.ac-settings-head>div{display:block}.ac-settings-head>div>span{display:block;margin-top:3px}.ac-settings-row{gap:8px}.ac-settings-row>.ac-seg{flex-basis:100%;width:100%}.ac-settings-row>.ac-seg button{flex:1;min-height:36px}.ac-settings-row>.ac-btn{height:36px}.ac-composer-settings .ac-models{grid-template-columns:minmax(0,1fr)}.ac-inline .ac-inline-head{flex-wrap:wrap}.ac-inline .ac-inline-head .ac-task{min-width:50%}}
 @media(max-width:900px){.ac-sheet{left:6px;right:6px;bottom:6px}.ac-head{padding:12px 14px;gap:8px}.ac-header-caption{display:none}.ac-start{padding:24px 20px 0}.ac-grid{grid-template-columns:minmax(0,1fr)}.ac-card{min-height:0}.ac-models{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:600px){.ac-sheet{top:max(40px,env(titlebar-area-height,0px));left:0;right:0;bottom:0;border-radius:0}.ac-head{flex-wrap:wrap;gap:6px}.ac-title{font-size:13px}.ac-tabs{order:2;flex-basis:100%;justify-content:center}.ac-tab{flex:1}.ac-h1{font-size:25px}.ac-start{padding:22px 16px 0;gap:20px}.ac-options,.ac-models{grid-template-columns:minmax(0,1fr)}.ac-start-foot{align-items:stretch;flex-direction:column;gap:10px;padding:12px 0}.ac-start-foot>div>span{display:none}.ac-start-foot .ac-btn{width:100%}.ac-bar{padding:10px 12px;gap:8px}.ac-bar-text{min-width:100%;font-size:12px}.ac-bar .ac-btn{flex:1;justify-content:center;min-height:40px}.ac-grid{padding:12px;gap:12px}.ac-compare-tools{padding:12px 12px 0;gap:8px}.ac-compare-tools>.ac-meta{display:block;flex-basis:100%;line-height:1.5;overflow-wrap:anywhere}.ac-seg button{min-height:36px}.ac-review{margin:12px;flex-direction:column}.ac-run-heading{padding:10px 12px}.ac-run-heading>.ac-meta{display:none}.ac-guide{padding:24px 18px}.ac-hrow{flex-wrap:wrap}.ac-hrow .t{min-width:150px}.ac-header-caption{display:none}.ac-field-foot>.ac-meta{font-size:11px}.ac-field-foot{gap:4px}}
@@ -232,6 +233,7 @@ display:flex;flex-direction:column;overflow:hidden;animation:ac-rise .18s ease-o
 .ac-language.compact select{max-width:104px}
 .ac-original-diagnostic{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px;font-family:var(--ds-font-family-code,ui-monospace,monospace);font-size:12px}
 .ac-original-diagnostic[hidden]{display:none}
+.ac-service-said{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--ds-font-family-code,ui-monospace,monospace);font-size:12px}
 .ac-feedback,.ac-verdict,.ac-summary,.ac-meta{overflow-wrap:anywhere}
 .ac-root[lang=en] .ac-btn{white-space:normal;height:auto;min-height:32px;line-height:1.35;padding-top:5px;padding-bottom:5px;max-width:100%;text-align:center}
 @media(max-width:600px){.ac-process-control{display:flex;flex-wrap:wrap;white-space:normal;max-width:100%}.ac-process-control select{min-width:0;max-width:100%;min-height:36px;flex:1 1 180px}}
@@ -239,9 +241,9 @@ display:flex;flex-direction:column;overflow:hidden;animation:ac-rise .18s ease-o
 
 export const CANDIDATES = `
 .ac-steps-bar{display:flex;align-items:center;gap:10px;min-height:28px;margin:-6px 0 0;padding:0 12px 4px 6px;flex-wrap:wrap}.ac-steps-bar:empty{display:none}
-.ac-steps-toggle{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:100%;height:30px;padding:0 11px 0 10px;border:0;border-radius:999px;background:rgba(77,107,254,.08);box-shadow:inset 0 0 0 1px rgba(77,107,254,.2);color:#2a43c4;font:inherit;font-size:12.5px;cursor:pointer;transition:background .16s,box-shadow .16s,transform .16s var(--ac-v-spring)}
-.ac-steps-toggle:hover{background:rgba(77,107,254,.14);box-shadow:inset 0 0 0 1px rgba(77,107,254,.34)}.ac-steps-toggle:active{transform:scale(.97)}
-.ac-steps-toggle.open{background:rgba(77,107,254,.16);box-shadow:inset 0 0 0 1px rgba(77,107,254,.4)}
+.ac-steps-toggle{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:100%;height:30px;padding:0 11px 0 10px;border:0;border-radius:999px;background:transparent;box-shadow:inset 0 0 0 1px var(--ac-v-edge);color:var(--ac-v-ink);font:inherit;font-size:12.5px;cursor:pointer;transition:background .16s,box-shadow .16s,transform .16s var(--ac-v-spring)}
+.ac-steps-toggle:hover{background:var(--ac-v-tint);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac-v-brand) 34%,transparent)}.ac-steps-toggle:active{transform:scale(.97)}
+.ac-steps-toggle.open{background:var(--ac-v-tint-2);box-shadow:inset 0 0 0 1px var(--ac-v-ink)}
 .ac-steps-icon{flex:none;fill:currentColor}
 .ac-steps-toggle.live .ac-steps-icon circle:last-of-type{animation:ac-step-blink 1.2s ease-in-out infinite}
 .ac-steps-chevron{flex:none;color:currentColor;opacity:.75;transition:transform .22s var(--ac-v-out)}.ac-steps-toggle.open .ac-steps-chevron{transform:rotate(90deg)}
@@ -251,8 +253,8 @@ export const CANDIDATES = `
 .ac-steps-empty{margin:0;padding:10px 12px;font-size:12.5px;color:var(--ac-fg2)}
 @keyframes ac-step-blink{50%{opacity:.25}}
 /* the newest steps, live under the whale */
-.ac-live-steps{display:grid;gap:4px;width:min(100%,520px);margin:2px auto 0;padding:8px 10px;border:0;border-radius:12px;background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(77,107,254,.12);color:var(--ac-fg2);font:inherit;font-size:12px;text-align:left;cursor:pointer;transition:background .16s,box-shadow .16s}
-.ac-live-steps:hover{background:rgba(255,255,255,.85);box-shadow:inset 0 0 0 1px rgba(77,107,254,.3)}
+.ac-live-steps{display:grid;gap:4px;width:min(100%,520px);margin:2px auto 0;padding:8px 10px;border:0;border-radius:var(--ac-r-sm);background:transparent;box-shadow:inset 0 0 0 1px var(--ac-border);color:var(--ac-fg2);font:inherit;font-size:12px;text-align:left;cursor:pointer;transition:background .16s,box-shadow .16s}
+.ac-live-steps:hover{background:var(--ac-v-tint);box-shadow:inset 0 0 0 1px var(--ac-v-edge)}
 .ac-live-step{display:flex;align-items:center;gap:7px;min-width:0;opacity:.62;animation:ac-live-in .4s var(--ac-v-out) both}
 .ac-live-step.newest{opacity:1;color:var(--ac-fg)}
 .ac-live-step b{flex:none;font-weight:600;color:var(--ac-v-ink)}
@@ -261,12 +263,12 @@ export const CANDIDATES = `
 .ac-live-step.newest.think .ac-step-dot{animation:ac-step-blink 1.2s ease-in-out infinite}
 @keyframes ac-live-in{from{opacity:0;transform:translateY(4px)}}
 /* a newer interface on an older backend */
-.ac-stale-backend{display:grid;gap:3px;margin:8px 0;padding:10px 14px;border-radius:12px;background:#fff6e5;box-shadow:inset 0 0 0 1px #f3c97a;color:#5c3b00;font-size:13px;line-height:1.55}
+.ac-stale-backend{display:grid;gap:3px;margin:8px 0;padding:10px 14px;border-radius:var(--ac-r-sm);background:transparent;box-shadow:inset 0 0 0 1px #e0b866,inset 3px 0 0 #d9a441;color:#5c3b00;font-size:13px;line-height:1.55}
 .ac-stale-backend b{font-weight:700}
 .ac-sheet>.ac-stale-backend{margin:0 18px 8px}
 .ac-notice-root:not(:has(.ac-stale-backend)){display:none}
-.ac-shimmer{background:linear-gradient(90deg,var(--ac-fg2) 0 38%,var(--ac-v-brand) 50%,var(--ac-fg2) 62% 100%) 0 0/260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:ac-shimmer-text 2s linear infinite}
-@keyframes ac-shimmer-text{from{background-position:110% 0}to{background-position:-160% 0}}
+/* Masked words fade rather than sweep: an opacity change costs the compositor nothing, a moving gradient repaints the text every frame. */
+.ac-shimmer{color:var(--ac-fg3);animation:ac-pulse 1.6s ease-in-out infinite}
 .ac-steps{margin:0 10px 8px;border-radius:14px;background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(52,84,180,.09)}
 .ac-steps ol{list-style:none;margin:0;padding:6px;max-height:min(440px,50vh);overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:1px}
 .ac-steps-note{margin:0;padding:8px 14px 0;font-size:11.5px;color:var(--ac-fg3)}
@@ -275,7 +277,7 @@ export const CANDIDATES = `
 .ac-step summary:hover{background:rgba(77,107,254,.06)}
 .ac-step summary b{flex:none;font-weight:600;color:var(--ac-fg)}
 .ac-step.error summary b{color:var(--ac-err)}
-.ac-step-target{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px;border-radius:5px;background:rgba(77,107,254,.07);color:var(--ac-fg2);font:11.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.ac-step-target{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px;border-radius:5px;background:transparent;box-shadow:inset 0 0 0 1px var(--ac-border);color:var(--ac-fg2);font:11.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .ac-step-peek{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ac-fg3)}.ac-step details[open] .ac-step-peek{visibility:hidden}
 .ac-step-time{flex:none;margin-left:auto;padding-left:8px;font-size:11.5px;color:var(--ac-fg3);font-variant-numeric:tabular-nums}
 .ac-step-dot{flex:none;width:7px;height:7px;border-radius:50%;background:#a0abc8}
@@ -288,7 +290,7 @@ export const CANDIDATES = `
 .ac-step.text{display:flex;align-items:flex-start;gap:8px;padding:6px 8px}.ac-step.text .ac-step-dot{margin-top:8px}
 .ac-step-words{min-width:0;font-size:13px;line-height:1.65;color:var(--ac-fg)}
 .ac-step-gap{padding:6px 8px 6px 23px;font-size:11.5px;color:var(--ac-fg3)}
-.ac-reply{margin:2px 10px 10px;padding:12px 14px 10px;border-radius:14px;background:rgba(255,255,255,.78);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(52,84,180,.09)}
+.ac-reply{margin:2px 10px 10px;padding:12px 14px 10px;border-radius:var(--ac-r-md);background:transparent;box-shadow:inset 0 0 0 1px var(--ac-border)}
 .ac-reply-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;color:var(--ac-fg3)}.ac-reply-head b{font-size:12.5px;color:var(--ac-fg)}
 .ac-reply-body{font-size:13.5px;line-height:1.7;color:var(--ac-fg);overflow-wrap:anywhere}
 .ac-reply.folded .ac-reply-body{max-height:10.5em;overflow:hidden;-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
@@ -312,12 +314,14 @@ export const CANDIDATES = `
 .ac-page-note{display:flex;align-items:center;gap:8px;padding:8px 14px 0;font-size:12px;color:var(--ac-fg2)}.ac-page-note .ac-spin{color:var(--ac-v-brand)}
 .ac-empty.compact{flex:none;min-height:0;padding:4px 10px 12px}
 .ac-empty:has(>.ac-whale-stage){justify-content:flex-start}
-.ac-whale-stage{position:relative;isolation:isolate;display:grid;justify-items:center;gap:8px;width:100%;min-height:236px;padding:44px 12px 18px;overflow:hidden;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(233,241,255,.55))}
-.ac-empty.compact .ac-whale-stage{min-height:160px;padding:38px 12px 12px}.ac-empty.compact .ac-whale svg{width:112px}
+.ac-whale-stage{position:relative;isolation:isolate;display:grid;justify-items:center;gap:8px;width:100%;min-height:236px;padding:44px 12px 18px;overflow:hidden;border-radius:var(--ac-r-lg);background:transparent}
+.ac-empty.compact .ac-whale-stage{min-height:160px;padding:38px 12px 12px}.ac-empty.compact .ac-whale-mark{width:112px}
 .ac-whale{position:relative;border:0;padding:0;background:none;cursor:pointer;transform-origin:50% 70%;animation:ac-whale-bob 3.6s ease-in-out infinite}
 .ac-whale:focus-visible{outline:2px solid var(--ac-v-ink);outline-offset:6px;border-radius:24px}
 .ac-whale-lean{display:block;transition:transform .5s var(--ac-v-out)}
-.ac-whale svg{display:block;width:150px;height:auto;overflow:visible;filter:drop-shadow(0 10px 14px rgba(54,87,245,.2))}
+/* Only the whale's own mark takes these rules: a bare svg selector also matched the small
+   face badge beside it, which stretched that badge into a wide ellipse in compact cards. */
+.ac-whale-mark{display:block;width:150px;height:auto;overflow:visible}
 .ac-whale-holes{fill:#fff}
 .ac-whale-glass{fill:rgba(77,107,254,.16)}
 .ac-whale-line{fill:none;stroke:#4d6bfe;stroke-width:.3;stroke-linejoin:round}
@@ -329,7 +333,7 @@ export const CANDIDATES = `
 .ac-whale-rise circle:nth-child(2){animation-delay:.9s}.ac-whale-rise circle:nth-child(3){animation-delay:1.7s}.ac-whale-rise circle:nth-child(4){animation-delay:2.4s}
 .ac-whale-trail,.ac-whale-head,.ac-whale-flash{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .ac-whale-trail{stroke:#4d6bfe;stroke-width:.62;stroke-dasharray:22 78;animation:ac-whale-trace 2.8s linear infinite}
-.ac-whale-head{stroke:#5fd4ff;stroke-width:.85;stroke-dasharray:2.2 97.8;stroke-dashoffset:-19.8;filter:drop-shadow(0 0 .6px #7fe0ff);animation:ac-whale-trace-head 2.8s linear infinite}
+.ac-whale-head{stroke:#5fd4ff;stroke-width:.85;stroke-dasharray:2.2 97.8;stroke-dashoffset:-19.8;animation:ac-whale-trace-head 2.8s linear infinite}
 .ac-whale-stage .two{animation-delay:-1.4s}
 .ac-whale-flash{stroke:#7fd0ff;stroke-width:.9;opacity:0;animation:ac-whale-flash 1.1s var(--ac-v-out)}
 .ac-whale-spout circle{fill:#7fd0ff;opacity:0;transform-box:fill-box;transform-origin:50% 100%;animation:ac-whale-puff 1.2s var(--ac-v-out)}
@@ -340,11 +344,11 @@ export const CANDIDATES = `
 .ac-whale-stage.asleep .ac-whale{animation-duration:6s}.ac-whale-stage.asleep :is(.ac-whale-trail,.ac-whale-head){display:none}.ac-whale-stage.asleep .ac-whale-wave{animation-duration:9s}
 /* bubbles over the whale: a thought cloud on its own, a speech bubble when poked */
 .ac-whale-bubble{position:absolute;top:8px;z-index:2;max-width:min(64%,260px);padding:4px 11px;font-size:12px;line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-.ac-whale-bubble.think{right:calc(50% - 6px);border-radius:14px;background:rgba(255,255,255,.94);color:var(--ac-fg2);box-shadow:0 0 0 1px rgba(77,107,254,.14),0 8px 18px -10px rgba(28,48,120,.4);overflow:visible;animation:ac-whale-think 3.6s var(--ac-v-out) both}
-.ac-whale-bubble.think::before,.ac-whale-bubble.think::after{content:"";position:absolute;border-radius:50%;background:inherit;box-shadow:0 0 0 1px rgba(77,107,254,.14)}
+.ac-whale-bubble.think{right:calc(50% - 6px);border-radius:12px;background:var(--ac-bg);color:var(--ac-fg2);box-shadow:0 0 0 1px var(--ac-v-edge);overflow:visible;animation:ac-whale-think 3.6s var(--ac-v-out) both}
+.ac-whale-bubble.think::before,.ac-whale-bubble.think::after{content:"";position:absolute;border-radius:50%;background:inherit;box-shadow:0 0 0 1px var(--ac-v-edge)}
 .ac-whale-bubble.think::before{right:14px;bottom:-8px;width:8px;height:8px}.ac-whale-bubble.think::after{right:6px;bottom:-15px;width:5px;height:5px}
-.ac-whale-bubble.say{left:calc(50% + 8px);border-radius:12px 12px 12px 4px;background:#3d5cf0;color:#fff;font-weight:600;box-shadow:0 8px 18px -8px rgba(61,92,240,.75);animation:ac-whale-say 2.2s var(--ac-v-spring) both}
-.ac-whale:hover svg{filter:drop-shadow(0 10px 14px rgba(54,87,245,.28)) brightness(1.04)}
+.ac-whale-bubble.say{left:calc(50% + 8px);border-radius:12px 12px 12px 4px;background:var(--ac-bg);color:var(--ac-v-ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--ac-v-ink);animation:ac-whale-say 2.2s var(--ac-v-spring) both}
+.ac-whale:hover .ac-whale-mark{filter:brightness(1.05)}
 .ac-whale-ripple{position:absolute;left:50%;top:150px;width:130px;height:26px;margin-left:-65px;border-radius:50%;border:2px solid rgba(77,107,254,.45);pointer-events:none;animation:ac-whale-ripple .9s var(--ac-v-out) forwards}
 .ac-empty.compact .ac-whale-ripple{top:118px;width:96px;margin-left:-48px}
 .ac-whale-stage.spin .ac-whale-lean{animation:ac-whale-spin 1s var(--ac-v-out)}
@@ -375,6 +379,8 @@ export const READABILITY = `
 export const LAYOUT = `
 @media(max-width:600px){.ac-language select{max-width:72px}.ac-header-tools{gap:4px}.ac-header-tools .ac-header-btn{width:28px;min-width:28px;padding:0;justify-content:center}.ac-header-label{display:none}.ac-header-glyph{display:block}.ac-settings-row>.ac-budget{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;flex:1 1 220px}.ac-settings-row>.ac-budget select{min-width:0;flex:1;max-width:100%}.ac-settings-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px}.ac-settings-head>div{display:contents}.ac-settings-head .ac-logo{grid-column:1;grid-row:1}.ac-settings-head b{grid-column:2;grid-row:1}.ac-settings-head>div>span{grid-column:1/-1;grid-row:2;margin:0}.ac-settings-head>button{grid-row:1}.ac-root[lang=en] .ac-bar .ac-btn{min-width:100px}.ac-root[lang=en] .ac-settings-row>.ac-seg{flex-wrap:wrap;max-width:100%}}
 @media(max-width:600px){
+/* Size direct actions by their labels so a contrasting button can wrap before it clips. */
+.ac-root .ac-bar>.ac-btn{flex-basis:auto}
 .ac-root[lang=en] .ac-bar .ac-btn{flex:1 1 88px;min-width:88px}
 .ac-root[lang=en] .ac-bar .ac-btn.primary{flex-grow:1.35;flex-basis:112px;min-width:112px}
 }
@@ -457,7 +463,8 @@ export const UI_COMPONENTS = `
 .ac-root .ac-whale-face{flex:none;display:inline-block;width:20px;height:20px;color:var(--ac-version,var(--ac-ver-a))}
 .ac-root .ac-card-head .ac-label{position:relative;overflow:visible}
 .ac-root .ac-card-head .ac-label>.ac-whale-face{position:absolute;right:-3px;bottom:-3px;width:13px;height:13px;padding:1px;box-sizing:border-box;border-radius:50%;background:var(--ac-glass-thick);color:var(--ac-reading-ink)}
-.ac-root .ac-whale-lean>.ac-whale-face{position:absolute;z-index:2;top:5%;right:-6%;width:24px;height:24px;padding:3px;box-sizing:content-box;border-radius:50%;background:var(--ac-glass-thick);box-shadow:var(--ac-thick-shadow)}
+/* The face badge is one shape everywhere: a circle of fixed size, whatever sits beside it. */
+.ac-root .ac-whale-lean>.ac-whale-face{position:absolute;z-index:2;top:5%;right:-6%;width:30px;height:30px;padding:4px;box-sizing:border-box;aspect-ratio:1;border-radius:50%;background:var(--ac-glass-thick);box-shadow:var(--ac-thick-shadow)}
 .ac-root .ac-stage-dots{display:inline-flex;gap:2px;align-items:center}
 .ac-root .ac-stage-dots i{width:3px;height:3px;border-radius:50%;background:currentColor}
 .ac-root .ac-step{position:relative}.ac-root .ac-step-duration{position:absolute;left:0;bottom:0;height:2px;max-width:100%;background:var(--ac-version,var(--ac-ver-a));opacity:.35;pointer-events:none}
@@ -519,7 +526,7 @@ export const UI_COMPONENTS = `
 .ac-root .ac-hrow-copy .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow:hidden}
 .ac-root .ac-history-skeleton{display:grid;gap:7px}.ac-root .ac-history-skeleton i{height:32px;border-radius:8px;background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--ac-ver-b) 13%,transparent),transparent)}
 .ac-root .ac-guide-mini,.ac-root .ac-guide-styles>div{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.ac-root .ac-guide-mini{min-height:32px;margin-bottom:5px}.ac-root .ac-guide-letter,.ac-root .ac-guide-diff{font:700 14px/1.3 ui-monospace,monospace;padding:3px 7px;border-radius:6px;color:var(--ac-ver-on);background:var(--ac-version,var(--ac-ver-a))}
+.ac-root .ac-guide-mini{min-height:32px;margin-bottom:5px}.ac-root .ac-guide-letter,.ac-root .ac-guide-diff{font:700 14px/1.3 ui-monospace,monospace;padding:3px 7px;border-radius:6px;color:var(--ac-version,var(--ac-ver-a));background:transparent;box-shadow:inset 0 0 0 1px currentColor}
 .ac-root .ac-guide-styles>div span{display:inline-flex;align-items:center;gap:5px}
 .ac-root .ac-guide-styles:not([open])>div{display:none}
 .ac-root .ac-guide-tasks>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}

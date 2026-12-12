@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, open, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { Comparer } from '../src/core/orchestrator.ts'
 import { planCopyCleanup } from '../src/core/copy-resources.ts'
@@ -77,6 +77,44 @@ describe('explicit comparison copy release', () => {
       expect((await comparer.revert(done.runId)).adoption?.state).toBe('reverted')
       expect(await readFile(path.join(repo, 'index.html'), 'utf8')).toBe('<h1>shop</h1>\n')
       expect((await comparer.copyCleanupPlan(done.runId)).reasons.join()).toContain('没有可释放')
+    } finally { await comparer.dispose() }
+  }, 240_000)
+
+  it('releases the copies of a deleted source repository only from the run\'s own copies folder', async () => {
+    const repo = await fixtureRepo(), store = new RunStore(await tmp('ac-orphan'))
+    const comparer = new Comparer({ store, version: 'test', prepareProjectProcess: prepareFixtureProcess, browserChecks: false, runner: { isolation: 'own-root', async run(request) {
+      await writeFile(path.join(request.cwd, 'index.html'), `<h1>Version ${request.label}</h1>\n`)
+      return { stopReason: 'completed', usage: { kind: 'unknown', reason: 'fixture' } }
+    } } })
+    const started = await comparer.start({ repo, task: 'Compare two headings', assignment: 'fixed' })
+    try {
+      const done = (await comparer.wait(started.runId))!
+      // Blind order still protects scale while the repository is gone.
+      await rm(repo, { recursive: true, force: true, maxRetries: 5 })
+      expect((await comparer.copyCleanupPlan(done.runId)).reasons.join()).toContain('盲选')
+      await comparer.choose(done.runId, 'none')
+      const [a, b] = done.candidates
+      // A copy whose Git pointer leads elsewhere is never deleted.
+      const pointer = path.join(b!.dir!, '.git'), original = await readFile(pointer, 'utf8')
+      // Git for Windows hides .git; replace its bytes in place instead of recreating it.
+      const rewrite = async (text: string) => { const handle = await open(pointer, 'r+'); try { await handle.truncate(0); await handle.write(text, 0) } finally { await handle.close() } }
+      await rewrite(`gitdir: ${path.join(await tmp('ac-orphan-other'), '.git', 'worktrees', 'x')}\n`)
+      const refused = await comparer.copyCleanupPlan(done.runId)
+      expect(refused.allowed).toBe(false)
+      expect(refused.reasons.join()).toContain('Git 指针不属于')
+      await rewrite(original)
+      const plan = await comparer.copyCleanupPlan(done.runId)
+      // The record keeps the resolved repository path (Windows runners report TEMP in 8.3 form).
+      expect(plan).toMatchObject({ allowed: true, sourceMissing: done.baseline.repoRoot })
+      expect(plan.resources.map(resource => resource.orphaned)).toEqual([true, true])
+      expect(plan.bytes).toBeGreaterThan(0)
+      const released = await comparer.releaseCopies(done.runId, plan.token)
+      expect(released.copiesReleasedAt).toEqual(expect.any(Number))
+      expect(released.leftovers).toBeUndefined()
+      expect(existsSync(a!.dir!) || existsSync(b!.dir!)).toBe(false)
+      expect(existsSync(store.copies(done.runId))).toBe(false)
+      expect(await store.load(done.runId)).toMatchObject({ state: 'revealed', copiesReleasedAt: released.copiesReleasedAt })
+      expect(existsSync(done.candidates[0]!.patchFile!)).toBe(true)
     } finally { await comparer.dispose() }
   }, 240_000)
 

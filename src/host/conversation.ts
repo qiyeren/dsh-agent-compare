@@ -4,6 +4,7 @@
  * (generation finished, the user's pick, adoption) so later turns can build on
  * it. Notes state recorded facts only.
  */
+import { textPrefix } from '../core/text.ts'
 import { publicView, type AgentRoute, type PickReason, type RunRecord } from '../core/index.ts'
 
 export interface AbInput {
@@ -18,7 +19,7 @@ export interface AbInput {
 
 /**
  * `/ab [--example] [--minutes N] [--versions N] [--models provider/model,provider/model[,…]] <task>`.
-* Use a standalone -- after any leading options to make the rest of the prompt literal.
+ * A standalone -- consumes one separating space or line break, then preserves the rest verbatim.
  * Existing trailing option groups are also accepted. Embedded examples stay in the prompt.
  */
 export function parseAbInput(raw: string): AbInput {
@@ -51,8 +52,10 @@ export function parseAbInput(raw: string): AbInput {
     first++
     apply(flag, takesValue(flag) ? words[first++]?.[0] : undefined)
   }
-  if (words[first]?.[0] === '--') {
-    first++
+  let literalTask: string | undefined
+  const separator = words[first]
+  if (separator?.[0] === '--') {
+    literalTask = raw.slice(separator.index + 2).replace(/^(?:\r\n|\s)/u, '')
   } else {
     // A number or a model list at the end can be a legacy option. Prose in the middle is always literal.
     const trailing: Array<[string, string?]> = []
@@ -75,7 +78,7 @@ export function parseAbInput(raw: string): AbInput {
   }
   if (options.models && options.versions !== undefined && options.versions !== options.models.length) throw new Error('--versions 与 --models 给出的模型数量不一致')
   const last = words[end - 1]
-  const task = first < end && last ? raw.slice(words[first]!.index, last.index + last[0].length) : ''
+  const task = literalTask ?? (first < end && last ? raw.slice(words[first]!.index, last.index + last[0].length) : '')
   return { task, ...options }
 }
 
@@ -132,7 +135,7 @@ export function memoryNote(r: RunRecord): string | undefined {
   if (m === undefined) return undefined
   // A folder comparison ran in a private workspace; the user's folder is what matters to them.
   const folder = r.target !== undefined
-  const head = `[AgentCompare run ${r.runId}] Task: ${r.task.slice(0, 400)}\n${folder ? `Folder: ${r.target!.folder ?? '(none: the conversation has no directory)'}` : `Target repository: ${r.baseline.repoRoot}`}`
+  const head = `[AgentCompare run ${r.runId}] Task: ${textPrefix(r.task, 400)}\n${folder ? `Folder: ${r.target!.folder ?? '(none: the conversation has no directory)'}` : `Target repository: ${r.baseline.repoRoot}`}`
   const place = folder ? 'folder' : 'project'
   const n = r.candidates.length
   const all = n === 2 ? 'both' : `all ${n}`
@@ -160,7 +163,7 @@ export function memoryNote(r: RunRecord): string | undefined {
     const revised = r.choice!.initialPick !== undefined ? ` after the reveal (blind pick: ${r.choice!.initialPick === 'none' ? 'neither' : r.choice!.initialPick})` : ''
     const picked = `The user picked ${pick}${revised} (strategy: ${c.strategy.title}${route.model ? `; model: ${route.model}` : ''}).${pickWhy(r)}`
     // An answer is the whole result: the conversation keeps the picked text itself.
-    if (c.result === 'answer') return `${head}\n${picked} It is an answer with no files; nothing needs to be written. The picked answer:\n${(c.summary ?? '').slice(0, 2000)}${(c.summary ?? '').length > 2000 ? '\n[…]' : ''}`
+    if (c.result === 'answer') return `${head}\n${picked} It is an answer with no files; nothing needs to be written. The picked answer:\n${textPrefix(c.summary ?? '', 2000)}${(c.summary ?? '').length > 2000 ? '\n[…]' : ''}`
     if (folder) return `${head}\n${picked} Its files are not saved yet; the folder is unchanged. Files: ${files(c.touchedFiles)}.`
     return `${head}\n${picked} It is not adopted yet; the project is unchanged.`
   }

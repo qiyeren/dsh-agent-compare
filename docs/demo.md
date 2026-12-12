@@ -1,6 +1,18 @@
 # 演示条件与结果 / Demo conditions and results
 
-[中文指南](../README.md#install) · [English guide](../README.en.md#install) · [流程短片 / Workflow clip](media/comparison-workflow.mp4)
+[中文指南](../README.md#install) · [English guide](../README.en.md#install) · [3.5.1 实拍 / 3.5.1 walkthrough](../assets/readme/gallery-3.5.1/comparison-demo.mp4)
+
+## 3.5.1 实拍 / 3.5.1 walkthrough
+
+在 Windows 上将 3.5.1 候选包安装到独立的 DSH Web 0.2.2-rc.5。同一对话使用两个本地固定候选。两版 Vite 项目均通过类型检查、构建和浏览器验收。实拍依次展示对话内发起、并排试用、盲选揭晓、审查后确认采用、重启找回历史和撤销。撤销后核对了 Git 工作树和原有文件。
+
+Recorded with an isolated DSH Web 0.2.2-rc.5 installation on Windows. Both local controlled Vite candidates passed type checks, builds and interactive browser checks. The clip follows the same run from the conversation through a blind pick and reviewed adoption to reopening it after restart and undoing the change. Git verified the working tree and original file contents after undo.
+
+The 26-second edit removes waiting and keeps the remaining actions at their recorded speed. The inline GIF shows a 4.6-second excerpt of live filtering and plays once. Generation time varies by model and environment.
+
+[录制版本、归档摘要与媒体校验 / Capture source, archive digest and media checks](../assets/readme/gallery-3.5.1/manifest.json)
+
+[3.1.0 四版历史演示 / Earlier 3.1.0 four-version video](media/comparison-workflow.mp4) · [历史 GIF / Earlier GIF](media/comparison-preview.gif)
 
 ## 中文
 

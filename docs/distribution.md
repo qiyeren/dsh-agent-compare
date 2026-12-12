@@ -45,8 +45,8 @@ DSH 原生「发现」读取第三方提供的插件索引，各索引决定自�
 
 - 图标：[`assets/icon.png`](../assets/icon.png)，512 × 512 PNG；矢量源文件为 [`assets/icon.svg`](../assets/icon.svg)。
 - 有序图库：仓库根目录 [`screenshots.json`](../screenshots.json)，提供 8 个新的 GitHub HTTPS 图片地址；前两张为产品主图和实际比较界面。截图清单与 README 插图是不同入口，更新 README 不会自动扩充市场图库。
-- [完整图库](storefront-gallery.md)包含两张浅蓝功能示意图和六张实际界面：四版页面、主对话、设置、保存与撤销、英文回答和历史。
-- [图库来源](../assets/readme/gallery-2.0/manifest.json)记录图片种类、尺寸和校验值；[原始录制来源](media/screenshots/manifest.json)独立保留。
+- [完整图库](storefront-gallery.md)包含两张浅蓝功能示意图和六张实际界面：两版实时网页、恢复后的主对话、设置、采用前审查、英文界面和撤销历史。
+- [图库来源](../assets/readme/gallery-3.5.1/manifest.json)记录图片种类、尺寸和校验值；[原始录制来源](media/screenshots/manifest.json)独立保留。
 
 界面使用固定候选，展示真实应用执行、过程、回复、回答、选择、保存与保留的记录；本地路径已隐藏。3.1.0 界面在 DSH 0.2.2-rc.1、Edge 157 的独立 Web profile 中拍摄，除写有开发版本号的 `package.json` 外，安装的 153 个文件与录制所用源码逐字节一致，没有操作用户桌面 profile，也没有新增外部模型请求。功能示意不当作实际截图，录制结果不当作模型质量或耗时承诺。图片放在仓库专用目录，不增加 npm 运行包体积。
 

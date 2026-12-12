@@ -1,8 +1,7 @@
 /**
- * Light, flow and particles over the plain interface: a glass lens that slides
- * between the options of a segmented control, light that follows the pointer
- * on glass surfaces, slow liquid light behind the workspace, a liquid meter
- * for progress and a short burst of light when a pick lands. Nothing here
+ * Light, flow and particles over the plain interface: a lens that slides
+ * between the options of a segmented control, slow liquid light behind the
+ * workspace, and a short burst of light when a pick lands. Nothing here
  * carries information the text does not, the interface works without it, and
  * reduced motion keeps everything still.
  */
@@ -17,9 +16,16 @@ export function RunRing(): React.ReactElement {
   const svg = useRef<SVGSVGElement>(null)
   const [radius, setRadius] = useState(16)
   const id = `acr${useId().replace(/[^\w-]/g, '')}`
+  // The corner radius belongs to the container, which can change with the layout.
   useLayoutEffect(() => {
     const parent = svg.current?.parentElement
-    if (parent) setRadius(Math.max(0, (parseFloat(getComputedStyle(parent).borderTopLeftRadius) || 0) - 1.5))
+    if (!parent) return
+    const measure = (): void => setRadius(Math.max(0, (parseFloat(getComputedStyle(parent).borderTopLeftRadius) || 0) - 1.5))
+    measure()
+    if (typeof ResizeObserver !== 'function') return
+    const sizes = new ResizeObserver(measure)
+    sizes.observe(parent)
+    return () => sizes.disconnect()
   }, [])
   // If the stylesheet animation does not run (an older engine, or a theme that stops
   // animations), the comets are moved by script instead, at the same speed and spacing.
@@ -63,8 +69,8 @@ const AMBIENT_COLORS: ReadonlyArray<readonly [number, number, number]> = [[77, 1
  * Six fields of colour wander towards new random places and blend where they
  * meet. They are drawn on a tiny canvas and scaled up by the browser, so the
  * cost stays a few hundred pixels per frame. While a comparison runs the light
- * moves faster and brighter; reduced motion draws one still frame, and a
- * hidden page draws nothing.
+ * moves faster; reduced motion draws one still frame, and a hidden page draws
+ * nothing.
  */
 export function Ambient({ busy }: { busy: boolean }): React.ReactElement {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -78,7 +84,7 @@ export function Ambient({ busy }: { busy: boolean }): React.ReactElement {
     const W = 80, H = 52
     el.width = W; el.height = H
     const random = (min: number, max: number): number => min + Math.random() * (max - min)
-    const blobs: Blob[] = AMBIENT_COLORS.map((color, i) => ({ x: random(0, 1), y: random(0, 1), vx: 0, vy: 0, tx: random(-.1, 1.1), ty: random(-.1, 1.1), r: random(.32, .52), color, alpha: i === 4 ? .16 : random(.22, .32), next: 0 }))
+    const blobs: Blob[] = AMBIENT_COLORS.map((color, i) => ({ x: random(0, 1), y: random(0, 1), vx: 0, vy: 0, tx: random(-.1, 1.1), ty: random(-.1, 1.1), r: random(.32, .52), color, alpha: i === 4 ? .1 : random(.14, .2), next: 0 }))
     const dark = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches
     const draw = (): void => {
       ctx.clearRect(0, 0, W, H)
@@ -125,7 +131,7 @@ const reduced = (): boolean => typeof matchMedia === 'function' && matchMedia('(
 const attached = new WeakSet<Element>()
 const owns = (root: Element, element: Element): boolean => element.closest('.ac-root') === root
 
-/** Follow the selected option of each segmented control and the pointer over glass inside `root`. */
+/** Follow the selected option of each segmented control inside `root`. */
 export function attachFx(root: HTMLElement): () => void {
   if (attached.has(root) || typeof window === 'undefined') return () => {}
   attached.add(root)
@@ -133,49 +139,42 @@ export function attachFx(root: HTMLElement): () => void {
   visibility()
   document.addEventListener('visibilitychange', visibility)
   let frame = 0
-  let pointer: PointerEvent | undefined
+  const selections = new WeakMap<HTMLElement, HTMLElement>()
   const placeLenses = (): void => {
     for (const seg of root.querySelectorAll<HTMLElement>('.ac-seg')) {
       if (!owns(root, seg)) continue
       const on = seg.querySelector<HTMLElement>(':scope > button.on')
       if (!on || on.offsetParent !== seg) {
-        if (seg.dataset.lens !== undefined) { delete seg.dataset.lens; seg.classList.remove('ac-lensed') }
+        if (seg.dataset.lens !== undefined) {
+          selections.delete(seg)
+          delete seg.dataset.lens
+          seg.classList.remove('ac-lensed', 'ac-lens-snap')
+        }
         continue
       }
+      const previous = selections.get(seg)
+      selections.set(seg, on)
       const box = `${on.offsetLeft},${on.offsetTop},${on.offsetWidth},${on.offsetHeight}`
       if (seg.dataset.lens === box) continue
-      // The first placement appears in place; later ones slide.
-      const first = seg.dataset.lens === undefined
+      // Animate a new selection. Layout changes must keep the lens on the same button.
+      seg.classList.toggle('ac-lens-snap', previous === undefined || previous === on)
       seg.dataset.lens = box
-      if (first) seg.classList.add('ac-lens-snap')
       seg.style.setProperty('--ac-lens-x', `${on.offsetLeft}px`)
       seg.style.setProperty('--ac-lens-y', `${on.offsetTop}px`)
       seg.style.setProperty('--ac-lens-w', `${on.offsetWidth}px`)
       seg.style.setProperty('--ac-lens-h', `${on.offsetHeight}px`)
       seg.classList.add('ac-lensed')
-      if (first) requestAnimationFrame(() => requestAnimationFrame(() => seg.classList.remove('ac-lens-snap')))
     }
-  }
-  const light = (event: PointerEvent): void => {
-    const target = (event.target as Element | null)?.closest?.('.ac-card, .ac-composer-settings, .ac-action-dock, .ac-why, .ac-hrow, .ac-btn.primary, .ac-logo')
-    if (!(target instanceof HTMLElement) || !owns(root, target)) return
-    const box = target.getBoundingClientRect()
-    if (!box.width || !box.height) return
-    target.style.setProperty('--ac-mx', `${(((event.clientX - box.left) / box.width) * 100).toFixed(1)}%`)
-    target.style.setProperty('--ac-my', `${(((event.clientY - box.top) / box.height) * 100).toFixed(1)}%`)
   }
   const tick = (): void => {
     frame = 0
     placeLenses()
-    if (pointer) { light(pointer); pointer = undefined }
   }
   const schedule = (): void => { if (!frame) frame = requestAnimationFrame(tick) }
-  const move = (event: PointerEvent): void => { if (event.pointerType === 'mouse' && !reduced()) { pointer = event; schedule() } }
   const mutations = new MutationObserver(schedule)
   mutations.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-pressed', 'hidden', 'open'] })
-  const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : undefined
+  const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(placeLenses) : undefined
   sizes?.observe(root)
-  root.addEventListener('pointermove', move, { passive: true })
   void document.fonts?.ready.then(schedule, () => {})
   schedule()
   return () => {
@@ -183,7 +182,6 @@ export function attachFx(root: HTMLElement): () => void {
     attached.delete(root)
     mutations.disconnect()
     sizes?.disconnect()
-    root.removeEventListener('pointermove', move)
     if (frame) cancelAnimationFrame(frame)
   }
 }

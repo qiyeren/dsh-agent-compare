@@ -7,7 +7,7 @@ import path from 'node:path'
 import { chineseGuideAlias } from './chinese-guide-alias.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const canonical = ['README.md', 'README.en.md', 'README.ja.md', 'README.ko.md', 'README.es.md', 'README.pt-BR.md', 'README.fr.md', 'README.de.md']
+const canonical = ['README.md', 'README.en.md', 'README.ja.md', 'README.ko.md', 'README.es.md', 'README.pt-BR.md', 'README.fr.md', 'README.de.md', 'README.tr.md']
 const guides = [...canonical, 'README.zh.md']
 const referenceDocs = ['docs/package-managers.md', 'docs/demo.md', 'docs/runs-and-recovery.md', 'docs/runs-and-recovery.en.md', 'docs/quickstart.md', 'docs/quickstart.en.md', 'docs/maintenance.md', 'docs/maintenance.en.md', 'docs/distribution.md', 'docs/distribution.en.md', 'docs/first-use.md', 'docs/windows-process-compat.md', 'docs/windows-process-compat.en.md', 'docs/storefront-gallery.md', 'docs/maintenance-update-2026-11-11.md', 'docs/maintenance-update-2026-11-11.en.md', 'docs/npm-total-downloads.md']
 const repositoryOnlyDocs = new Set(['docs/demo.md', 'docs/first-use.md', 'docs/distribution.md', 'docs/distribution.en.md'])

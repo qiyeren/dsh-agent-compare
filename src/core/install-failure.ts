@@ -18,6 +18,9 @@ export function installFailure(result: Pick<RunResult, 'stdout' | 'stderr' | 'ti
   if (network || /socket hang up|fetch failed|getaddrinfo/i.test(output)) return fact('network', '包服务连接或证书检查失败', '检查网络、registry、代理和证书；连接恢复后可重新验收原候选。无需因此修改锁文件。', network)
   const runtime = /\b(?:EBADENGINE|EBADPLATFORM|ERR_PNPM_UNSUPPORTED_ENGINE)\b/.exec(output)?.[0]
   if (runtime) return fact('runtime', '依赖要求的运行环境不满足', '检查依赖要求的 Node.js、包管理器和操作系统版本；环境满足后再验收原候选。', runtime)
+  if (/^windows-acl-run: SetNamedSecurityInfoW failed \(Win32 5\): grantWrite\(/m.test(output)) {
+    return fact('filesystem', 'Windows 宿主无法向工作副本授予写入权限', '检查副本所在磁盘的权限和宿主配置。修正后可重新验收原候选。', 'WIN32_ACCESS_DENIED')
+  }
   const filesystem = /\b(?:EACCES|EPERM|EROFS|EBUSY|ENOSPC|EDQUOT|EMFILE|ENFILE|ENOENT)\b/.exec(output)?.[0]
   if (filesystem) return fact('filesystem', '安装时的文件或磁盘操作失败', /ENOSPC|EDQUOT/.test(filesystem) ? '释放磁盘空间或检查配额后重新验收原候选。' : '检查候选目录权限、被占用的文件和可用文件句柄，再重新验收原候选。', filesystem)
   const lock = /\b(?:ERR_PNPM_OUTDATED_LOCKFILE|ERR_PNPM_FROZEN_LOCKFILE_WITH_OUTDATED_LOCKFILE|ERR_PNPM_LOCKFILE_CONFIG_MISMATCH|ERR_PNPM_NO_LOCKFILE|ERR_PNPM_LOCKFILE_MISSING_DEPENDENCY|YN0028)\b/.exec(output)?.[0]

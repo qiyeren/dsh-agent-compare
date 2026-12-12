@@ -3,8 +3,10 @@
  * records exactly how a candidate session is created and driven.
  */
 import { describe, expect, it } from 'vitest'
+import { mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
-import { IsolatedSessionRunner, finalText, insideDirectory, progressOf, stopReasonOf, usageFromEvents } from '../src/host/index.ts'
+import { IsolatedSessionRunner, finalText, insideDirectory, progressOf, stopReasonOf, turnFailure, usageFromEvents, writesOutside } from '../src/host/index.ts'
 
 describe('example repository detection', () => {
   it('accepts the directory and its descendants only', () => {
@@ -139,6 +141,35 @@ describe('session log readers', () => {
     expect(stopReasonOf([{ type: 'turn/end', data: { reason: { kind: 'max-tokens' } } }])).toBe('max-tokens')
     expect(stopReasonOf([{ type: 'turn/end', data: { reason: { kind: 'blocked' } } }])).toBe('refusal')
     expect(stopReasonOf([{ type: 'turn/end', data: { reason: { kind: 'something-new' } } }])).toBe('error')
+  })
+  it('lists completed file writes that left the working directory', () => {
+    const cwd = path.resolve('/runs/w/1234abcd/A')
+    const call = (callId: string, name: string, args: unknown) => ({ type: 'tool/call', data: { callId, name, arguments: JSON.stringify(args) } })
+    const result = (callId: string, isError = false) => ({ type: 'tool/result', data: { message: { toolCallId: callId, isError } } })
+    const events = [
+      call('1', 'write', { file_path: 'index.html' }), result('1'),
+      call('2', 'write', { file_path: '../B/index.html' }), result('2'),
+      call('3', 'edit', { file_path: path.resolve('/elsewhere/notes.md') }), result('3'),
+      call('4', 'write', { file_path: '../escape.txt' }), result('4', true),
+      call('5', 'read', { file_path: '../B/secret.txt' }), result('5'),
+    ]
+    expect(writesOutside(events, cwd)).toEqual([path.resolve(cwd, '../B/index.html'), path.resolve('/elsewhere/notes.md')])
+  })
+
+  it('accepts a write that reaches its own copy through a link', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'ac-own-link-')), copy = path.join(root, 'A'), link = path.join(root, 'alias')
+    await mkdir(copy)
+    await writeFile(path.join(copy, 'index.html'), '<h1>A</h1>')
+    await symlink(copy, link, process.platform === 'win32' ? 'junction' : 'dir')
+    const events = [{ type: 'tool/call', data: { callId: '1', name: 'write', arguments: JSON.stringify({ file_path: path.join(link, 'index.html') }) } }]
+    expect(writesOutside(events, copy)).toEqual([])
+  })
+
+  it('keeps what the model service said when a turn ends in an error', () => {
+    expect(turnFailure([{ type: 'turn/end', data: { reason: { kind: 'completed' } } }])).toBeUndefined()
+    expect(turnFailure([{ type: 'turn/end', data: { reason: { kind: 'error', error: { message: '500: {"message":"upstream\n failure"}', code: 'SERVER' } } } }])).toBe('SERVER · 500: {"message":"upstream failure"}')
+    expect(turnFailure([{ type: 'turn/end', data: { reason: { kind: 'error', failure: { message: 'x'.repeat(500) } } } }])).toHaveLength(300)
+    expect(turnFailure([{ type: 'turn/end', data: { reason: { kind: 'error' } } }])).toBeUndefined()
   })
   it('selects the last non-empty assistant message', () => {
     expect(finalText([

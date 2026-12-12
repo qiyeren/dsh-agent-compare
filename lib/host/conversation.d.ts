@@ -1,9 +1,3 @@
-/**
- * How a comparison lives inside a conversation: the `/ab` command's input
- * grammar, and the notes that tell the conversation's model what happened
- * (generation finished, the user's pick, adoption) so later turns can build on
- * it. Notes state recorded facts only.
- */
 import { type AgentRoute, type RunRecord } from '../core/index.ts';
 export interface AbInput {
     readonly task: string;
@@ -16,7 +10,7 @@ export interface AbInput {
 }
 /**
  * `/ab [--example] [--minutes N] [--versions N] [--models provider/model,provider/model[,…]] <task>`.
-* Use a standalone -- after any leading options to make the rest of the prompt literal.
+ * A standalone -- consumes one separating space or line break, then preserves the rest verbatim.
  * Existing trailing option groups are also accepted. Embedded examples stay in the prompt.
  */
 export declare function parseAbInput(raw: string): AbInput;

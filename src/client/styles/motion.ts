@@ -14,7 +14,7 @@ export const WHALE_MOTION = `@keyframes ac-whale-bob{50%{transform:translateY(-5
 @keyframes ac-whale-pop{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translate(var(--x),-90px) scale(1.1)}}
 /* crisper controls: real buttons are rounded rectangles; chips, tabs and toggles stay pills */
 .ac-root .ac-btn{border-radius:10px}
-.ac-root{--ac-p-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 1px 2px rgba(28,48,120,.22),0 8px 18px -10px rgba(72,102,250,.7);--ac-p-shadow-hover:inset 0 1px 0 rgba(255,255,255,.38),0 1px 2px rgba(28,48,120,.24),0 12px 24px -10px rgba(72,102,250,.78);--ac-p-bg:var(--ac-v-grad),var(--ac-v-fill)}
+.ac-root{--ac-p-shadow:inset 0 0 0 1px var(--ac-v-ink);--ac-p-shadow-hover:inset 0 0 0 1px var(--ac-v-ink);--ac-p-bg:transparent}
 .ac-btn.primary::before{display:none}
 `
 

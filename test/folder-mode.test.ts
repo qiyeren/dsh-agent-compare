@@ -4,13 +4,15 @@
  * saved into a new subfolder and can be undone), and a non-Vite project in a
  * repository subfolder served by its own start script.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { Comparer, publicView, type AgentRunner, type AgentRunRequest } from '../src/core/orchestrator.ts'
 import { RunStore } from '../src/core/run-store.ts'
-import { git } from '../src/core/git.ts'
+import { git, snapshotTree } from '../src/core/git.ts'
+import { createPrivateWorkspace } from '../src/core/workspace.ts'
+import { exportTree } from '../src/core/export.ts'
 import { fetchPreview } from '../src/core/preview-url.ts'
 import { memoryNote } from '../src/host/conversation.ts'
 import { prepareFixtureProcess, tmp } from './fixture.ts'
@@ -41,6 +43,33 @@ const sameDir = (a: string, b: string): boolean => path.relative(a, b) === ''
 const T = 300_000
 
 describe('a folder outside Git', () => {
+  it('preserves generated file bytes when the user has automatic checkout line endings enabled', async () => {
+    const root = await tmp('ac-folder-bytes')
+    const personal = path.join(root, 'home')
+    await mkdir(personal)
+    await writeFile(path.join(personal, '.gitconfig'), '[core]\n\tautocrlf = true\n')
+    vi.stubEnv('HOME', personal)
+    try {
+      const repo = await createPrivateWorkspace(path.join(root, 'private'))
+      expect((await git(repo, ['config', '--global', '--get', 'core.autocrlf'])).trim()).toBe('true')
+      const files = new Map([
+        ['notes.md', Buffer.from('blue\n蓝色\n')],
+        ['windows.txt', Buffer.from('one\r\ntwo\r\n')],
+        ['mixed.txt', Buffer.from('first\r\nsecond\nlast')],
+        ['bytes.bin', Buffer.from([0, 10, 13, 10, 255])],
+      ])
+      for (const [name, bytes] of files) await writeFile(path.join(repo, name), bytes)
+      await writeFile(path.join(repo, '.gitattributes'), 'explicit.txt text eol=crlf\n')
+      await writeFile(path.join(repo, 'explicit.txt'), 'declared ending\n')
+      const scratch = path.join(root, 'scratch')
+      const tree = await snapshotTree(repo, scratch)
+      const saved = await exportTree(repo, tree, scratch, path.join(root, 'picked'))
+      for (const [name, bytes] of files) expect(await readFile(path.join(saved.exportPath, name))).toEqual(bytes)
+      expect(await readFile(path.join(saved.exportPath, 'explicit.txt'), 'utf8')).toBe('declared ending\r\n')
+      expect((await git(repo, ['config', '--global', '--get', 'core.autocrlf'])).trim()).toBe('true')
+    } finally { vi.unstubAllEnvs() }
+  })
+
   it('compares an answer with a page, saves the pick into a new folder and undoes it', async () => {
     const folder = await tmp('ac-folder')
     await writeFile(path.join(folder, 'notes.txt'), 'mine\n')
@@ -94,8 +123,11 @@ describe('a folder outside Git', () => {
 
   it('keeps the picked answer in the conversation note and has nothing to save', async () => {
     const folder = await tmp('ac-folder-answers')
-    const { comparer, runId, done } = await compare(folder, { A: async () => '答案 A', B: async () => '答案 B' }, '什么是盲选？')
+    const task = '    if ready:\r\n\tprint("鲸")  \r\n'
+    const { comparer, runId, done, prompts } = await compare(folder, { A: async () => '答案 A', B: async () => '答案 B' }, task)
     try {
+      expect(done.task).toBe(task)
+      expect(prompts.filter(prompt => prompt.includes('Request:\n' + task + '\n\n'))).toHaveLength(2)
       expect(done.candidates.map(c => c.result)).toEqual(['answer', 'answer'])
       const picked = await comparer.choose(runId, 'B')
       expect(memoryNote(picked)).toMatch(/The picked answer:\n答案 B/)

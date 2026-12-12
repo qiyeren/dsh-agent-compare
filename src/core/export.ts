@@ -7,7 +7,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { copyFile, link, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, rmdir, writeFile } from 'node:fs/promises'
 import { constants, existsSync } from 'node:fs'
 import path from 'node:path'
-import { git } from './git.ts'
+import { checkoutTreeFiles, git } from './git.ts'
 import { fileFingerprint } from './file-transfer.ts'
 
 /** More files than this are not saved in one go; the branch-free copy remains in the record. */
@@ -78,10 +78,9 @@ export async function exportTree(repo: string, tree: string, scratchDir: string,
   await mkdir(scratchDir, { recursive: true })
   const checkout = await mkdtemp(path.join(scratchDir, 'export-checkout-'))
   const index = path.join(scratchDir, `export-index-${randomBytes(6).toString('hex')}`)
-  const env = { GIT_INDEX_FILE: index, GIT_WORK_TREE: checkout }
   try {
-    await git(repo, ['read-tree', tree], env, undefined, { timeoutMs: 60_000 })
-    await git(repo, ['checkout-index', '--force', '--stdin', '-z', `--prefix=${checkout.replace(/\\/g, '/')}/`], env, regular.join('\0') + '\0', { timeoutMs: 120_000 })
+    const attributes = regular.filter(file => path.posix.basename(file) === '.gitattributes')
+    await checkoutTreeFiles(repo, tree, { index, destination: checkout, files: regular, attributes, timeoutMs: 120_000 })
     const digests: Record<string, string> = {}
     for (const file of regular) {
       const source = path.join(checkout, ...file.split('/'))

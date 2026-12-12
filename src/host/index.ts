@@ -15,24 +15,28 @@
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { randomUUID } from 'node:crypto'
+import { existsSync, realpathSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+import manifest from '../../package.json' with { type: 'json' }
 import {
   Comparer, ChoiceChangedError, publicView, RunStore, RecordUnavailableError, defaultHome, createExampleRepo, exampleTask, DEFAULT_GENERATION_MS, CANDIDATE_LABELS, PICK_REASONS,
   type PickReason, type AgentRoute, type AgentRunner, type AgentRunRequest, type AgentRunResult, type CandidateLabel, type RunRecord, type Usage,
 } from '../core/index.ts'
 import { identitiesShown } from '../core/run-view.ts'
+import { sourceMissing } from '../core/copy-resources.ts'
 import { EMPTY_TRACE, traceView } from '../core/trace.ts'
 import { traceOf } from './trace.ts'
 import { commandResultText, parseAbInput } from './conversation.ts'
 import { profileProject, type ProjectProfile } from '../core/project.ts'
 import { checkEnableGit, enableGit, resolveWorkspace } from '../core/workspace.ts'
-import { comparisonPlan, contextRequestOf, defaultPreferences, parsePreferences, parseUiSubmission, PreferencesStore, type ComparisonPlan } from './preferences.ts'
-import { buildConversationContext, CONTEXT_CHARS, listedEntries, MESSAGE_CHARS, type ConversationContext } from './conversation-context.ts'
+import { comparisonPlan, contextRequestOf, defaultPreferences, parseContextSelection, parsePreferences, parseUiSubmission, PreferencesStore, type ComparisonPlan } from './preferences.ts'
+import { buildConversationContext, ChangedContextSelectionError, CONTEXT_CHARS, listedEntries, MESSAGE_CHARS, type ConversationContext } from './conversation-context.ts'
 import { StepMemory, withComparisonNotes, type StepDecision, type StepPayload } from './step-memory.ts'
 import { historyPage, HistoryQueryError } from './history.ts'
 import { observedRoute, selectedRoute } from './routes.ts'
-import { createProjectProcess, projectCommandArgv, type ManagedPnpm, type ProjectSandbox } from './project-process.ts'
+import { createProjectProcess, projectRuntime, type ManagedPnpm, type ProjectSandbox } from './project-process.ts'
+import { currentNodeAsset, installNodeRuntime, MANAGED_NODE_VERSION, managedNodeDirectory, managedNodeForCommands, nodeInstallProgress, runtimeAdvice, type RuntimeInstallPlan } from './managed-node.ts'
 import { conversationResolver, SessionAccessError, type SessionController } from './session.ts'
 import { readComparisonStatus } from './status.ts'
 import { synthesizeForCaller } from './synthesis.ts'
@@ -40,9 +44,10 @@ import { withCurrentComparisonState, type ComparisonAssembly } from './current-s
 import { assertComparisonActionRoutes, dispatchComparisonAction } from './action-access.ts'
 import { startToolComparison, type StartToolArgs } from './start-tool.ts'
 import { hostCapabilities } from './capabilities.ts'
-import { HttpError, readBody } from './request.ts'
+import { HttpError, readBody, routeRejection, type RouteConnection, type RoutePeer } from './request.ts'
 
 export const name = 'agent-compare'
+export const version = manifest.version
 // webServer/connection are optional: headless and SDK profiles have no Web UI,
 // and the tools must still work there.
 export const inject = ['tools', 'agents']
@@ -60,7 +65,6 @@ export interface Config {
   home?: string
 }
 
-const VERSION = '3.3.0'
 const ROUTE = '/agent-compare/api'
 
 // Minimal structural views of the host services this plugin touches.
@@ -96,8 +100,8 @@ interface ToolExec { readonly callId?: string; readonly agent?: AgentLike; reado
 interface ContentBlock { readonly type: string; readonly text?: string }
 interface Activation { readonly childId: string; readonly result: Promise<{ output: readonly ContentBlock[]; stopReason: string; diagnostic?: string }>; dispose(): Promise<void> }
 interface WebCtx {
-  webServer: { register(route: { kind: 'prefix' | 'exact'; path: string; handler: (req: IncomingMessage, res: ServerResponse) => Promise<void> | void }): () => void }
-  connection: { requestRejection(req: IncomingMessage): unknown }
+  webServer: { register(route: { kind: 'prefix' | 'exact'; path: string; auth: 'required'; handler: (req: IncomingMessage, res: ServerResponse, peer?: RoutePeer) => Promise<void> | void }): () => void }
+  connection: RouteConnection
   effect(fn: () => () => void | Promise<void>, label?: string): void
 }
 interface HostCtx {
@@ -188,6 +192,59 @@ export function stopReasonOf(events: readonly SessionEvent[]): string {
     default: return 'error'
   }
 }
+
+/**
+ * What the model service said when the epoch's last turn ended in an error,
+ * after DSH's own retries: the provider's code and message, shortened.
+ */
+export function turnFailure(events: readonly SessionEvent[]): string | undefined {
+  const reason = events.filter((e) => e.type === 'turn/end').at(-1)?.data?.reason
+  if (reason?.kind !== 'error') return undefined
+  const error = (reason.error ?? reason.failure) as { message?: unknown; code?: unknown } | undefined
+  const message = typeof error?.message === 'string' ? error.message.replace(/\s+/g, ' ').trim() : ''
+  const code = typeof error?.code === 'string' ? error.code : ''
+  const text = [code, message].filter(Boolean).join(' · ')
+  return text ? text.slice(0, 300) : undefined
+}
+
+/** The real path when it can be read (short names, junctions), otherwise the path as given. */
+function realOrSelf(target: string): string {
+  try { return realpathSync.native(target) } catch { return target }
+}
+
+/** Tools that write a file named by an argument. */
+const FILE_WRITE_TOOLS = new Set(['write', 'edit', 'multi_edit', 'multiedit', 'apply_patch', 'notebook_edit'])
+
+/**
+ * Files a version's own tool calls wrote outside its working directory. The
+ * host is asked to confine writes to the copy, but a relative path such as
+ * `../B/index.html` has been seen to reach a sibling copy, so every completed
+ * write is checked against the directory the version was given.
+ */
+export function writesOutside(events: readonly SessionEvent[], cwd: string): string[] {
+  const calls = new Map<string, string>()
+  const failed = new Set<string>()
+  for (const e of events) {
+    if (e.type === 'tool/call' && typeof e.data?.name === 'string' && FILE_WRITE_TOOLS.has(e.data.name.toLowerCase())) {
+      let args: Record<string, unknown> | undefined
+      try { args = typeof e.data.arguments === 'string' ? JSON.parse(e.data.arguments) : e.data.arguments } catch { continue }
+      const raw = args?.file_path ?? args?.path ?? args?.notebook_path
+      if (typeof raw !== 'string' || !raw.trim()) continue
+      const target = path.resolve(cwd, raw)
+      if (!insideDirectory(cwd, target) && !insideDirectory(realOrSelf(cwd), realOrSelf(target))) calls.set(String(e.data.callId ?? `call-${calls.size}`), target)
+    } else if (e.type === 'tool/result') {
+      const message = e.data?.message ?? {}
+      if (message.isError === true) failed.add(String(message.toolCallId ?? message.source?.callId ?? ''))
+    }
+  }
+  return [...new Set([...calls].filter(([id]) => !failed.has(id)).map(([, target]) => target))].slice(0, 50)
+}
+
+/** The conversation's folder no longer exists; the settings strip says so instead of failing. */
+export const FOLDER_MISSING = '找不到这个对话的文件夹，它可能已被移动或删除。请在 DSH 中打开现有文件夹里的对话。'
+
+/** The /ab command was stopped before the comparison was admitted. */
+export const COMMAND_STOPPED = '比较在开始前停止了：这条命令被中断（例如页面关闭、刷新或点了停止），没有创建任何副本。请重新发送需求。'
 
 /** How long a finished turn must stay finished, with nothing queued, before the candidate counts as done. */
 export const SETTLE_MS = 800
@@ -311,8 +368,12 @@ export class IsolatedSessionRunner implements AgentRunner {
       const events = child.session.snapshotEvents(start)
       const summary = finalText(events)
       const actual = observedRoute(child)
+      const failure = req.signal.aborted ? undefined : turnFailure(events)
+      const outside = writesOutside(events, req.cwd)
       return {
         stopReason: req.signal.aborted ? 'aborted' : stopReasonOf(events),
+        ...(failure === undefined ? {} : { failure }),
+        ...(outside.length ? { outsideWrites: outside } : {}),
         childId: child.session.id,
         ...(summary === '' ? {} : { summary }),
         usage: usageFromEvents(events),
@@ -363,8 +424,12 @@ class SubagentRunner implements AgentRunner {
   }
 }
 
-function brief(r: RunRecord): Record<string, unknown> {
+export function brief(r: RunRecord): Record<string, unknown> {
   const v = publicView(r)
+  const choice = v.choice?.pick
+  const adoption = v.adoption === undefined
+    ? undefined
+    : { state: v.adoption.state, mode: v.adoption.mode, ...(v.adoption.message === undefined ? {} : { message: v.adoption.message }) }
   return {
     runId: v.runId,
     state: v.state,
@@ -373,20 +438,25 @@ function brief(r: RunRecord): Record<string, unknown> {
     baselineDirty: v.baseline.dirty,
     canSynthesize: v.canSynthesize,
     acceptance: v.acceptance.checks,
-    checksFavoured: v.checksFavoured,
-    choice: v.choice?.pick,
-    adoption: v.adoption === undefined ? undefined : { state: v.adoption.state, mode: v.adoption.mode, message: v.adoption.message },
-    candidates: v.candidates.map((c) => ({
-      label: c.label,
-      stage: c.stage,
-      previewUrl: c.previewUrl,
-      checks: c.checks?.map((k) => `${k.name}:${k.outcome}`),
-      eligible: c.verdict?.eligible,
-      blockers: c.verdict?.reasons,
-      ...(c.patchStats ? { files: c.patchStats.files } : {}),
-      error: c.error?.message.split('\n')[0],
-      ...(c.strategy === undefined ? {} : { strategy: c.strategy.title }),
-    })),
+    ...(v.checksFavoured === undefined ? {} : { checksFavoured: v.checksFavoured }),
+    ...(choice === undefined ? {} : { choice }),
+    ...(adoption === undefined ? {} : { adoption }),
+    candidates: v.candidates.map((c) => {
+      const previewUrl = c.previewUrl
+      const checks = c.checks?.map((k) => `${k.name}:${k.outcome}`)
+      const error = c.error?.message.split('\n')[0]
+      return {
+        label: c.label,
+        stage: c.stage,
+        ...(previewUrl === undefined ? {} : { previewUrl }),
+        ...(checks === undefined ? {} : { checks }),
+        ...(c.verdict?.eligible === undefined ? {} : { eligible: c.verdict.eligible }),
+        ...(c.verdict?.reasons === undefined ? {} : { blockers: c.verdict.reasons }),
+        ...(c.patchStats ? { files: c.patchStats.files } : {}),
+        ...(error === undefined ? {} : { error }),
+        ...(c.strategy === undefined ? {} : { strategy: c.strategy.title }),
+      }
+    }),
   }
 }
 
@@ -434,8 +504,8 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   const comparer = new Comparer({
     store,
     runner,
-    version: VERSION,
-    prepareProjectProcess: createProjectProcess(() => ctx.get('sandbox') as ProjectSandbox | undefined, undefined, undefined, bundledPnpm),
+    version,
+    prepareProjectProcess: createProjectProcess(() => ctx.get('sandbox') as ProjectSandbox | undefined, undefined, undefined, bundledPnpm, 'auto', () => managedNodeForCommands(store.home)),
     generationMs: (config.generationMinutes ?? DEFAULT_GENERATION_MS / 60_000) * 60_000,
     maxActiveRuns: config.maxActiveRuns ?? 1,
     onRecoveryIssue: issue => ctx.logger.warn(`agent-compare: ${issue.runId}: ${issue.message}`),
@@ -557,13 +627,13 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
           if (input.models && input.models.some((m) => !m.provider || !m.model)) throw new Error('请为每个模型写出完整的服务与模型，例如 deepseek/deepseek-chat')
           plan = comparisonPlan(saved, currentRoute(agent), { ...(input.models ? { models: input.models } : {}), ...(input.versions ? { versions: input.versions } : {}) })
           // The built-in example is a separate repository; this conversation's history does not describe it.
-          if (!input.example) conversationContext = buildConversationContext(agent.session.snapshotEvents(0), contextRequestOf(saved, ui?.contextIds), await pendingNotes(agent.session))
+          if (!input.example) conversationContext = buildConversationContext(agent.session.snapshotEvents(0), contextRequestOf(saved, ui?.contextIds, ui?.contextDigests), await pendingNotes(agent.session))
         } catch (error) { return { kind: 'error', text: (error as Error).message } }
-        if (!input.example && input.task === '') return { kind: 'error', text: '请在输入框中写下要比较的需求，或点击「试跑示例」。' }
+        if (!input.example && input.task.trim() === '') return { kind: 'error', text: '请在输入框中写下要比较的需求，或点击「试跑示例」。' }
         try {
           const r = await comparer.start({
             repo: input.example ? await createExampleRepo(store.examplesDir, undefined, exampleKind) : await repoFor(agent, signal),
-            task: input.task === '' ? exampleTask(exampleKind) : input.task,
+            task: input.task.trim() === '' ? exampleTask(exampleKind) : input.task,
             ...plan,
             hostContext: agent,
             sessionId: agent.session.id,
@@ -574,6 +644,9 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
           })
           return { kind: 'success', text: commandResultText(r.runId) }
         } catch (error) {
+          // DSH stops a command when its page closes or the user stops it; the
+          // platform's own abort message says nothing about what to do next.
+          if ((error as Error).name === 'AbortError') return { kind: 'error', text: COMMAND_STOPPED }
           return { kind: 'error', text: (error as Error).message }
         }
       },
@@ -588,11 +661,14 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   }
   /**
    * What the settings strip says about this conversation's directory. Every
-   * directory can be compared. `supported: false` remains only where a Vite
+   * directory can be compared. `supported: false` remains only where a Node
    * project's own package manager cannot run: both versions would fail
    * before showing anything, so no model is asked.
    */
   const describeProject = async (cwd: string | undefined): Promise<ProjectDescription> => {
+    // A conversation outlives its folder: a moved or deleted folder is a state
+    // to explain, not a server error.
+    if (cwd?.trim() && !existsSync(path.resolve(cwd))) return { path: path.resolve(cwd), supported: false, workspace: 'folder', reason: FOLDER_MISSING }
     const workspace = await resolveWorkspace(cwd)
     if (workspace.kind === 'folder') return { path: workspace.folder ?? '', supported: true, workspace: 'folder', canEnableGit: workspace.folder !== undefined }
     const dir = workspace.projectPath ? path.join(workspace.root, ...workspace.projectPath.split('/')) : workspace.root
@@ -603,13 +679,13 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
       ...(workspace.projectPath ? { projectPath: workspace.projectPath } : {}), ...(profiled.script ? { script: profiled.script } : {}),
       ...(profiled.note ? { packageNote: profiled.note } : {}), ...(info.warning ? { warning: info.warning } : {}),
     }
-    if (profiled.profile !== 'vite') return base
+    if (!['vite', 'node-web', 'node'].includes(profiled.profile)) return base
     if (process.platform === 'win32' && info.packageManager === 'pnpm' && Number(info.packageManagerVersion?.split('.')[0]) >= 12) {
       return { ...base, supported: false, reason: '项目声明的 pnpm 12+ 在 Windows 上需要写入系统存储锁目录，当前宿主沙箱尚不支持；不会自动换版本或放宽权限。可试跑内置示例，需求草稿会保留。' }
     }
-    try { projectCommandArgv([info.packageManager, '--version'], dir, process.platform, { pnpm: bundledPnpm() }) }
-    catch { return { ...base, supported: false, reason: `未找到项目需要的 ${info.packageManager}。请在 DSH 所用环境中安装或启用该包管理器；需求草稿会保留。` } }
-    return base
+    const { found, runtime } = await projectRuntime(info.packageManager, dir, { pnpm: bundledPnpm(), managedNode: () => managedNodeForCommands(store.home), systemPath: process.env.PATH ?? process.env.Path })
+    const install = currentNodeAsset() ? { version: MANAGED_NODE_VERSION, path: managedNodeDirectory(store.home) } : undefined
+    return { ...base, ...runtimeAdvice({ packageManager: info.packageManager, commandFound: found, ...(runtime ? { runtime } : {}), ...(install ? { install } : {}) }) }
   }
   const label = (v: unknown): CandidateLabel | undefined => ((CANDIDATE_LABELS as readonly unknown[]).includes(v) ? v as CandidateLabel : undefined)
   const reviewedPick = (v: unknown): CandidateLabel | undefined => {
@@ -632,7 +708,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   }
   const api: Record<string, Handler> = {
     // Lets the interface notice it was updated while DSH still runs an older backend.
-    async version() { return { pluginVersion: VERSION } },
+    async version() { return { pluginVersion: version } },
     async preferences(b, signal) {
       const agent = await agentFor(b, signal)
       return b.value === undefined ? preferences.load(agent.session.id) : preferences.save(agent.session.id, b.value)
@@ -640,11 +716,22 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     async setup(b, signal) {
       const agent = await agentFor(b, signal)
       const project = await describeProject(agent.session.header.cwd)
-      return { hostVersion: VERSION, pluginVersion: VERSION, dshVersion: await runtimeVersion, projectProcess: { platform: process.platform, windowsCompatControl: true }, features: { currentComparisonContext: 'scoped-assembly-v1' }, capabilities: await capabilities(), current: currentRoute(agent), project, generationMinutes: config.generationMinutes ?? DEFAULT_GENERATION_MS / 60_000 }
+      return { hostVersion: version, pluginVersion: version, dshVersion: await runtimeVersion, projectProcess: { platform: process.platform, windowsCompatControl: true }, features: { currentComparisonContext: 'scoped-assembly-v1' }, capabilities: await capabilities(), current: currentRoute(agent), project, generationMinutes: config.generationMinutes ?? DEFAULT_GENERATION_MS / 60_000 }
+    },
+    async installNode(b, signal) {
+      await agentFor(b, signal)
+      signal.throwIfAborted()
+      try { return { version: (await installNodeRuntime(store.home, signal)).version } }
+      catch (error) { if (signal.aborted) throw error; throw new HttpError(409, (error as Error).message) }
+    },
+    async nodeInstallProgress() {
+      return nodeInstallProgress() ?? {}
     },
     async list(b) {
       const page = await historyPage(store, b)
-      return { ...page, runs: await Promise.all(page.runs.map(present)), isolation: runner.isolation }
+      // Copies of a deleted source can never be adopted again; history points them out so they can be released.
+      const orphaned = async (record: RunRecord): Promise<boolean> => !record.copiesReleasedAt && record.isolation === 'own-root' && existsSync(store.copies(record.runId)) && await sourceMissing(record.baseline.repoRoot).catch(() => false)
+      return { ...page, runs: await Promise.all(page.runs.map(async record => ({ ...(await present(record) as object), ...(await orphaned(record) ? { copiesOrphaned: true } : {}) }))), isolation: runner.isolation }
     },
     /** Recent visible conversation entries the user can tick for both candidates. */
     async contextEntries(b, signal) {
@@ -659,9 +746,15 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
       let saved: typeof stored
       try { saved = parsePreferences({ ...stored, ...(b.mode === undefined ? {} : { contextMode: b.mode }), ...(b.turns === undefined ? {} : { contextTurns: b.turns }) }) }
       catch (error) { throw new HttpError(400, (error as Error).message) }
-      const ids = Array.isArray(b.ids) && b.ids.length <= 200 && b.ids.every(id => Number.isSafeInteger(id) && (id as number) >= 0) ? b.ids as number[] : undefined
-      if (b.ids !== undefined && ids === undefined) throw new HttpError(400, '所选主对话消息无效')
-      return buildConversationContext(agent.session.snapshotEvents(0), contextRequestOf(saved, ids), await pendingNotes(agent.session)) ?? null
+      let selection: ReturnType<typeof parseContextSelection>
+      try { selection = parseContextSelection(b.ids, b.digests) }
+      catch (error) { throw new HttpError(400, (error as Error).message) }
+      const notes = await pendingNotes(agent.session)
+      try { return buildConversationContext(agent.session.snapshotEvents(0), contextRequestOf(saved, selection.contextIds, selection.contextDigests), notes) ?? null }
+      catch (error) {
+        if (error instanceof ChangedContextSelectionError) throw new HttpError(409, error.message)
+        throw error
+      }
     },
     async latest(b) {
       if (typeof b.sessionId !== 'string' || !b.sessionId.trim() || b.sessionId.length > 500) throw new HttpError(400, '会话编号无效')
@@ -854,8 +947,11 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   ctx.inject(['webServer', 'connection'], (web) => web.effect(() => web.webServer.register({
     kind: 'prefix',
     path: ROUTE,
-    handler: async (req, res) => {
-      if (web.connection.requestRejection(req) !== undefined) return json(res, 403, { ok: false, error: 'forbidden' })
+    auth: 'required',
+    handler: async (req, res, peer) => {
+      const rejection = await routeRejection(req, web.connection, peer)
+      if (rejection === 503) return json(res, 503, { ok: false, error: 'comparison route admission unavailable', code: 'comparison_route_unavailable' })
+      if (rejection !== undefined) return json(res, rejection, { ok: false, error: 'forbidden', code: 'comparison_auth_required' })
       if (req.method !== 'POST') return json(res, 405, { ok: false, error: 'method not allowed' })
       const method = new URL(req.url ?? '/', 'http://dsh.internal').pathname.slice(ROUTE.length + 1)
       const handler = Object.hasOwn(api, method) ? api[method] : undefined
@@ -889,6 +985,10 @@ interface ProjectDescription {
   readonly packageNote?: string
   /** A folder outside Git that may become a repository, so both versions start from its files. */
   readonly canEnableGit?: boolean
+  /** The package manager is missing and the private Node.js install would provide it: what would be installed, and where. */
+  readonly runtimeInstall?: RuntimeInstallPlan
+  /** The private Node.js runtime that project commands use. */
+  readonly runtimeVersion?: string
 }
 
 /** Whether `child` is `parent` or below it, compared the way the platform compares paths. */

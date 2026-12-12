@@ -19,7 +19,7 @@ npm ci
 npm run typecheck && npm test
 ```
 
-Maintain the complete Chinese guide in `README.md`, then run `node scripts/sync-chinese-guide.mjs` to refresh the identical `README.zh.md` compatibility copy, including the existing fragment entry points. npm can choose that localized filename as its package README, so it must contain the full guide. Run `npm run check:docs` after documentation or version changes. It checks all eight languages and the Chinese mirror, links, anchors, package contents and the actual README metadata npm selects from the archive. `npm run check:publish-readme` runs that last check on its own with the installed npm toolchain, without publishing anything.
+Maintain the complete Chinese guide in `README.md`, then run `node scripts/sync-chinese-guide.mjs` to refresh the identical `README.zh.md` compatibility copy, including the existing fragment entry points. npm can choose that localized filename as its package README, so it must contain the full guide. Run `npm run check:docs` after documentation or version changes. It checks every supported README language and the Chinese mirror, links, anchors, package contents and the actual README metadata npm selects from the archive. `npm run check:publish-readme` runs that last check on its own with the installed npm toolchain, without publishing anything.
 
 Commit rebuilt `lib/` files with changes to `src/`: GitHub source installs use those prebuilt entry points. After building, `npm run check:distribution` validates the bundle, icon, screenshots and repository mapping. `npm run check:prebuilt` checks that the committed runtime matches the build; CI runs it on Windows and Linux.
 

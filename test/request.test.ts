@@ -1,7 +1,7 @@
 import { createServer, request, type IncomingMessage } from 'node:http'
 import { Readable } from 'node:stream'
 import { describe, expect, it } from 'vitest'
-import { HttpError, readBody } from '../src/host/request.ts'
+import { HttpError, readBody, routeRejection } from '../src/host/request.ts'
 
 const incoming = (...chunks: Buffer[]): IncomingMessage => Readable.from(chunks) as IncomingMessage
 
@@ -66,5 +66,65 @@ describe('comparison request payloads', () => {
     } finally {
       await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
     }
+  })
+})
+
+describe('DSH comparison route admission', () => {
+  it('keeps legacy checks when both connection methods are present', async () => {
+    const request = incoming()
+    const connection = {
+      admit: () => { throw Error('Legacy decisions must remain authoritative') },
+      requestRejection: (received: IncomingMessage) => {
+        expect(received).toBe(request)
+        return undefined
+      },
+    }
+    await expect(routeRejection(request, connection)).resolves.toBeUndefined()
+    await expect(routeRejection(request, { ...connection, requestRejection: () => 401 })).resolves.toBe(403)
+  })
+
+  it('uses the live peer supplied by the authenticated web route', async () => {
+    const request = incoming()
+    const controller = new AbortController()
+    const peer = { signal: controller.signal }
+    const connection = { admit: () => { throw Error('The WebServer has already admitted this request') } }
+    await expect(routeRejection(request, connection, peer)).resolves.toBeUndefined()
+    await expect(routeRejection(request, undefined, peer)).resolves.toBeUndefined()
+    await expect(routeRejection(request, { requestRejection: () => 403 }, peer)).resolves.toBe(403)
+    controller.abort()
+    await expect(routeRejection(request, undefined, peer)).resolves.toBe(401)
+  })
+
+  it('uses the current connection contract when the legacy method is absent', async () => {
+    const request = incoming()
+    const connection = {
+      admitted: { peer: { signal: new AbortController().signal } },
+      async admit(received: IncomingMessage) {
+        expect(received).toBe(request)
+        return this.admitted
+      },
+    }
+    await expect(routeRejection(request, connection)).resolves.toBeUndefined()
+    await expect(routeRejection(request, { admit: () => ({ rejection: 401 }) })).resolves.toBe(401)
+    await expect(routeRejection(request, { admit: () => ({ rejection: 403 }) })).resolves.toBe(403)
+  })
+
+  it('requires an active admitted peer', async () => {
+    const inactive = { peer: { signal: AbortSignal.abort() } }
+    await expect(routeRejection(incoming(), { admit: () => inactive })).resolves.toBe(401)
+  })
+
+  it('returns an unavailable service with a missing or malformed connection decision', async () => {
+    await expect(routeRejection(incoming(), undefined)).resolves.toBe(503)
+    await expect(routeRejection(incoming(), {})).resolves.toBe(503)
+    await expect(routeRejection(incoming(), { admit: () => undefined })).resolves.toBe(503)
+    await expect(routeRejection(incoming(), { admit: () => ({ peer: {} }) })).resolves.toBe(503)
+    await expect(routeRejection(incoming(), { admit: () => ({ rejection: 200 }) })).resolves.toBe(503)
+  })
+
+  it('returns a bounded error when either connection check throws', async () => {
+    const failure = () => { throw Error('Connection service unavailable') }
+    await expect(routeRejection(incoming(), { requestRejection: failure })).resolves.toBe(503)
+    await expect(routeRejection(incoming(), { admit: failure })).resolves.toBe(503)
   })
 })

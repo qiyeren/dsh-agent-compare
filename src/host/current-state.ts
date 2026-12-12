@@ -1,4 +1,5 @@
 import type { RunRecord } from '../core/types.ts'
+import { textPrefix } from '../core/text.ts'
 
 export const CURRENT_STATE_CONTEXT = 'agent-compare:current-state'
 interface Caller { session: { id: string; header?: { origin?: string; delegationDepth?: number } } }
@@ -32,12 +33,12 @@ export async function withCurrentComparisonState(context: AssemblyContext, next:
   const place = record.target !== undefined ? { folder: record.target.folder ?? null } : { targetRepository: record.baseline.repoRoot, ...(record.baseline.projectPath ? { projectPath: record.baseline.projectPath } : {}) }
   const facts = {
     runId: record.runId, revision: record.rev, recordedAt: record.updatedAt, ...place,
-    task: record.task.slice(0, 300), comparisonState: record.state, versions: record.candidates.length, comparison: record.blind === false ? 'open' : 'blind', pick: record.choice?.pick ?? null,
+    task: textPrefix(record.task, 300), comparisonState: record.state, versions: record.candidates.length, comparison: record.blind === false ? 'open' : 'blind', pick: record.choice?.pick ?? null,
     // The pick reveals its style; a blind comparison names nothing before it.
     ...(record.choice && record.choice.pick !== 'none' ? { pickedStyle: record.candidates.find(c => c.label === record!.choice!.pick)?.strategy.title ?? null } : {}),
     ...(record.choice?.initialPick === undefined ? {} : { blindPick: record.choice.initialPick }),
     ...(record.choice?.reasons?.length ? { pickReasons: record.choice.reasons } : {}),
-    ...(record.choice?.note && record.choice.pick !== 'none' ? { pickNote: record.choice.note.slice(0, 200) } : {}),
+    ...(record.choice?.note && record.choice.pick !== 'none' ? { pickNote: textPrefix(record.choice.note, 200) } : {}),
     adoptionState: record.adoption?.state ?? 'not_adopted', adoptionMode: record.adoption?.mode ?? null,
     ...(record.adoption?.branch ? { branch: record.adoption.branch } : {}),
     ...(saved && record.adoption?.exportPath ? { savedFolder: record.adoption.exportPath } : {}),

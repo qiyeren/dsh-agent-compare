@@ -15,6 +15,15 @@ describe('installation diagnosis from observed failures', () => {
   it.each(['EACCES', 'EPERM', 'ENOSPC', 'EBUSY', 'EROFS'])('identifies filesystem failure %s', code => {
     expect(installFailure(result(`npm error code ${code}`))).toMatchObject({ kind: 'filesystem', code })
   })
+  it('identifies a native Windows host workspace permission refusal', () => {
+    const failed = installFailure(result(String.raw`windows-acl-run: SetNamedSecurityInfoW failed (Win32 5): grantWrite(D:\Work\candidate)`))
+    expect(failed).toMatchObject({
+      kind: 'filesystem',
+      code: 'WIN32_ACCESS_DENIED',
+      summary: 'Windows 宿主无法向工作副本授予写入权限',
+    })
+    expect(failed.hint).toContain('重新验收原候选')
+  })
   it.each(['EBADENGINE', 'EBADPLATFORM', 'ERR_PNPM_UNSUPPORTED_ENGINE'])('identifies an incompatible runtime %s', code => {
     expect(installFailure(result(`installation failed ${code}`))).toMatchObject({ kind: 'runtime', code })
   })

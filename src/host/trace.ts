@@ -6,6 +6,8 @@
 import { boundItems, clip, TRACE_LIMITS, type Trace, type TraceItem } from '../core/trace.ts'
 
 interface Event { readonly type: string; readonly time?: number; readonly data?: any }
+/** The step name of an automatic model request retry; not a tool call and not counted as one. */
+export const RETRY_STEP = 'model-retry'
 interface Block { readonly type: string; readonly text?: string; readonly name?: string; readonly id?: string; readonly arguments?: unknown }
 
 const textOf = (content: unknown): string => Array.isArray(content)
@@ -67,6 +69,17 @@ export function traceOf(events: readonly Event[], startedAt = events.find(event 
       const target = toolTarget(args)
       tools.set(String(data.callId ?? `${items.length}`), items.length)
       items.push({ kind: 'tool', at: at(event), name: data.name, ...(target ? { target } : {}), input: bounded(inputOf(data.name, args, data.arguments), TRACE_LIMITS.input), status: 'running' })
+      continue
+    }
+    // DSH retries a failing model request on its own (busy service, rate
+    // limit, dropped connection). Show it as a step, so a long wait has a reason.
+    if (event.type === 'llm/retry') {
+      const failure = data.failure ?? {}
+      const code = typeof failure.code === 'string' ? failure.code : ''
+      const attempt = Number.isSafeInteger(data.retry) && Number.isSafeInteger(data.maxRetries) ? `${data.retry}/${data.maxRetries}` : ''
+      // Only the failure class and the attempt: a service's own words can name the
+      // model, which a blind comparison of different models keeps hidden.
+      items.push({ kind: 'tool', at: at(event), name: RETRY_STEP, ...(code || attempt ? { target: [code, attempt].filter(Boolean).join(' · ') } : {}), status: 'error' })
       continue
     }
     if (event.type === 'tool/result') {

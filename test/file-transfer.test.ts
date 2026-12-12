@@ -59,6 +59,35 @@ function editAtRename(target: string, destinationDirectory: string, edit: () => 
 }
 
 describe('durable no-replace file handoff', () => {
+  it('adopts and undoes a file when the private checkout extends past 260 characters', async () => {
+    const parent = await tmp('ac-deep-project')
+    const repo = path.join(parent, 'project-'.padEnd(Math.max(20, 198 - parent.length), 'x'))
+    await fs.mkdir(repo)
+    await git(repo, ['init', '-q', '--template='])
+    await git(repo, ['config', '--local', 'core.longpaths', 'false'])
+    await git(repo, ['config', '--local', 'core.autocrlf', 'false'])
+    const file = path.join(repo, 'notes.txt')
+    const attributes = path.join(repo, '.gitattributes')
+    await fs.writeFile(attributes, 'notes.txt text eol=lf\n')
+    await fs.writeFile(file, candidate)
+    await git(repo, ['add', '.gitattributes', 'notes.txt'])
+    const tree = (await git(repo, ['write-tree'])).trim()
+    const index = await git(repo, ['ls-files', '-s'])
+    await fs.writeFile(attributes, 'notes.txt text eol=crlf\n')
+    await fs.writeFile(file, original)
+    const ref = newFileTransferRef()
+    const transfer = await prepareFileTransfer(repo, tree, [{ path: 'notes.txt', status: 'M' }], ref)
+    expect(path.join(transfer.root, 'checkout', 'notes.txt').length).toBeGreaterThan(260)
+    await publishTransferEntry(transfer, 0)
+    await finishFileTransfer(transfer)
+    expect(await fs.readFile(file)).toEqual(candidate)
+    expect(await restoreFileTransfer(repo, ref)).toEqual({ restored: ['notes.txt'], conflicts: [] })
+    expect(await fs.readFile(file)).toEqual(original)
+    expect(await git(repo, ['ls-files', '-s'])).toBe(index)
+    expect(await fs.readFile(attributes, 'utf8')).toBe('notes.txt text eol=crlf\n')
+    expect((await git(repo, ['config', '--local', '--get', 'core.longpaths'])).trim()).toBe('false')
+  })
+
   for (const status of ['M', 'D']) it(`retains the actual edit made immediately before ${status} capture`, async () => {
     const f = await fixture(status), transfer = await prepare(f)
     const calls = editAtRename(f.target, 'before', () => fs.writeFile(f.target, late))

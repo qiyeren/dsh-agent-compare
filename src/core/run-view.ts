@@ -1,7 +1,9 @@
 import { existsSync } from 'node:fs'
+import path from 'node:path'
 import { blindEvidence } from './blind-view.ts'
 import { checksScore } from './checks.ts'
 import { fileTransferDirectory } from './file-transfer.ts'
+import { COMMAND_MISSING } from './project-process.ts'
 import { maskStyle, synthesisTextMask } from './trace.ts'
 import { RUN_COORDINATION } from './types.ts'
 import type { Acceptance, AgentRoute, Candidate, CandidateLabel, CandidateStage, CheckResult, PreviewInfo, RunRecord, Strategy, Usage, Verdict } from './types.ts'
@@ -46,10 +48,30 @@ export function identitiesShown(r: Pick<RunRecord, 'state' | 'revealedAt' | 'bli
   return r.blind === false || REVEALED_STATES.has(r.state) || r.revealedAt !== undefined
 }
 
-/** Decide adoption eligibility from recorded facts only. */
-export function verdictOf(c: Candidate, acceptance: Acceptance): Verdict {
+/** Whether `target` is `dir` or inside it, compared the way the platform compares paths. */
+function insideCopy(dir: string, target: string): boolean {
+  const fold = (value: string): string => process.platform === 'win32' ? path.resolve(value).toLowerCase() : path.resolve(value)
+  const relative = path.relative(fold(dir), fold(target))
+  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative))
+}
+
+/** A version wrote outside its own copy, or another version wrote into this one: the result is not its own. */
+export const WROTE_OUTSIDE = '在自己的副本之外写了文件'
+export const WRITTEN_INTO = '另一版在这一版的副本里写了文件，结果可能不是这一版自己的'
+
+/** Decide adoption eligibility from recorded facts only; siblings tell whether another version wrote into this copy. */
+export function verdictOf(c: Candidate, acceptance: Acceptance, siblings: readonly Candidate[] = []): Verdict {
   const reasons: string[] = []
   const warnings: string[] = []
+  if (c.outsideWrites?.length) {
+    reasons.push(WROTE_OUTSIDE)
+    warnings.push(`副本之外的写入：${c.outsideWrites.slice(0, 5).join('、')}${c.outsideWrites.length > 5 ? ` 等 ${c.outsideWrites.length} 个` : ''}`)
+  }
+  const into = c.dir === undefined ? [] : siblings.filter(other => other !== c).flatMap(other => (other.outsideWrites ?? []).filter(target => insideCopy(c.dir!, target)))
+  if (into.length) {
+    reasons.push(WRITTEN_INTO)
+    warnings.push(`被另一版写入的文件：${into.slice(0, 5).map(target => path.relative(c.dir!, target).replace(/\\/g, '/')).join('、')}`)
+  }
   if (c.install?.runtime && (c.install.runtime.hostNode !== acceptance.runtime.node || c.install.runtime.platform !== acceptance.runtime.platform)) warnings.push('验收宿主环境与基线记录不同；请在检查依据中核对版本，不能据此视为完全相同的运行条件')
   // No installation and no project command means no project process to constrain.
   const ranProjectProcesses = c.execution !== undefined || c.install !== undefined || (c.checks ?? []).some(k => k.name !== 'browser')
@@ -106,6 +128,8 @@ export interface PublicCandidate {
   readonly install?: Candidate['install']
   readonly verificationHistory?: Candidate['verificationHistory']
   readonly canRetryVerification: boolean
+  /** The failure was a project command that could not be found, so installing a runtime may let a retry pass. */
+  readonly commandMissing?: true
   readonly hasScreenshot: boolean
   readonly hasMobileScreenshot: boolean
   readonly generation?: Candidate['generation']
@@ -176,7 +200,7 @@ export function publicView(r: RunRecord): PublicRun {
       hasMobileScreenshot: c.mobileScreenshot !== undefined,
       // A copy sealed with no change has nothing to verify: offering it would only repeat the same failure.
       salvageable: (r.state === 'judging' || r.state === 'interrupted') && (c.stage === 'failed' || c.stage === 'interrupted')
-        && (c.error?.stage === 'generating' || (c.error?.stage === 'sealing' && !candidate.error?.message.includes(NO_CHANGES)))
+        && (c.error?.stage === 'generating' || c.error?.stage === 'sealing') && !candidate.error?.message.includes(NO_CHANGES)
         && c.dir !== undefined && existsSync(c.dir),
       canReopenPreview: c.stage === 'ready' && c.preview === undefined && c.result === undefined && c.dir !== undefined && existsSync(c.dir),
       ...(candidate.result === undefined || c.stage !== 'ready' ? {} : { result: candidate.result }),
@@ -186,6 +210,7 @@ export function publicView(r: RunRecord): PublicRun {
       ...(candidate.result !== 'answer' && candidate.summary && c.stage !== 'generating' && c.stage !== 'queued' && c.stage !== 'preparing' ? { reply: shownText(candidate.summary) } : {}),
       ...(candidate.result === 'files' && c.stage === 'ready' && candidate.touchedFiles ? { resultFiles: candidate.touchedFiles.slice(0, 500) } : {}),
       canRetryVerification: canRetryVerification(r, c),
+      ...(c.error?.message.includes(COMMAND_MISSING) ? { commandMissing: true as const } : {}),
       ...(c.install === undefined ? {} : { install: c.install }),
       ...(c.verificationHistory === undefined ? {} : { verificationHistory: c.verificationHistory }),
       ...(c.generation === undefined ? {} : { generation: c.generation }),

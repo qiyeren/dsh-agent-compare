@@ -17,6 +17,9 @@ export interface ProjectSetup {
   script?: 'dev' | 'start'
   packageNote?: string
   canEnableGit?: boolean
+  /** The package manager is missing; the private Node.js install would provide it here. */
+  runtimeInstall?: { version: string; path: string }
+  runtimeVersion?: string
   reason?: string
   warning?: string
 }
@@ -58,6 +61,7 @@ export interface Cand {
   progress?: { steps: number; lastAction?: string; lastActivityAt: number; tokens?: number }
   salvageable?: boolean
   canRetryVerification?: boolean
+  commandMissing?: boolean
   install?: { failure?: InstallFailure; frozen: boolean; runtime?: VerificationRuntime; prewarmed?: boolean; durationMs?: number }
   verificationHistory?: VerificationAttempt[]
   canReopenPreview?: boolean
@@ -105,8 +109,10 @@ export interface Run {
   outsideChanges?: string[]
   leftovers?: string[]
   copiesReleasedAt?: number
+  /** History only: the copies are still on disk but their source project is gone. */
+  copiesOrphaned?: boolean
 }
-export interface CopyPlan { version: 1; runId: string; rev: number; state: string; allowed: boolean; reasons: string[]; bytes: number; token: string; otherSession?: boolean; retained?: { gitRefs?: number; childSessions: number; sealedPatches: number; sourceRepository: string }; resources: Array<{ label: string; path: string; bytes: number; files: number; links: number; stopsPreview: boolean; reason?: string; estimated?: boolean }> }
+export interface CopyPlan { version: 1; runId: string; rev: number; state: string; allowed: boolean; reasons: string[]; bytes: number; token: string; otherSession?: boolean; retained?: { gitRefs?: number; childSessions: number; sealedPatches: number; sourceRepository: string }; sourceMissing?: string; resources: Array<{ label: string; path: string; bytes: number; files: number; links: number; stopsPreview: boolean; reason?: string; estimated?: boolean; orphaned?: boolean }> }
 export interface Legacy { runId: string; task: string; createdAt: number; state: string; legacy: true; unavailable?: true; reason?: string }
 export interface HistoryMeta { version: 1; scope: 'all' | 'session'; query: string; total: number; offset: number; limit: number; hasNext: boolean; onlyUnavailable?: boolean; unavailable?: number }
 export interface ListResult { runs: Run[]; legacy: Legacy[]; isolation: 'own-root' | 'shared-root'; history?: HistoryMeta }

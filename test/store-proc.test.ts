@@ -7,7 +7,7 @@ import { RunStore, repoKey, StaleRecordError } from '../src/core/run-store.ts'
 import { isAlive, killTree, ownsProcess, run, spawnSpec, waitGone, which } from '../src/core/proc.ts'
 import * as processes from '../src/core/proc.ts'
 import { freePort, startVitePreview } from '../src/core/preview.ts'
-import { publicView, verdictOf } from '../src/core/orchestrator.ts'
+import { boundSummary, publicView, verdictOf } from '../src/core/orchestrator.ts'
 import { Comparer } from '../src/core/orchestrator.ts'
 import { RUN_COORDINATION, RUN_SCHEMA, type Acceptance, type Candidate, type RunRecord } from '../src/core/types.ts'
 import { tmp } from './fixture.ts'
@@ -178,6 +178,25 @@ describe('verdict', () => {
     expect(verdictOf(base({ acceptanceTouched: ['tsconfig.json'] }), acceptance).eligible).toBe(false)
     expect(verdictOf(base({ preview: { url: 'u', port: 1, pid: 1, kind: 'dev', cwd: '/' } }), acceptance).eligible).toBe(false)
     expect(verdictOf(base({ checks: [{ name: 'build', outcome: 'failed', durationMs: 1, tail: '' }] }), acceptance).eligible).toBe(false)
+  })
+  it('keeps long answers whole up to the record bound and marks a cut on a complete character', () => {
+    const answer = '详'.repeat(20_000)
+    expect(boundSummary(answer)).toBe(answer)
+    const long = 'a'.repeat(59_999) + '🍅' + 'b'.repeat(10)
+    const kept = boundSummary(long)
+    expect(kept.endsWith('\n\n[…]')).toBe(true)
+    expect(kept.length).toBeLessThanOrEqual(65_536)
+    expect(kept).not.toMatch(/[\ud800-\udbff](?![\udc00-\udfff])/)
+  })
+  it('blocks a version that wrote outside its copy and the version it wrote into', () => {
+    const a = base({ label: 'A', dir: path.resolve('/w/run/A') }), b = base({ label: 'B', dir: path.resolve('/w/run/B'), outsideWrites: [path.resolve('/w/run/A/index.html')] })
+    expect(verdictOf(b, acceptance, [a, b])).toMatchObject({ eligible: false, reasons: ['在自己的副本之外写了文件'] })
+    const intoA = verdictOf(a, acceptance, [a, b])
+    expect(intoA.eligible).toBe(false)
+    expect(intoA.reasons).toEqual(['另一版在这一版的副本里写了文件，结果可能不是这一版自己的'])
+    expect(intoA.warnings.join()).toContain('index.html')
+    // A write into the shared parent folder touches no sibling.
+    expect(verdictOf(a, acceptance, [a, base({ label: 'B', dir: path.resolve('/w/run/B'), outsideWrites: [path.resolve('/w/run/escape.txt')] })]).eligible).toBe(true)
   })
   it('shows partial and missing enforcement as limitations', () => {
     expect(verdictOf(base({ execution: { enforcement: 'partial' } }), acceptance).warnings.join()).toMatch(/部分文件写入约束/)

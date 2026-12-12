@@ -14,8 +14,10 @@
  * file cannot obtain is reported as unknown rather than guessed.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { type AgentRoute, type AgentRunner, type AgentRunRequest, type AgentRunResult, type Usage } from '../core/index.ts';
+import { type AgentRoute, type AgentRunner, type AgentRunRequest, type AgentRunResult, type RunRecord, type Usage } from '../core/index.ts';
+import { type RouteConnection, type RoutePeer } from './request.ts';
 export declare const name = "agent-compare";
+export declare const version: string;
 export declare const inject: string[];
 export interface Config {
     /** `own-root` (default) or the experimental `shared-root` subagent path. */
@@ -84,12 +86,11 @@ interface WebCtx {
         register(route: {
             kind: 'prefix' | 'exact';
             path: string;
-            handler: (req: IncomingMessage, res: ServerResponse) => Promise<void> | void;
+            auth: 'required';
+            handler: (req: IncomingMessage, res: ServerResponse, peer?: RoutePeer) => Promise<void> | void;
         }): () => void;
     };
-    connection: {
-        requestRejection(req: IncomingMessage): unknown;
-    };
+    connection: RouteConnection;
     effect(fn: () => () => void | Promise<void>, label?: string): void;
 }
 interface HostCtx {
@@ -117,6 +118,22 @@ export declare function progressOf(events: readonly SessionEvent[]): {
 };
 /** Map the epoch's last turn ending onto the subagent stop-reason vocabulary. */
 export declare function stopReasonOf(events: readonly SessionEvent[]): string;
+/**
+ * What the model service said when the epoch's last turn ended in an error,
+ * after DSH's own retries: the provider's code and message, shortened.
+ */
+export declare function turnFailure(events: readonly SessionEvent[]): string | undefined;
+/**
+ * Files a version's own tool calls wrote outside its working directory. The
+ * host is asked to confine writes to the copy, but a relative path such as
+ * `../B/index.html` has been seen to reach a sibling copy, so every completed
+ * write is checked against the directory the version was given.
+ */
+export declare function writesOutside(events: readonly SessionEvent[], cwd: string): string[];
+/** The conversation's folder no longer exists; the settings strip says so instead of failing. */
+export declare const FOLDER_MISSING = "\u627E\u4E0D\u5230\u8FD9\u4E2A\u5BF9\u8BDD\u7684\u6587\u4EF6\u5939\uFF0C\u5B83\u53EF\u80FD\u5DF2\u88AB\u79FB\u52A8\u6216\u5220\u9664\u3002\u8BF7\u5728 DSH \u4E2D\u6253\u5F00\u73B0\u6709\u6587\u4EF6\u5939\u91CC\u7684\u5BF9\u8BDD\u3002";
+/** The /ab command was stopped before the comparison was admitted. */
+export declare const COMMAND_STOPPED = "\u6BD4\u8F83\u5728\u5F00\u59CB\u524D\u505C\u6B62\u4E86\uFF1A\u8FD9\u6761\u547D\u4EE4\u88AB\u4E2D\u65AD\uFF08\u4F8B\u5982\u9875\u9762\u5173\u95ED\u3001\u5237\u65B0\u6216\u70B9\u4E86\u505C\u6B62\uFF09\uFF0C\u6CA1\u6709\u521B\u5EFA\u4EFB\u4F55\u526F\u672C\u3002\u8BF7\u91CD\u65B0\u53D1\u9001\u9700\u6C42\u3002";
 /** How long a finished turn must stay finished, with nothing queued, before the candidate counts as done. */
 export declare const SETTLE_MS = 800;
 /** After a stop, how long to wait for the session to end its turn before sealing what it wrote. */
@@ -150,6 +167,7 @@ export declare class IsolatedSessionRunner implements AgentRunner {
     constructor(agents: AgentsService, userMessage?: () => Promise<(m: unknown) => unknown>);
     run(req: AgentRunRequest): Promise<AgentRunResult>;
 }
+export declare function brief(r: RunRecord): Record<string, unknown>;
 export declare function apply(ctx: HostCtx, config?: Config): Promise<void>;
 /** Whether `child` is `parent` or below it, compared the way the platform compares paths. */
 export declare function insideDirectory(parent: string, child: string | undefined): boolean;

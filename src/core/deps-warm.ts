@@ -25,11 +25,17 @@ const ROOT_SCRIPTS = ['preinstall', 'install', 'postinstall', 'prepare', 'prepub
 export interface WarmPlan { readonly manifests: Readonly<Record<string, string | null>> }
 
 const digest = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex')
+/** A packed package file the lockfile installs from inside the project, such as `vendor/pkg-1.0.0.tgz`. */
+const TARBALL = /\.(?:tgz|tar\.gz|tar)$/i
 
-/** Fingerprint the manifest files of a project directory; absent files are recorded as absent. */
-export async function manifestDigests(projectDir: string): Promise<Record<string, string | null>> {
+/**
+ * Fingerprint the manifest files of a project directory, plus any packed
+ * package files the lockfile installs from inside it; absent files are
+ * recorded as absent.
+ */
+export async function manifestDigests(projectDir: string, tarballs: readonly string[] = []): Promise<Record<string, string | null>> {
   const out: Record<string, string | null> = {}
-  for (const file of NPM_MANIFESTS) {
+  for (const file of [...NPM_MANIFESTS, ...tarballs]) {
     const full = path.join(projectDir, file)
     out[file] = existsSync(full) ? digest(await readFile(full)) : null
   }
@@ -37,11 +43,29 @@ export async function manifestDigests(projectDir: string): Promise<Record<string
 }
 
 /**
+ * The project-relative path of a `file:` lock entry when it names a packed
+ * package file inside the project; undefined for a folder, a link or a path
+ * that leaves the project.
+ */
+async function localTarball(projectDir: string, resolved: string): Promise<string | undefined> {
+  const spec = resolved.slice('file:'.length).replace(/\\/g, '/')
+  if (!TARBALL.test(spec) || spec.startsWith('/') || /^[a-z]:/i.test(spec)) return undefined
+  const relative = path.posix.normalize(spec)
+  if (relative === '..' || relative.startsWith('../')) return undefined
+  try {
+    const info = await lstat(path.join(projectDir, ...relative.split('/')))
+    return info.isFile() ? relative : undefined
+  } catch { return undefined }
+}
+
+/**
  * Whether this project's dependencies can be installed ahead: an npm lockfile,
  * no root install scripts (they may need project files or write into the
- * project), and no local packages linked from inside the repository.
+ * project), and no local packages linked from inside the repository. Packed
+ * package files inside the project are allowed; they are installed from a
+ * copy and fingerprinted with the manifests.
  */
-export async function warmable(projectDir: string): Promise<{ ok: true } | { ok: false; reason: string }> {
+export async function warmable(projectDir: string): Promise<{ ok: true; tarballs: string[] } | { ok: false; reason: string }> {
   let pkg: { scripts?: Record<string, unknown>; packageManager?: unknown }
   let lock: { packages?: Record<string, { link?: boolean; resolved?: string }> }
   try {
@@ -51,24 +75,33 @@ export async function warmable(projectDir: string): Promise<{ ok: true } | { ok:
   if (typeof pkg.packageManager === 'string' && !pkg.packageManager.startsWith('npm@')) return { ok: false, reason: 'another package manager' }
   if (existsSync(path.join(projectDir, 'pnpm-lock.yaml')) || existsSync(path.join(projectDir, 'yarn.lock'))) return { ok: false, reason: 'several lockfiles' }
   if (ROOT_SCRIPTS.some(name => typeof pkg.scripts?.[name] === 'string')) return { ok: false, reason: 'root install scripts' }
+  const tarballs = new Set<string>()
   for (const entry of Object.values(lock.packages ?? {})) {
-    if (entry?.link === true || (typeof entry?.resolved === 'string' && entry.resolved.startsWith('file:'))) return { ok: false, reason: 'local packages' }
+    if (entry?.link === true) return { ok: false, reason: 'local packages' }
+    if (typeof entry?.resolved !== 'string' || !entry.resolved.startsWith('file:')) continue
+    const tarball = await localTarball(projectDir, entry.resolved)
+    if (tarball === undefined) return { ok: false, reason: 'local packages' }
+    tarballs.add(tarball)
   }
-  return { ok: true }
+  return { ok: true, tarballs: [...tarballs].sort() }
 }
 
-/** Copy the manifest files into the warm directory. */
-export async function stageManifests(projectDir: string, warmDir: string): Promise<WarmPlan> {
+/** Copy the manifest files, and the packed package files the lockfile names, into the warm directory. */
+export async function stageManifests(projectDir: string, warmDir: string, tarballs: readonly string[] = []): Promise<WarmPlan> {
   await mkdir(warmDir, { recursive: true })
-  for (const file of NPM_MANIFESTS) {
+  for (const file of [...NPM_MANIFESTS, ...tarballs]) {
     const from = path.join(projectDir, file)
-    if (existsSync(from)) await copyFile(from, path.join(warmDir, file))
+    if (!existsSync(from)) continue
+    const to = path.join(warmDir, file)
+    await mkdir(path.dirname(to), { recursive: true })
+    await copyFile(from, to)
   }
-  return { manifests: await manifestDigests(warmDir) }
+  return { manifests: await manifestDigests(warmDir, tarballs) }
 }
 
 export function sameManifests(a: Readonly<Record<string, string | null>>, b: Readonly<Record<string, string | null>>): boolean {
-  return NPM_MANIFESTS.every(file => (a[file] ?? null) === (b[file] ?? null))
+  const files = new Set([...NPM_MANIFESTS, ...Object.keys(a), ...Object.keys(b)])
+  return [...files].every(file => (a[file] ?? null) === (b[file] ?? null))
 }
 
 /** Files copied at once: enough to keep the disk busy, few enough to stay clear of open-file limits. */

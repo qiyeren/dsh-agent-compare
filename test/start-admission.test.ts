@@ -1,3 +1,4 @@
+import { readdir } from 'node:fs/promises'
 import { describe, expect, it, vi } from 'vitest'
 import { Comparer, type AgentRunner } from '../src/core/orchestrator.ts'
 import { BusyError, RunStore, StaleRecordError } from '../src/core/run-store.ts'
@@ -12,6 +13,17 @@ describe('comparison start admission', () => {
     for (const maxActiveRuns of [0, -1, 1.5, NaN, Infinity]) {
       expect(() => new Comparer({ version: 'test', runner: runner(), maxActiveRuns })).toThrow(/maxActiveRuns/)
     }
+  })
+
+  it('leaves the store empty when a plain-folder candidate plan is invalid', async () => {
+    const repo = await tmp('ac-invalid-plan'), store = new RunStore(await tmp('ac-invalid-plan-store'))
+    const agent = runner(), comparer = new Comparer({ version: 'test', store, runner: agent, prepareProjectProcess: prepareFixtureProcess })
+    try {
+      await expect(comparer.start({ repo, task: 'compare', mode: 'cross-model', routes: [{ model: 'same' }, { model: 'same' }] }))
+        .rejects.toThrow('互不相同的模型')
+      expect(await readdir(store.home)).toEqual([])
+      expect(agent.run).not.toHaveBeenCalled()
+    } finally { await comparer.dispose() }
   })
 
   it('reserves capacity before the first repository lookup settles and releases a failed reservation', async () => {

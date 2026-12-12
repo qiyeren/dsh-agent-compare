@@ -64,6 +64,10 @@ describe('interface language', () => {
     setLanguagePreference('en')
     for (const [source, translated] of Object.entries(messages)) expect(t(source), source).toBe(translated)
     expect(t(' \n候选 {0}\t', { 0: 'A' })).toBe(' \nCandidate A\t')
+    // A translation that already spaces a side keeps one space there.
+    expect(t('选 ') + 'A').toBe('Choose A')
+    expect(t(' 步通过')).toBe(' steps passed')
+    expect(t('需求验收 ')).toBe('Acceptance: ')
     setLanguagePreference('zh-CN')
     expect(t('进程兼容方式 ')).toBe('进程兼容方式 ')
     expect(t(' · 观察到的触发：')).toBe(' · 观察到的触发：')

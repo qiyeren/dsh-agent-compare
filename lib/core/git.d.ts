@@ -4,6 +4,14 @@ export declare function git(cwd: string, args: readonly string[], env?: NodeJS.P
     timeoutMs?: number;
     signal?: AbortSignal;
 }): Promise<string>;
+/** Materialize paths from the sealed tree without reading attributes from the user's files. */
+export declare function checkoutTreeFiles(repo: string, tree: string, options: {
+    index: string;
+    destination: string;
+    files: readonly string[];
+    attributes: readonly string[];
+    timeoutMs: number;
+}): Promise<void>;
 export declare function gitTry(cwd: string, args: readonly string[]): Promise<string | undefined>;
 export declare function repoRoot(dir: string): Promise<string>;
 export declare function headCommit(repo: string): Promise<string | undefined>;

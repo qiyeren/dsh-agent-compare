@@ -1,4 +1,5 @@
 import type { Candidate, CheckResult, StageError, VerificationAttempt } from './types.ts'
+import { MODEL_FAILURE } from './text.ts'
 
 function checksOf(checks: CheckResult[] | undefined): CheckResult[] | undefined {
   return checks?.map(({ tail: _tail, reason, steps, ...facts }) => ({
@@ -22,6 +23,11 @@ function errorOf(error: StageError | undefined): StageError | undefined {
   // The no-change message is produced by the sealer; candidate prose follows
   // a distinct separator. Keep its factual first part without the explanation.
   if (error.stage === 'sealing' && error.message.includes('\nAgent 的说明：')) return { ...error, message: error.message.split('\nAgent 的说明：')[0]! }
+  // "Nothing was written by the time limit" and similar no-change facts are the same for every style.
+  if (error.stage === 'sealing' && error.message.split('\n')[0]!.includes('没有改动任何文件')) return { ...error, message: error.message.split('\n')[0]! }
+  // A model service failure is the same fact for every style; the service's own
+  // words can name the model, so they wait for the reveal.
+  if (error.stage === 'generating' && error.message.startsWith(MODEL_FAILURE)) return { stage: error.stage, message: `${MODEL_FAILURE}服务的原始返回在揭晓后显示。` }
   const labels: Record<string, string> = { preparing: '副本准备', generating: '生成', sealing: '改动封存', installing: '依赖安装', verifying: '检查与构建', previewing: '页面启动与验收' }
   return { stage: error.stage, message: `${labels[error.stage] ?? '当前步骤'}未能完成；阶段与检查结果已保留，详细说明在揭晓后显示。` }
 }

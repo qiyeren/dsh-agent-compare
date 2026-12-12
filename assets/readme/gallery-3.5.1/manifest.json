@@ -1,0 +1,139 @@
+{
+  "schema": "agentcompare.gallery/v1",
+  "packageVersion": "3.5.1",
+  "capturePackageVersion": "3.5.1",
+  "updatedAt": "2026-11-29T18:46:36.376263+00:00",
+  "runtimeSource": "2a8ca43d6dceb0e29b387c733027c4bbb310cc70",
+  "runtimeArchiveSha256": "b9215d9b513d968299d6f2fc6d3e3ff34ae269f33e08b14b890a7cf96b74e553",
+  "hostVersion": "0.2.2-rc.5",
+  "browser": "Chromium 158",
+  "privatePathsHidden": true,
+  "captionsAdded": false,
+  "scenario": "Two product illustrations and six captures from a locally installed DSH Web profile. Two controlled Vite candidates passed type checks, builds and interactive browser checks. Screens show those live pages, the original conversation, settings, review, the focused English interface and the persisted undo. The temporary project path is hidden in the review. No external model requests.",
+  "files": [
+    {
+      "path": "assets/readme/gallery-3.5.1/01-overview.png",
+      "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/01-overview.png",
+      "kind": "illustration",
+      "title": "让同一想法，长出更多实现方案！ / One idea. More ways to bring it to life.",
+      "width": 1922,
+      "height": 818,
+      "bytes": 1404940,
+      "sha256": "940adf17d737153f00c93707686f8895094eb42fe70e26738f6f3f9fec569d14"
+    },
+    {
+      "path": "assets/readme/gallery-3.5.1/02-live-comparison.png",
+      "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png",
+      "kind": "screenshot",
+      "title": "在盲选前操作两版实时网页 / Try two live pages before a blind pick",
+      "width": 1440,
+      "height": 900,
+      "bytes": 248497,
+      "sha256": "eef79317ee6e24fc014817c17a44ed4505863a92379b84f2024fd723036804c9"
+    },
+    {
+      "path": "assets/readme/gallery-3.5.1/03-main-conversation.png",
+      "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png",
+      "kind": "screenshot",
+      "title": "在原来的主对话找回比较 / Revisit a comparison in the original conversation",
+      "width": 1440,
+      "height": 900,
+      "bytes": 145995,
+      "sha256": "f9377fd9d1d6d8c5c467144236f1cbf6885cbf1af08ca89c6aed7109e8b6b2ef"
+    },
+    {
+      "path": "assets/readme/gallery-3.5.1/04-comparison-settings.png",
+      "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png",
+      "kind": "screenshot",
+      "title": "在主对话选择版数、风格与上下文 / Set versions, styles and context in the conversation",
+      "width": 1440,
+      "height": 900,
+      "bytes": 150407,
+      "sha256": "3486d30ae46aed9826db3d6203aae9f9c6dae25f956ff36d87fd9407b7bf586c"
+    },
+    {
+      "path": "assets/readme/gallery-3.5.1/05-adoption-review.png",
+      "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png",
+      "kind": "screenshot",
+      "title": "确认采用前审查文件变更 / Review file changes before adoption",
+      "width": 1440,
+      "height": 900,
+      "bytes": 255681,
+      "sha256": "a9c81e5ca490b8ee13f7cfebbcaed09515b89c0338e68663aa44ea65fe8c9308"
+    },
+    {
+      "path": "assets/readme/gallery-3.5.1/06-english-results.png",
+      "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/06-english-results.png",
+      "kind": "screenshot",
+      "title": "用英文界面专注查看一版结果 / Focus a result in the English interface",
+      "width": 1440,
+      "height": 900,
+      "bytes": 274459,
+      "sha256": "de750e7794c938a9e435b50c0cd5054c7f660c71425144361acfc9834db08455"
+    },
+    {
+      "path": "assets/readme/gallery-3.5.1/07-history.png",
+      "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/07-history.png",
+      "kind": "screenshot",
+      "title": "重启后在历史记录找到撤销结果 / Find the undo outcome in history after a restart",
+      "width": 1440,
+      "height": 900,
+      "bytes": 195943,
+      "sha256": "4b7bef4c9f192667f97e90eec9fe6a530dfc83801922fa9635c0b20a486702a3"
+    },
+    {
+      "path": "assets/readme/gallery-3.5.1/08-workflow.png",
+      "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/08-workflow.png",
+      "kind": "illustration",
+      "title": "设定、实跑、选择、采用 / Set up, run, choose and adopt",
+      "width": 2022,
+      "height": 778,
+      "bytes": 1639190,
+      "sha256": "08a835d829984a83738f51980c92be7e56bda24ea0e33d0da371657b8725a3e5"
+    }
+  ],
+  "supplementary": [
+    {
+      "path": "assets/readme/gallery-3.5.1/phone-history.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 82298,
+      "sha256": "26fa1fce1a48a9e93b7f9182143720de925a50ea4e7b91c62674209494ae7817"
+    }
+  ],
+  "motion": {
+    "capturePackageVersion": "3.5.1",
+    "runtimeSource": "3021f6ed037ea524d250d0ed6fea937a129502b7",
+    "runtimeArchiveSha256": "ae5f95d3b6108c77f55cc97b428f0b419f8e23cc0a6cae23d06b015c231dbc2c",
+    "hostVersion": "0.2.2-rc.5",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "externalModelRequests": 0,
+    "hostRestart": true,
+    "privatePathsHidden": true,
+    "gifPlaysOnce": true,
+    "files": [
+      {
+        "file": "comparison-demo.mp4",
+        "sha256": "a94176330686be733402ade997eb121f4838129f1d7b1b0f7863e50a27e2666b",
+        "bytes": 1762960,
+        "width": 1280,
+        "height": 800,
+        "seconds": 25.666667,
+        "path": "assets/readme/gallery-3.5.1/comparison-demo.mp4"
+      },
+      {
+        "file": "comparison-preview.gif",
+        "sha256": "cf39b53307e0b70883b5ba3e464adc5d059f0d8b098f25b1b75a2b72bad71c6c",
+        "bytes": 1741836,
+        "width": 960,
+        "height": 600,
+        "seconds": 4.58,
+        "frames": 55,
+        "path": "assets/readme/gallery-3.5.1/comparison-preview.gif"
+      }
+    ]
+  }
+}

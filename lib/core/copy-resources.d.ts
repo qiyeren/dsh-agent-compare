@@ -9,6 +9,8 @@ export interface CopyResource {
     readonly reason?: string;
     /** Dependency and cache directories were sized within a time budget; the totals are a lower bound. */
     readonly estimated?: boolean;
+    /** The source repository is gone; ownership was proven from the run's own copies folder instead. */
+    readonly orphaned?: boolean;
 }
 export interface CopyScanLimits {
     /** Directory entries outside dependency and cache directories. */
@@ -35,6 +37,21 @@ export interface CopyCleanupPlan {
         readonly sealedPatches: number;
         readonly sourceRepository: string;
     };
+    /** The recorded source repository no longer exists; its copies can only be released. */
+    readonly sourceMissing?: string;
 }
+/** Where this run's own copies live; needed to release copies whose source repository is gone. */
+export interface CopyCleanupScope {
+    readonly copiesRoot?: string;
+}
+/** The recorded repository folder, or its `.git`, no longer exists. Other errors are not treated as missing. */
+export declare function sourceMissing(repoRoot: string): Promise<boolean>;
+/**
+ * Prove, without the deleted repository, that `dir` is this run's copy: it is
+ * exactly the run's copy folder for `label`, a plain directory, and a Git
+ * worktree whose administration lived inside the recorded repository and is
+ * gone with it. Anything else keeps the files.
+ */
+export declare function attestOrphanedCopy(repoRoot: string, copiesRoot: string, label: string, dir: string): Promise<void>;
 /** Inspect only. Never follows dependency links or deletes user material. */
-export declare function planCopyCleanup(record: RunRecord, signal?: AbortSignal, limits?: CopyScanLimits): Promise<CopyCleanupPlan>;
+export declare function planCopyCleanup(record: RunRecord, signal?: AbortSignal, limits?: CopyScanLimits, scope?: CopyCleanupScope): Promise<CopyCleanupPlan>;

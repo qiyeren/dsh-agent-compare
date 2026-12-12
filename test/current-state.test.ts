@@ -22,6 +22,18 @@ describe('current comparison prompt context', () => {
     expect(facts).toMatchObject({ runId: f.record.runId, revision: 12, pick: 'B', adoptionState: 'adopted', adoptionMode: 'worktree' })
     expect(note.text).toContain('overrides older status statements')
   })
+  it.each([
+    [299, 199, false],
+    [298, 198, true],
+  ] as const)('preserves whole characters at the task and pick-note boundaries (%i, %i)', async (taskPrefix, notePrefix, fits) => {
+    const f = fixture(), task = '稿'.repeat(taskPrefix), note = '言'.repeat(notePrefix)
+    f.record.task = task + '🐳后文'
+    f.record.choice = { pick: 'A', at: 1, note: note + '𠮷续' }
+    const result = await withCurrentComparisonState(f.context, f.next, f)
+    const facts = JSON.parse(result.contexts.at(-1)!.text.split('\n')[1]!)
+    expect(facts.task).toBe(task + (fits ? '🐳' : ''))
+    expect(facts.pickNote).toBe(note + (fits ? '𠮷' : ''))
+  })
   it('replaces its earlier snapshot without accumulating contexts', async () => {
     const f = fixture(), first = await withCurrentComparisonState(f.context, f.next, f)
     f.record.rev++; f.record.adoption = { label: 'A', mode: 'worktree', state: 'reverted', startedAt: 3 }

@@ -1,7 +1,7 @@
-import { canRetryVerification, favoured, synthesisUnavailable, verdictOf } from './run-view.ts'
+import { canRetryVerification, favoured, NO_CHANGES, synthesisUnavailable, verdictOf } from './run-view.ts'
 import { synthesisInstructions } from './synthesis-input.ts'
 export { publicView, verdictOf, type PublicCandidate, type PublicRun } from './run-view.ts'
-import { planCopyCleanup, type CopyCleanupPlan } from './copy-resources.ts'
+import { attestOrphanedCopy, planCopyCleanup, sourceMissing, type CopyCleanupPlan } from './copy-resources.ts'
 import path from 'node:path'
 import { randomBytes, randomInt } from 'node:crypto'
 import { existsSync } from 'node:fs'
@@ -16,7 +16,7 @@ import { isPreviewProcess, startScriptPreview, startStaticPreview, startVitePrev
 import { createPrivateWorkspace, resolveWorkspace } from './workspace.ts'
 import { exportFolderName, exportTree, exportUndoDirectory, freeFolder, removeExport } from './export.ts'
 import { diagnosticText, killTree, observeProcess, ProcessStopError, waitGone } from './proc.ts'
-import { prepareProjectProcess, runProjectProcess, type PrepareProjectProcess } from './project-process.ts'
+import { COMMAND_MISSING, prepareProjectProcess, runProjectProcess, type PrepareProjectProcess } from './project-process.ts'
 import { WindowsCompatObserver, type WindowsProcessCompatMode } from './windows-compat.ts'
 import { BusyError, newRunId, RunStore, StaleRecordError } from './run-store.ts'
 import type { FileLease } from './file-lock.ts'
@@ -24,7 +24,8 @@ import { isRunId } from './record-validation.ts'
 import { BALANCED, candidatePrompt, DEFAULT_STRATEGIES } from './strategies.ts'
 import { readTrace, traceFile, writeTrace, type Trace } from './trace.ts'
 import { copyTree, manifestDigests, removeTree, sameManifests, stageManifests, warmable } from './deps-warm.ts'
-import { ORIGINAL_CANDIDATE_LABELS, MAX_SYNTHESIS_PREFERENCE, MAX_CANDIDATES, MAX_PICK_NOTE, MIN_CANDIDATES, PICK_REASONS, RUN_COORDINATION, RUN_SCHEMA, type PickReason, type Acceptance, type AgentRoute, type Candidate, type CandidateLabel, type CandidateStage, type CheckResult, type ChecksSpec, type FolderTarget, type PreviewInfo, type RunRecord, type Strategy, type Usage, type Verdict } from './types.ts'
+import { MODEL_FAILURE, textPrefix } from './text.ts'
+import { CANDIDATE_LABELS, ORIGINAL_CANDIDATE_LABELS, MAX_SYNTHESIS_PREFERENCE, MAX_CANDIDATES, MAX_PICK_NOTE, MIN_CANDIDATES, PICK_REASONS, RUN_COORDINATION, RUN_SCHEMA, type PickReason, type Acceptance, type AgentRoute, type Candidate, type CandidateLabel, type CandidateStage, type CheckResult, type ChecksSpec, type FolderTarget, type PreviewInfo, type RunRecord, type Strategy, type Usage, type Verdict } from './types.ts'
 
 export interface AgentRunRequest {
   readonly label: CandidateLabel
@@ -55,6 +56,10 @@ export interface AgentRunResult {
   readonly actualRoute?: AgentRoute
   /** Every step it took, when the host can read them. */
   readonly trace?: Trace
+  /** What the model service reported when the turn ended in an error. */
+  readonly failure?: string
+  /** Absolute paths its own completed file writes reached outside its working directory. */
+  readonly outsideWrites?: readonly string[]
 }
 
 /** The one seam to the agent host. DSH implements it with its own sessions; tests script it. */
@@ -117,6 +122,8 @@ export interface ComparerOptions {
 interface WarmInstall {
   readonly dir: string
   readonly manifests: Readonly<Record<string, string | null>>
+  /** Packed package files inside the project that the lockfile installs from; fingerprinted with the manifests. */
+  readonly tarballs: readonly string[]
   /** Resolves true when the install succeeded; never rejects. */
   readonly ready: Promise<boolean>
   readonly stop: () => void
@@ -157,7 +164,12 @@ export function candidatePlan(input: Pick<StartInput, 'mode' | 'candidates' | 's
 }
 
 /** A reply can be the whole result (an answer), so it is kept in full up to this bound. */
-const SUMMARY_MAX = 8000
+/** Within the record's 65,536-character text bound, which releases before 3.6.1 also read. */
+const SUMMARY_MAX = 60_000
+/** A version's final words, kept whole up to the bound; a longer text is cut on a complete character and marked. */
+export function boundSummary(text: string): string {
+  return text.length > SUMMARY_MAX ? `${textPrefix(text, SUMMARY_MAX)}\n\n[…]` : text
+}
 export const DEFAULT_GENERATION_MS = 30 * 60_000
 const SETTLED = new Set<CandidateStage>(['ready', 'failed', 'cancelled', 'interrupted'])
 
@@ -202,8 +214,8 @@ export class Comparer {
 
   private async startRun(input: StartInput): Promise<RunRecord> {
     if (this.opts.prepareProjectProcess === undefined) throw new Error('项目命令没有可用的写入边界；请由宿主提供进程沙箱后开始比较')
-    const task = input.task.trim()
-    if (task === '') throw new Error('任务描述为空')
+    const task = input.task
+    if (task.trim() === '') throw new Error('任务描述为空')
     if (input.windowsProcessCompat !== undefined && !['auto', 'off'].includes(input.windowsProcessCompat)) throw new Error('Windows 进程兼容设置无效')
     const active = [...this.live.values()].filter((l) => l.record.state === 'running').length
     if (active + this.startReservations.size >= (this.opts.maxActiveRuns ?? 1)) throw new BusyError('已有一轮比较正在准备或生成，请等它结束或停止后再开始新的一轮')
@@ -216,6 +228,7 @@ export class Comparer {
   private async prepareStart(input: StartInput, task: string, reservation: object): Promise<RunRecord> {
     // Any directory works: a repository is copied as it is; anything else
     // starts both versions in a private, empty repository of this run.
+    const { mode, routes, strategies } = candidatePlan(input)
     const workspace = await resolveWorkspace(input.repo)
     this.assertOpen()
     const runId = newRunId()
@@ -230,8 +243,6 @@ export class Comparer {
       target = { kind: 'folder', ...(workspace.folder ? { folder: workspace.folder } : {}) }
     }
     const info = await inspectProject(projectDirectory(root, projectPath))
-
-    const { mode, routes, strategies } = candidatePlan(input)
     const blind = input.blind !== false
 
     const scratch = this.store.artifacts(runId)
@@ -362,8 +373,17 @@ export class Comparer {
     if (!r || this.closing) return r
     const pending = this.owners.get(runId)
     if (pending) {
-      try { await pending; return this.get(runId) }
-      catch (error) { if (error instanceof BusyError) return this.get(runId); throw error }
+      try {
+        await pending
+        const lr = this.live.get(runId)
+        if (lr && [...lr.previews.values()].some(preview => !preview.running)) {
+          return await this.operation(() => this.serial(runId, async () => {
+            if (this.live.get(runId) === lr) await this.forgetExitedPreviews(lr)
+            return this.get(runId)
+          }), runId)
+        }
+        return this.get(runId)
+      } catch (error) { if (error instanceof BusyError) return this.get(runId); throw error }
     }
     if (r.coordination !== RUN_COORDINATION || !needsRecovery(r)) return r
     try { return await this.operation(() => this.get(runId), runId) }
@@ -420,16 +440,17 @@ export class Comparer {
     const record = lr.record
     if (record.isolation !== 'own-root' || project.packageManager !== 'npm' || project.lockfile !== 'package-lock.json') return
     if (!(project.kind === 'vite' || (project.node && (record.acceptance.checks.commands.length > 0 || project.scripts.dev !== undefined || project.scripts.start !== undefined)))) return
-    if (!(await warmable(projectDir)).ok) return
+    const able = await warmable(projectDir)
+    if (!able.ok) return
     const dir = this.store.warmDeps(record.runId)
     await removeTree(dir)
-    const plan = await stageManifests(projectDir, dir)
+    const plan = await stageManifests(projectDir, dir, able.tarballs)
     const stopper = new AbortController()
     const signal = AbortSignal.any([lr.controller.signal, stopper.signal, this.lifetime.signal])
     const prepare: PrepareProjectProcess = request => prepareProjectProcess({ ...request, windowsProcessCompat: record.acceptance.runtime.windowsProcessCompat ?? 'auto' }, this.opts.prepareProjectProcess)
     const ready = runProjectProcess(installArgv(project).argv, { cwd: dir, timeoutMs: 600_000, signal, env: { CI: '1' } }, prepare)
       .then(r => r.code === 0 && !r.aborted && !r.timedOut && existsSync(path.join(dir, 'node_modules')), () => false)
-    lr.warm = { dir, manifests: plan.manifests, ready, stop: () => stopper.abort() }
+    lr.warm = { dir, manifests: plan.manifests, tarballs: able.tarballs, ready, stop: () => stopper.abort() }
   }
 
   /**
@@ -439,7 +460,7 @@ export class Comparer {
   private async useWarmInstall(warm: WarmInstall | undefined, projectDir: string): Promise<number | undefined> {
     if (!warm) return undefined
     const t0 = Date.now()
-    if (!sameManifests(warm.manifests, await manifestDigests(projectDir))) return undefined
+    if (!sameManifests(warm.manifests, await manifestDigests(projectDir, warm.tarballs))) return undefined
     if (!(await warm.ready)) return undefined
     const target = path.join(projectDir, 'node_modules')
     try {
@@ -527,7 +548,14 @@ export class Comparer {
       c.usage = result.usage
       if (result.childId !== undefined) c.childId = result.childId
       if (result.actualRoute !== undefined) c.actualRoute = result.actualRoute
-      if (result.summary !== undefined) c.summary = result.summary.slice(0, SUMMARY_MAX)
+      // An answer is the result itself: keep it whole up to a generous bound, cut on a
+      // complete character, and say so when it was cut.
+      if (result.summary !== undefined) c.summary = boundSummary(result.summary)
+      if (result.outsideWrites?.length) {
+        c.outsideWrites = result.outsideWrites.slice(0, 50)
+        // A sibling that already has a verdict may have been written into; judge it again.
+        for (const other of record.candidates) if (other !== c && other.verdict !== undefined) other.verdict = verdictOf(other, record.acceptance, record.candidates)
+      }
       if (result.trace) saveTrace(result.trace)
       await traceWrites
       await this.noteOutsideChanges(record)
@@ -537,7 +565,7 @@ export class Comparer {
       c.generation = budget.aborted
         ? { ended: 'budget' }
         : result.stopReason === 'completed' ? { ended: 'completed' } : { ended: 'agent-stopped', stopReason: result.stopReason }
-      await this.sealAndVerify(lr, c, signal, enter)
+      await this.sealAndVerify(lr, c, signal, enter, budget.aborted ? undefined : result.failure)
     } catch (error) {
       const stage = c.stage === 'stopping' ? (Object.entries(c.timings).find(([, t]) => t?.endedAt === undefined)?.[0] as CandidateStage | undefined) ?? 'queued' : c.stage
       // `signal` is the user's stop; the generation budget is separate and ends as a failure.
@@ -562,7 +590,7 @@ export class Comparer {
   }
 
   /** Freeze what the copy holds, then run the full acceptance on it. Ends in `ready` or throws. */
-  private async sealAndVerify(lr: LiveRun, c: Candidate, signal: AbortSignal, enter: (s: CandidateStage) => Promise<void>): Promise<void> {
+  private async sealAndVerify(lr: LiveRun, c: Candidate, signal: AbortSignal, enter: (s: CandidateStage) => Promise<void>, failure?: string): Promise<void> {
     const record = lr.record
     const repo = record.baseline.repoRoot
     const dir = c.dir!
@@ -575,6 +603,11 @@ export class Comparer {
     // reply the agent finished counts; one cut short may be an unfinished change.
     const answer = change.touched.length === 0 && (c.summary ?? '').trim() !== '' && (nothingToRun(record) || c.generation?.ended === 'completed')
     if (change.touched.length === 0 && !answer) {
+      // A model service that kept failing after DSH's retries is the reason,
+      // not sealing: say so with what the service returned.
+      if (failure !== undefined && c.generation?.ended === 'agent-stopped' && c.generation.stopReason === 'error') {
+        throw new StageFailure('generating', `${MODEL_FAILURE}\n模型服务返回：${failure}`)
+      }
       // The agent's own account is the only clue to why (e.g. sandbox denials); show its start.
       const why = (c.summary ?? '').replace(/```[\s\S]*?```/g, '').trim().slice(0, 600)
       const ended = c.generation?.ended === 'budget'
@@ -621,7 +654,7 @@ export class Comparer {
     if (v.preview) c.preview = v.preview.info
     if (v.screenshot) c.screenshot = v.screenshot
     if (v.mobileScreenshot) c.mobileScreenshot = v.mobileScreenshot
-    c.verdict = verdictOf(c, record.acceptance)
+    c.verdict = verdictOf(c, record.acceptance, record.candidates)
     signal.throwIfAborted()
     await enter('ready')
   }
@@ -768,9 +801,11 @@ export class Comparer {
     result?: 'answer' | 'files'
     previewNote?: string
   }> {
-    await enter?.('installing')
+    // Confirming the copy still holds the sealed files belongs to sealing. The
+    // installing stage starts only when something is installed, so a reply or
+    // a plain page never shows an installation that does not happen.
     const checkedTree = await ownedCopyTree(dir, copy, sealedTree)
-    if (checkedTree !== sealedTree) throw new StageFailure('installing', '副本内容与封存的版本不一致，拒绝验收')
+    if (checkedTree !== sealedTree) throw new StageFailure('sealing', '副本内容与封存的版本不一致，拒绝验收')
     // Let Git exclude untracked output while retaining tracked source, even
     // inside ignored folders. The baseline .gitignore is bound acceptance;
     // folder names alone never justify skipping source changes.
@@ -820,6 +855,7 @@ export class Comparer {
     result?: 'files'
     previewNote?: string
   }> {
+    await enter?.('installing')
     const info = project.info
     // With shared commands (or for Vite) an install problem fails the candidate,
     // as it always has. Otherwise it only means there is no live server.
@@ -847,8 +883,10 @@ export class Comparer {
       for (const file of YARN_RUNTIME_FILES) await rm(path.join(projectDir, file), { force: true })
     }
     const inst = installArgv(info)
+    let unavailable: string | undefined
     const observed = await runProjectProcess([inst.argv[0]!, '--version'], { cwd: projectDir, timeoutMs: 10_000, signal, env: { CI: '1' } }, prepare).catch(error => {
       if (error instanceof ProcessStopError) throw error
+      unavailable = String((error as Error).message ?? error)
       return undefined
     })
     signal.throwIfAborted()
@@ -857,7 +895,8 @@ export class Comparer {
     if (info.packageManagerVersion || info.packageManager !== 'npm') {
       const issue = managerVersionIssue(info, packageManagerVersion)
       if (issue) {
-        const message = issue.replace('；未请求模型。', '；未开始本次依赖安装。')
+        // A command that cannot be found says so, so the card can point to the runtime install.
+        const message = issue.replace('；未请求模型。', '；未开始本次依赖安装。') + (unavailable?.includes(COMMAND_MISSING) ? `\n${unavailable}` : '')
         if (strict) throw new StageFailure('installing', message)
         return degrade(message)
       }
@@ -963,6 +1002,27 @@ export class Comparer {
     }
   }
 
+  /** Remove only previews we launched and have observed exit. The saved checks and copy remain usable. */
+  private async forgetExitedPreviews(lr: LiveRun): Promise<void> {
+    const exited = [...lr.previews].filter(([, preview]) => !preview.running)
+    const removed: Array<{ candidate: Candidate; info: PreviewInfo }> = []
+    for (const [label, preview] of exited) {
+      const candidate = lr.record.candidates.find(value => value.label === label)
+      const info = candidate?.preview
+      if (!candidate || info?.pid !== preview.pid || info.url !== preview.url) continue
+      removed.push({ candidate, info })
+      delete candidate.preview
+    }
+    if (removed.length) {
+      try { await this.save(lr.record) }
+      catch (error) {
+        for (const { candidate, info } of removed) candidate.preview = info
+        throw error
+      }
+    }
+    for (const [label] of exited) lr.previews.delete(label)
+  }
+
   private async stopPreview(lr: LiveRun | undefined, key: string): Promise<void> {
     const p = lr?.previews.get(key)
     if (p) {
@@ -1044,6 +1104,7 @@ export class Comparer {
       this.live.set(runId, lr)
       const c = lr.record.candidates.find((x) => x.label === label)
       if (c === undefined || c.stage !== 'ready') throw new Error('只有已完成验收的候选可以重新打开预览')
+      await this.forgetExitedPreviews(lr)
       if (lr.previews.has(label) && c.preview !== undefined) return lr.record
       if (c.dir === undefined || !existsSync(c.dir)) throw new Error('这个候选的副本已经清理，只能查看截图')
       if (!c.ownerToken) throw new Error('候选缺少副本归属凭据，拒绝重新打开预览')
@@ -1486,26 +1547,64 @@ export class Comparer {
     const record = await this.mustLoad(runId)
     const control = await this.control(record)
     if (!control.allowed) return { version: 1, runId, rev: record.rev, state: record.state, allowed: false, reasons: [control.reason ?? '当前不可操作这次比较'], resources: [], bytes: 0, token: '' }
-    return planCopyCleanup(record, signal)
+    return planCopyCleanup(record, signal, {}, { copiesRoot: this.store.copies(runId) })
   }
 
   releaseCopies(runId: string, token: string): Promise<RunRecord> {
     return this.operation(async () => {
       const initial = await this.mustLoad(runId)
-      return withRepositoryWrite(initial.baseline.repoRoot, () => this.serial(runId, async () => {
+      const release = () => this.serial(runId, async () => {
         const record = await this.fresh(runId)
         // Sizes are not part of the confirmation token; skip re-measuring dependencies.
-        const plan = await planCopyCleanup(record, this.lifetime.signal, { measureDependencies: false })
+        const plan = await planCopyCleanup(record, this.lifetime.signal, { measureDependencies: false }, { copiesRoot: this.store.copies(runId) })
         if (!plan.allowed) throw new BusyError(plan.reasons.join('；'))
         if (!/^[0-9a-f]{64}$/.test(token) || plan.token !== token) throw new BusyError('比较或副本内容在确认后发生变化，尚未删除副本。请重新查看清单。')
-        await this.releaseResources(record)
+        if (plan.sourceMissing !== undefined) await this.releaseOrphanedCopies(record)
+        else await this.releaseResources(record)
         if (!record.leftovers?.length) record.copiesReleasedAt = Date.now()
         // No abandonment and no dropRefs: selection, sealed source and undo
         // remain usable after disposable dependencies and previews are gone.
         await this.save(record)
         return record
-      }), { busyMessage: '仓库正在采用或恢复，请稍后再释放副本' })
+      })
+      // A deleted repository has no administration to lock; the run's own lock
+      // and the attested copies folder are all that remain.
+      if (initial.isolation === 'own-root' && await sourceMissing(initial.baseline.repoRoot).catch(() => false)) return release()
+      return withRepositoryWrite(initial.baseline.repoRoot, release, { busyMessage: '仓库正在采用或恢复，请稍后再释放副本' })
     }, runId)
+  }
+
+  /**
+   * Delete the copies of a run whose source repository is gone. Each copy is
+   * attested again right before deletion; one that fails is kept and listed.
+   */
+  private async releaseOrphanedCopies(r: RunRecord): Promise<void> {
+    const lr = this.live.get(r.runId)
+    const leftovers: string[] = []
+    const copiesRoot = this.store.copies(r.runId)
+    const targets = [...r.candidates.map(c => ({ label: c.label as string, dir: c.dir, candidate: c })), ...(r.adoption?.rehearsal?.dir ? [{ label: 'R', dir: r.adoption.rehearsal.dir, candidate: undefined }] : [])]
+    for (const target of targets) {
+      const c = target.candidate
+      if (c !== undefined) {
+        try {
+          if (lr?.previews.has(c.label)) await this.stopPreview(lr, c.label)
+          else if (c.preview !== undefined) await stopOwnedPreview(c.preview)
+          delete c.preview
+        } catch (error) {
+          leftovers.push(`候选 ${c.label} 预览未停止：${(error as Error).message}${target.dir ? `；保留副本：${target.dir}` : ''}`)
+          continue
+        }
+      }
+      if (target.dir === undefined || !existsSync(target.dir)) continue
+      try {
+        await attestOrphanedCopy(r.baseline.repoRoot, copiesRoot, target.label, target.dir)
+        await rm(target.dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+        if (existsSync(target.dir)) leftovers.push(`${target.dir}（删除未完成）`)
+      } catch (error) { leftovers.push(`${target.dir}（${(error as Error).message}）`) }
+    }
+    await rmdir(copiesRoot).catch(() => {})
+    if (leftovers.length) r.leftovers = leftovers
+    else delete r.leftovers
   }
 
   private async cleanupRun(runId: string): Promise<RunRecord | undefined> {
@@ -1606,11 +1705,22 @@ export class Comparer {
     return touched
   }
 
+  /** Whether a candidate's copy still holds exactly the files it started from. */
+  private async copyUnchanged(r: RunRecord, c: Candidate): Promise<boolean> {
+    if (c.dir === undefined || c.ownerToken === undefined || !existsSync(c.dir)) return false
+    const copy = { repo: r.baseline.repoRoot, owner: { runId: r.runId, label: c.label, token: c.ownerToken }, yarnModern: r.acceptance.runtime.yarnModern }
+    const [current, start] = await Promise.all([ownedCopyTree(c.dir, copy), treeOf(r.baseline.repoRoot, r.baseline.snapshotCommit)])
+    return current === start
+  }
+
   private async recoverRecord(r: RunRecord): Promise<boolean> {
     let changed = false
     for (const c of r.candidates) {
       if (!SETTLED.has(c.stage)) {
-        c.error = { stage: c.stage, message: '宿主在这一步进行时停止了' }
+        // A version stopped while it was still generating may not have written
+        // anything yet. Say so, so nothing offers to verify an empty copy.
+        const untouched = c.stage === 'generating' && await this.copyUnchanged(r, c).catch(() => false)
+        c.error = { stage: c.stage, message: untouched ? `宿主在这一步进行时停止了；副本里${NO_CHANGES}。` : '宿主在这一步进行时停止了' }
         c.stage = 'interrupted'
         changed = true
       }

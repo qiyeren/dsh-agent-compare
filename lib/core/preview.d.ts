@@ -8,6 +8,7 @@ export interface Preview {
     readonly port: number;
     readonly pid: number;
     readonly log: Tail;
+    readonly running: boolean;
     readonly launcher?: 'yarn';
     /** Served by this process itself; there is no preview process to stop. */
     readonly inProcess?: true;

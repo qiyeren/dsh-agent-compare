@@ -47,6 +47,7 @@ const TOOL_NAMES: Record<string, string> = {
   grep: '搜索内容', glob: '查找文件', ls: '列出目录', list: '列出目录', tree: '查看目录',
   web_fetch: '读取网页', fetch: '读取网页', web_search: '搜索网页', search: '搜索',
   compress: '整理上下文', todo: '更新待办', todo_write: '更新待办', todowrite: '更新待办', task: '子任务', skill: '使用技能',
+  'model-retry': '模型请求出错，自动重试',
 }
 export const toolName = (name = ''): string => t(TOOL_NAMES[name.toLowerCase()] ?? name)
 const seconds = (ms?: number): string => ms === undefined ? '' : ms < 1000 ? t('不到 1 秒') : ms < 60_000 ? t('{0} 秒', { 0: (ms / 1000).toFixed(ms < 10_000 ? 1 : 0) }) : fmt(ms)
@@ -351,7 +352,7 @@ export function Whale({ stage, level, steps, caption, action, waiting }: { stage
     <button type="button" className="ac-whale" tabIndex={-1} aria-hidden="true" title={t('小鲸鱼，戳一下试试')} onClick={poke}>
       <span ref={lean} className="ac-whale-lean">
         <WhaleFace stage={stage} spark={spark} waiting={waiting}/>
-        <svg viewBox="143.6 6.6 26.4 23.4" width="150" height="133" aria-hidden="true">
+        <svg className="ac-whale-mark" viewBox="143.6 6.6 26.4 23.4" width="150" height="133" aria-hidden="true">
           <defs>
             <clipPath id={`${uid}m`}><path d={MARK} /></clipPath>
             {/* DeepSeek blue, with a lighter band only at the surface. */}

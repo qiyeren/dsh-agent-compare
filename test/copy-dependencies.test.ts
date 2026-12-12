@@ -32,7 +32,8 @@ describe('dependency-heavy copies and revised picks', () => {
       const tight = await planCopyCleanup(record, undefined, { entries: 40, dependencyEntries: 10 })
       expect(tight.allowed).toBe(true)
       expect(tight.resources.every(resource => resource.estimated)).toBe(true)
-      const complete = await planCopyCleanup(record, undefined, { entries: 40 })
+      // The entry-budget assertions do not depend on how fast this runner can stat node_modules.
+      const complete = await planCopyCleanup(record, undefined, { entries: 40, dependencyDeadlineMs: 120_000 })
       expect(complete.allowed).toBe(true)
       expect(complete.resources.some(resource => resource.estimated)).toBe(false)
       expect(complete.bytes).toBeGreaterThan(tight.bytes)

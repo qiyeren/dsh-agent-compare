@@ -3,9 +3,9 @@
   "package": "dsh-agent-compare",
   "firstPublishedAt": "2026-11-03T10:41:11.580Z",
   "firstDay": "2026-11-03",
-  "asOf": "2026-11-23",
-  "total": 319294,
-  "checkedAt": "2026-11-24T20:56:45.796Z",
+  "asOf": "2026-12-10",
+  "total": 542065,
+  "checkedAt": "2026-12-12T03:52:26.591Z",
   "timeZone": "UTC",
   "unit": "download requests",
   "includes": "All published versions; repeated and automated requests may be included",
@@ -13,7 +13,7 @@
     "registry": "https://registry.npmjs.org/dsh-agent-compare",
     "lastAvailableDay": "https://api.npmjs.org/downloads/point/last-day/dsh-agent-compare",
     "ranges": [
-      "https://api.npmjs.org/downloads/range/2026-11-03:2026-11-23/dsh-agent-compare"
+      "https://api.npmjs.org/downloads/range/2026-11-03:2026-12-10/dsh-agent-compare"
     ]
   },
   "daily": [
@@ -100,6 +100,74 @@
     {
       "day": "2026-11-23",
       "downloads": 20527
+    },
+    {
+      "day": "2026-11-24",
+      "downloads": 16468
+    },
+    {
+      "day": "2026-11-25",
+      "downloads": 10551
+    },
+    {
+      "day": "2026-11-26",
+      "downloads": 14938
+    },
+    {
+      "day": "2026-11-27",
+      "downloads": 16778
+    },
+    {
+      "day": "2026-11-28",
+      "downloads": 11564
+    },
+    {
+      "day": "2026-11-29",
+      "downloads": 7857
+    },
+    {
+      "day": "2026-11-30",
+      "downloads": 17222
+    },
+    {
+      "day": "2026-12-01",
+      "downloads": 18793
+    },
+    {
+      "day": "2026-12-02",
+      "downloads": 11415
+    },
+    {
+      "day": "2026-12-03",
+      "downloads": 23024
+    },
+    {
+      "day": "2026-12-04",
+      "downloads": 18942
+    },
+    {
+      "day": "2026-12-05",
+      "downloads": 15729
+    },
+    {
+      "day": "2026-12-06",
+      "downloads": 8916
+    },
+    {
+      "day": "2026-12-07",
+      "downloads": 8504
+    },
+    {
+      "day": "2026-12-08",
+      "downloads": 6962
+    },
+    {
+      "day": "2026-12-09",
+      "downloads": 7620
+    },
+    {
+      "day": "2026-12-10",
+      "downloads": 7488
     }
   ]
 }

@@ -46,6 +46,9 @@ export async function resolveWorkspace(cwd: string | undefined): Promise<Workspa
 export async function createPrivateWorkspace(dir: string): Promise<string> {
   await mkdir(dir, { recursive: true })
   await git(dir, ['init', '--quiet', '--template='])
+  // This empty repository stores files for a plain folder. Preserve their line
+  // endings unless the candidate explicitly supplies a rule in .gitattributes.
+  await git(dir, ['config', '--local', 'core.autocrlf', 'false'])
   return path.resolve((await git(dir, ['rev-parse', '--show-toplevel'])).trim())
 }
 

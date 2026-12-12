@@ -64,8 +64,9 @@ export function StagePill({ c }: { c: Cand }): React.ReactElement {
 export function Track({ c }: { c: Cand }): React.ReactElement {
   const failedAt = c.stage === 'failed' || c.stage === 'interrupted' ? c.error?.stage : undefined
   const current = PIPELINE.findIndex((p) => p.stage === (failedAt ?? c.stage))
+  const label = current < 0 ? t(STAGE_TEXT[c.stage]) : t("第 {0}/{1} 步 · {2}", { 0: current + 1, 1: PIPELINE.length, 2: t(STAGE_TEXT[c.stage]) })
   return (
-    <div className="ac-track" aria-label={t("进度")}>
+    <div className="ac-track" role="img" aria-label={label}>
       {PIPELINE.map((p, i) => {
         const cls = c.stage === 'ready' || i < current ? 'done' : i === current ? (failedAt ? 'bad' : busyStage(c.stage) ? 'now' : '') : ''
         return <i key={p.stage} className={cls} title={t(p.label)} />
@@ -86,6 +87,28 @@ export function Checks({ checks }: { checks?: Check[] }): React.ReactElement | n
     </div>
   )
 }
+/**
+ * Page acceptance steps arrive as the backend wrote them: a label from the
+ * project's configuration (kept as written) or a generated Chinese description.
+ * Generated descriptions and fixed details follow the interface language.
+ */
+const STEP_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^在 (.+) 输入「([\s\S]*)」$/, '在 {0} 输入「{1}」'],
+  [/^点击 (.+)$/, '点击 {0}'],
+  [/^在 (.+) 按 (.+)$/, '在 {0} 按 {1}'],
+  [/^(.+) 可见$/, '{0} 可见'],
+  [/^(.+) 数量 (\d+)–(\d+|∞)$/, '{0} 数量 {1}–{2}'],
+  [/^页面包含「([\s\S]*)」$/, '页面包含「{0}」'],
+  [/^视口 (\d+)×(\d+)$/, '视口 {0}×{1}'],
+  [/^实际数量 (\d+)$/, '实际数量 {0}'],
+]
+export function stepText(text: string): string {
+  for (const [pattern, template] of STEP_PATTERNS) {
+    const m = pattern.exec(text)
+    if (m) return t(template, Object.fromEntries(m.slice(1).map((value, i) => [String(i), value])))
+  }
+  return t(text)
+}
 export function Verdict({ c }: { c: Cand }): React.ReactElement | null {
   const v = c.verdict
   if (v === undefined) return null
@@ -100,7 +123,7 @@ export function Verdict({ c }: { c: Cand }): React.ReactElement | null {
         <details className="ac-details">
           <summary>{t("需求验收 ")}{steps.filter((s) => s.ok).length}/{steps.length}{t(" 步通过")}</summary>
           <ul className="ac-steps-list">
-            {steps.map((s, i) => <li key={i} className={s.ok ? 'ok' : 'bad'}>{s.ok ? '✓' : '✕'} {s.label}{s.detail ? `（${s.detail}）` : ''}</li>)}
+            {steps.map((s, i) => <li key={i} className={s.ok ? 'ok' : 'bad'}>{s.ok ? '✓' : '✕'} {stepText(s.label)}{s.detail ? t('（{0}）', { 0: stepText(s.detail) }) : ''}</li>)}
           </ul>
         </details>
       )}

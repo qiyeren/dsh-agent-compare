@@ -2,6 +2,7 @@ import { copyFile, mkdir, mkdtemp, rm, writeFile, readFile, lstat, open, readdir
 import { existsSync, realpathSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
+import { tmpdir } from 'node:os'
 import { run, runOk } from './proc.ts'
 import { RunStore } from './run-store.ts'
 import { withGitObjectWriteRetry } from './git-object-write.ts'
@@ -23,6 +24,35 @@ export function git(cwd: string, args: readonly string[], env?: NodeJS.ProcessEn
     ...(input === undefined ? {} : { input }),
     ...limits,
   })
+}
+
+/** Materialize paths from the sealed tree without reading attributes from the user's files. */
+export async function checkoutTreeFiles(repo: string, tree: string, options: {
+  index: string
+  destination: string
+  files: readonly string[]
+  attributes: readonly string[]
+  timeoutMs: number
+}): Promise<void> {
+  // Git for Windows resolves GIT_WORK_TREE before applying core.longpaths.
+  // A short, private work tree supplies attributes. --prefix writes the data to its final volume.
+  const windows = process.platform === 'win32'
+  const attributeRoot = windows ? await mkdtemp(path.join(tmpdir(), 'ac-attrs-')) : options.destination
+  const env: NodeJS.ProcessEnv = { GIT_INDEX_FILE: options.index, GIT_WORK_TREE: attributeRoot }
+  if (windows) Object.assign(env, { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.longpaths', GIT_CONFIG_VALUE_0: 'true' })
+  const limits = { timeoutMs: options.timeoutMs }
+  const write = async (files: readonly string[], destination: string): Promise<void> => {
+    if (!files.length) return
+    const prefix = destination.split(path.sep).join('/') + '/'
+    await git(repo, ['checkout-index', '--force', '--stdin', '-z', '--prefix=' + prefix], env, files.join('\0') + '\0', limits)
+  }
+  try {
+    await git(repo, ['read-tree', tree], env, undefined, limits)
+    await write(options.attributes, attributeRoot)
+    await write(options.files, options.destination)
+  } finally {
+    if (windows) await rm(attributeRoot, { recursive: true, force: true })
+  }
 }
 
 export async function gitTry(cwd: string, args: readonly string[]): Promise<string | undefined> {

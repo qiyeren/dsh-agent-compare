@@ -24,6 +24,11 @@ Recognizing a lockfile is separate from verified delivery. The native test uses 
 
 ## 选择与版本
 
+- 若项目依赖 `package.json` 的 `allowScripts` 规则，请用 `packageManager` 声明已经验证的准确 npm 版本。本机 Node 24 自带的 npm 11.19.1 执行了测试中明确拒绝的本地压缩包生命周期脚本。同一 Windows 测试在 npm 12.2.2 下分别验证了允许、显式拒绝和 `--ignore-scripts` 三条路径。
+
+If your project relies on `package.json`'s `allowScripts` policy, declare the verified npm version in `packageManager`. Node 24's bundled npm 11.19.1 ran the explicitly denied script in the local-tarball test. The same Windows fixture with npm 12.2.2 verified the allowed, explicitly denied and `--ignore-scripts` cases.
+
+
 - 优先使用 `package.json#packageManager` 的准确版本声明，再使用对应锁文件。多个锁文件且没有明确声明时，先提示处理，不猜测管理器。
 - 开始生成前，在各自副本内确认声明的版本与实际命令一致。共用工具链检查失败时，两版都不请求模型；重新验收时也重新核对版本。
 - Windows/Desktop 的 PATH 中没有 pnpm 时，可使用宿主公开的 `profileContext.packageManager` 入口。只复用命令、参数及必要的 Node 运行开关，不复制其中的凭据环境。不会用内置 pnpm 悄悄替换项目要求的另一版本。

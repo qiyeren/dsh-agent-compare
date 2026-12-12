@@ -97,6 +97,7 @@ const candidate = shape({
   generation: optional(shape({ ended: oneOf('completed', 'budget', 'agent-stopped'), stopReason: optional(text()) })),
   progress: optional(shape({ steps: count(), lastAction: optional(text()), lastActivityAt: count(), tokens: optional(count()) })),
   dir: optional(absolutePath), ownerToken: optional(pattern(/^[0-9a-f]{24}$/)), childId: optional(text(500, false)), stopReason: optional(text()), summary: optional(text()), usage: optional(usage),
+  outsideWrites: optional(array(absolutePath, 50)),
   patchFile: optional(absolutePath), patchSha256: optional(sha256), patchStats: optional(shape({ files: count(), insertions: count(), deletions: count(), binary: count() })),
   touchedFiles: optional(paths), candidateCommit: optional(gitObject), candidateTree: optional(gitObject), acceptanceTouched: optional(array(text())), dependencyChange: optional(boolean),
   install: optional(install),

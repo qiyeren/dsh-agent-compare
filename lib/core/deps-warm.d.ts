@@ -3,21 +3,28 @@ export declare const NPM_MANIFESTS: readonly ['package.json', 'package-lock.json
 export interface WarmPlan {
     readonly manifests: Readonly<Record<string, string | null>>;
 }
-/** Fingerprint the manifest files of a project directory; absent files are recorded as absent. */
-export declare function manifestDigests(projectDir: string): Promise<Record<string, string | null>>;
+/**
+ * Fingerprint the manifest files of a project directory, plus any packed
+ * package files the lockfile installs from inside it; absent files are
+ * recorded as absent.
+ */
+export declare function manifestDigests(projectDir: string, tarballs?: readonly string[]): Promise<Record<string, string | null>>;
 /**
  * Whether this project's dependencies can be installed ahead: an npm lockfile,
  * no root install scripts (they may need project files or write into the
- * project), and no local packages linked from inside the repository.
+ * project), and no local packages linked from inside the repository. Packed
+ * package files inside the project are allowed; they are installed from a
+ * copy and fingerprinted with the manifests.
  */
 export declare function warmable(projectDir: string): Promise<{
     ok: true;
+    tarballs: string[];
 } | {
     ok: false;
     reason: string;
 }>;
-/** Copy the manifest files into the warm directory. */
-export declare function stageManifests(projectDir: string, warmDir: string): Promise<WarmPlan>;
+/** Copy the manifest files, and the packed package files the lockfile names, into the warm directory. */
+export declare function stageManifests(projectDir: string, warmDir: string, tarballs?: readonly string[]): Promise<WarmPlan>;
 export declare function sameManifests(a: Readonly<Record<string, string | null>>, b: Readonly<Record<string, string | null>>): boolean;
 /** Files copied at once: enough to keep the disk busy, few enough to stay clear of open-file limits. */
 export declare const COPY_CONCURRENCY = 32;

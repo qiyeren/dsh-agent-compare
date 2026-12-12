@@ -32,6 +32,10 @@ export interface AgentRunResult {
     readonly actualRoute?: AgentRoute;
     /** Every step it took, when the host can read them. */
     readonly trace?: Trace;
+    /** What the model service reported when the turn ended in an error. */
+    readonly failure?: string;
+    /** Absolute paths its own completed file writes reached outside its working directory. */
+    readonly outsideWrites?: readonly string[];
 }
 /** The one seam to the agent host. DSH implements it with its own sessions; tests script it. */
 export interface AgentRunner {
@@ -98,6 +102,8 @@ export declare function candidatePlan(input: Pick<StartInput, 'mode' | 'candidat
     routes: AgentRoute[];
     strategies: Strategy[];
 };
+/** A version's final words, kept whole up to the bound; a longer text is cut on a complete character and marked. */
+export declare function boundSummary(text: string): string;
 export declare const DEFAULT_GENERATION_MS: number;
 export declare class ChoiceChangedError extends Error {
     constructor(message?: string);
@@ -184,6 +190,8 @@ export declare class Comparer {
      * every differing path. Called when each candidate finishes generating.
      */
     private noteOutsideChanges;
+    /** Remove only previews we launched and have observed exit. The saved checks and copy remain usable. */
+    private forgetExitedPreviews;
     private stopPreview;
     /** Stop one candidate or the whole run. Shows "stopping" until each candidate has actually settled. */
     cancel(runId: string, label?: CandidateLabel): Promise<RunRecord | undefined>;
@@ -277,6 +285,11 @@ export declare class Comparer {
     /** Explicit, inspectable copy release; source records and undo refs remain. */
     copyCleanupPlan(runId: string, signal?: AbortSignal): Promise<CopyCleanupPlan>;
     releaseCopies(runId: string, token: string): Promise<RunRecord>;
+    /**
+     * Delete the copies of a run whose source repository is gone. Each copy is
+     * attested again right before deletion; one that fails is kept and listed.
+     */
+    private releaseOrphanedCopies;
     private cleanupRun;
     /** Stop this run's previews and delete its owned copies; keep the record. */
     private releaseResources;
@@ -287,6 +300,8 @@ export declare class Comparer {
      */
     recover(): Promise<string[]>;
     private recoverRuns;
+    /** Whether a candidate's copy still holds exactly the files it started from. */
+    private copyUnchanged;
     private recoverRecord;
     dispose(): Promise<void>;
     private finishDisposal;

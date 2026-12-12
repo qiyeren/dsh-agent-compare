@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ChildProcess } from 'node:child_process'
-import { commandHasMarkers, DiagnosticLog, killTree, spawnSpec, startLongRunning, Tail } from './proc.ts'
+import { commandHasMarkers, DiagnosticLog, isAlive, killTree, spawnSpec, startLongRunning, Tail } from './proc.ts'
 import { prepareProjectProcess, type PrepareProjectProcess } from './project-process.ts'
 import { fetchPreview } from './preview-url.ts'
 import { inspectProject } from './project.ts'
@@ -29,6 +29,7 @@ export interface Preview {
   readonly port: number
   readonly pid: number
   readonly log: Tail
+  readonly running: boolean
   readonly launcher?: 'yarn'
   /** Served by this process itself; there is no preview process to stop. */
   readonly inProcess?: true
@@ -116,7 +117,12 @@ export async function startVitePreview(dir: string, opts: { kind?: 'build' | 'de
     if (outcome === 'ready' && child.pid !== undefined) {
       const pid = child.pid
       let stopping: Promise<void> | undefined
-      return { url: entry(), port, pid, log, ...(modernYarn ? { launcher: 'yarn' as const } : {}), stop: () => closed ? Promise.resolve() : stopping ??= (async () => {
+      return { url: entry(), port, pid, log, ...(modernYarn ? { launcher: 'yarn' as const } : {}),
+        get running() {
+          // Windows can report a gone PID before delivering the child's exit event.
+          return !closed && child.exitCode === null && child.signalCode === null && isAlive(pid)
+        },
+        stop: () => closed ? Promise.resolve() : stopping ??= (async () => {
         try { await killTree(pid) }
         finally { if (!closed && child.exitCode === null && child.signalCode === null) child.kill('SIGKILL') }
         let timer: ReturnType<typeof setTimeout> | undefined
@@ -236,6 +242,7 @@ function serveStaticHere(dir: string, entry: string): Promise<Preview> {
       let stopping: Promise<void> | undefined
       resolve({
         url: `http://${host}:${address.port}/`, port: address.port, pid: process.pid, log, inProcess: true,
+        get running() { return server.listening },
         stop: () => stopping ??= new Promise<void>(done => { for (const socket of sockets) socket.destroy(); server.close(() => done()) }),
       })
     })
@@ -289,7 +296,12 @@ async function startHelperPreview(dir: string, opts: { timeoutMs?: number; signa
     if (outcome === 'ready' && child.pid !== undefined) {
       const pid = child.pid
       let stopping: Promise<void> | undefined
-      return { url, port, pid, log, stop: () => closed ? Promise.resolve() : stopping ??= (async () => {
+      return { url, port, pid, log,
+        get running() {
+          // Windows can report a gone PID before delivering the child's exit event.
+          return !closed && child.exitCode === null && child.signalCode === null && isAlive(pid)
+        },
+        stop: () => closed ? Promise.resolve() : stopping ??= (async () => {
         try { await killTree(pid) }
         finally { if (!closed && child.exitCode === null && child.signalCode === null) child.kill('SIGKILL') }
         let timer: ReturnType<typeof setTimeout> | undefined

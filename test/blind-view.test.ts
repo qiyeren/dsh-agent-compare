@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { publicView } from '../src/core/orchestrator.ts'
 import { memoryNote } from '../src/host/conversation.ts'
+import { MODEL_FAILURE } from '../src/core/text.ts'
 import { fixtureRecord } from './record-fixture.ts'
 
 function record() {
@@ -56,5 +57,14 @@ describe('blind public evidence', () => {
   it('retains the factual no-change explanation without the candidate quotation', () => {
     const r = record(); r.candidates[0]!.error = { stage: 'sealing', message: 'Agent 没有改动任何文件。\nAgent 的说明：identity-canary' }
     expect(publicView(r).candidates[0]?.error?.message).toBe('Agent 没有改动任何文件。')
+    // Without the version's own words, the factual no-change line is kept as well.
+    r.candidates[0]!.error = { stage: 'sealing', message: '超出生成时间预算（5 分钟）时还没有改动任何文件。' }
+    expect(publicView(r).candidates[0]?.error?.message).toBe('超出生成时间预算（5 分钟）时还没有改动任何文件。')
+  })
+  it('names a model service failure before the reveal and keeps the service words for after it', () => {
+    const r = record(); r.candidates[0]!.error = { stage: 'generating', message: `${MODEL_FAILURE}\n模型服务返回：SERVER · 500: identity-canary is overloaded` }
+    expect(publicView(r).candidates[0]?.error).toEqual({ stage: 'generating', message: `${MODEL_FAILURE}服务的原始返回在揭晓后显示。` })
+    r.revealedAt = 100; r.state = 'revealed'
+    expect(publicView(r).candidates[0]?.error?.message).toContain('identity-canary is overloaded')
   })
 })

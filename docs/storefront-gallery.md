@@ -1,50 +1,51 @@
-# 鲸挑细选 · AgentCompare · 图片与界面 / Gallery
+# 鲸挑细选 · AgentCompare 图片与界面 / Gallery
 
-在 DSH Desktop 和 Web 主对话里同时比较 2–4 版回答、文件或网页。3.3.0 的实图展示了比较设置、并排体验、选择后的逐行审阅和历史记录。
+在 DSH 主对话里并排体验两版真实网页，盲选后审查变更。重新打开历史可以看到采用或撤销的结果。
 
-Compare two to four answers, files or live pages inside the DSH conversation. The 3.3.0 captures show how to configure a comparison, try the results, review a chosen change and revisit history.
+Try two live pages in the DSH conversation, make a blind pick, then review changes before adoption. Open history again to see what was saved or undone.
 
-设置图来自单独安装 3.3.0 的 DSH Web 配置，已遮住本地项目路径。其余五张截图由本插件渲染固定样例。首图和流程图为产品示意。
+六张界面图来自隔离的 DSH Web 环境安装的 3.5.1。两个本地控制候选各自完成了类型检查、构建和浏览器验收。首图和流程图是产品示意。
 
-The settings image comes from an isolated DSH Web installation with its local project path masked. The five other screenshots show the plugin rendering sample records. The overview and workflow are illustrations.
+Six screenshots come from an isolated DSH Web installation of 3.5.1. Each controlled candidate passed type checking, a build and interactive browser checks. The overview and workflow are illustrations.
 
-## 1. 让同一想法，长出更多实现方案！ / One idea. More ways to bring it to life.
+[实拍流程短片 · 26 秒 / Recorded walkthrough · 26 seconds](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4)
 
-![让同一想法，长出更多实现方案！ / One idea. More ways to bring it to life.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/01-overview.png)
+## 让同一想法，长出更多实现方案！ / One idea. More ways to bring it to life.
 
-## 2. 四版实时网页比较 / Compare four live pages
+![让同一想法，长出更多实现方案！ / One idea. More ways to bring it to life.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/01-overview.png)
 
-![四版实时网页比较 / Compare four live pages](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/02-live-comparison.png)
+## 在盲选前操作两版实时网页 / Try two live pages before a blind pick
 
-## 3. 在主对话里体验两版网页 / Try two pages in the main conversation
+![在盲选前操作两版实时网页 / Try two live pages before a blind pick](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)
 
-![在主对话里体验两版网页 / Try two pages in the main conversation](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/03-main-conversation.png)
+## 在原来的主对话找回比较 / Revisit a comparison in the original conversation
 
-## 4. DSH 主对话里的比较设置 / Comparison settings in DSH
+![在原来的主对话找回比较 / Revisit a comparison in the original conversation](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)
 
-![DSH 主对话里的比较设置 / Comparison settings in DSH](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/04-comparison-settings.png)
+## 在主对话选择版数、风格与上下文 / Set versions, styles and context in the conversation
 
-## 5. 采用前逐行核对文件改动 / Review file changes before adoption
+![在主对话选择版数、风格与上下文 / Set versions, styles and context in the conversation](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)
 
-![采用前逐行核对文件改动 / Review file changes before adoption](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/05-saved-result.png)
+## 确认采用前审查文件变更 / Review file changes before adoption
 
-## 6. 英文界面中的回答对比 / Compare answers in the English interface
+![确认采用前审查文件变更 / Review file changes before adoption](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)
 
-![英文界面中的回答对比 / Compare answers in the English interface](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/06-english-answers.png)
+## 用英文界面专注查看一版结果 / Focus a result in the English interface
 
-## 7. 按日期找回比较与选择 / Find comparisons and picks by date
+![用英文界面专注查看一版结果 / Focus a result in the English interface](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/06-english-results.png)
 
-![按日期找回比较与选择 / Find comparisons and picks by date](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/07-history.png)
+## 重启后在历史记录找到撤销结果 / Find the undo outcome in history after a restart
 
-## 8. 设定、实跑、选择、采用 / Set up, run, choose and adopt
+![重启后在历史记录找到撤销结果 / Find the undo outcome in history after a restart](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/07-history.png)
 
-![设定、实跑、选择、采用 / Set up, run, choose and adopt](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-2.0/08-workflow.png)
+## 设定、实跑、选择、采用 / Set up, run, choose and adopt
 
-## 同步与数据 / Sync and statistics
+![设定、实跑、选择、采用 / Set up, run, choose and adopt](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/08-workflow.png)
 
-- [screenshots.json](../screenshots.json) gives catalogs the eight ordered HTTPS image URLs. The versioned paths replace the earlier two-image gallery.
-- The [capture manifest](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-2.0/manifest.json) records image hashes, dimensions, kinds and runtime identity. The repository hosts the gallery images.
-- [GitHub Stars](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers) and [npm downloads](https://www.npmjs.com/package/dsh-agent-compare) are independent live statistics. README badges query their respective sources; catalog cards may have their own refresh schedules. A missing value means unknown, not zero. Downloads count package requests, not unique users.
-- Publishing a repository update does not prove a downstream catalog has refreshed. The public image URLs and each displayed listing must be checked separately.
+## 390 像素窗口 / 390-pixel viewport
 
-Gallery runtime: 3.1.0, DSH 0.2.2-rc.1, Edge 157; apart from `package.json`, which carries the development version, all 153 installed files match source 782b891. All six interface captures were taken on 2026-11-15 (local date) with controlled candidates and no external-model calls. Local paths are hidden and capture captions are added.
+<p><img src="https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/phone-history.png" width="260" alt="历史记录里的 Undone 状态 / The Undone state in history"></p>
+
+[图片清单与采集条件 / Image sources and capture conditions](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/manifest.json) · [目录展示顺序 / Listing order](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/screenshots.json)
+
+[Star、下载量、榜单与刷新时间 / Stars, downloads, ranks and refresh timing](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md)

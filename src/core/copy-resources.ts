@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { lstat, opendir, realpath } from 'node:fs/promises'
+import { lstat, opendir, readFile, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { git, ownedCopyTree, ownedWorktreeAdmin } from './git.ts'
 import { RUN_COORDINATION, type RunRecord } from './types.ts'
@@ -14,6 +14,8 @@ export interface CopyResource {
   readonly reason?: string
   /** Dependency and cache directories were sized within a time budget; the totals are a lower bound. */
   readonly estimated?: boolean
+  /** The source repository is gone; ownership was proven from the run's own copies folder instead. */
+  readonly orphaned?: boolean
 }
 
 export interface CopyScanLimits {
@@ -47,10 +49,46 @@ export interface CopyCleanupPlan {
   readonly bytes: number
   readonly token: string
   readonly retained?: { readonly gitRefs?: number; readonly childSessions: number; readonly sealedPatches: number; readonly sourceRepository: string }
+  /** The recorded source repository no longer exists; its copies can only be released. */
+  readonly sourceMissing?: string
+}
+
+/** Where this run's own copies live; needed to release copies whose source repository is gone. */
+export interface CopyCleanupScope { readonly copiesRoot?: string }
+
+/** The recorded repository folder, or its `.git`, no longer exists. Other errors are not treated as missing. */
+export async function sourceMissing(repoRoot: string): Promise<boolean> {
+  for (const target of [repoRoot, path.join(repoRoot, '.git')]) {
+    try { await lstat(target) }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return true
+      throw error
+    }
+  }
+  return false
+}
+
+/**
+ * Prove, without the deleted repository, that `dir` is this run's copy: it is
+ * exactly the run's copy folder for `label`, a plain directory, and a Git
+ * worktree whose administration lived inside the recorded repository and is
+ * gone with it. Anything else keeps the files.
+ */
+export async function attestOrphanedCopy(repoRoot: string, copiesRoot: string, label: string, dir: string): Promise<void> {
+  if (normalizedPath(dir) !== normalizedPath(path.join(copiesRoot, label))) throw new Error('副本不在本次比较自己的副本目录中，保留文件。')
+  const info = await lstat(dir)
+  if (!info.isDirectory() || info.isSymbolicLink()) throw new Error('副本目录是链接或不是普通目录，保留文件。')
+  const marker = await lstat(path.join(dir, '.git')).catch(() => undefined)
+  if (!marker?.isFile() || marker.size > 16 * 1024) throw new Error('副本没有可核对的 Git 指针，保留文件。')
+  const pointer = /^gitdir: ([^\r\n]+)\r?\n?$/.exec(await readFile(path.join(dir, '.git'), 'utf8'))?.[1]
+  if (!pointer) throw new Error('副本没有可核对的 Git 指针，保留文件。')
+  const admin = normalizedPath(path.resolve(dir, pointer)), pool = normalizedPath(path.join(repoRoot, '.git', 'worktrees'))
+  if (path.dirname(admin) !== pool) throw new Error('副本的 Git 指针不属于记录中的原项目，保留文件。')
+  if (await lstat(admin).then(() => true, () => false)) throw new Error('原项目的副本登记仍然存在，保留文件。')
 }
 
 /** Inspect only. Never follows dependency links or deletes user material. */
-export async function planCopyCleanup(record: RunRecord, signal?: AbortSignal, limits: CopyScanLimits = {}): Promise<CopyCleanupPlan> {
+export async function planCopyCleanup(record: RunRecord, signal?: AbortSignal, limits: CopyScanLimits = {}, scope: CopyCleanupScope = {}): Promise<CopyCleanupPlan> {
   const reasons: string[] = [], resources: CopyResource[] = [], signatures: string[] = []
   const active = new Set(['running', 'adopting', 'recovery'])
   if (record.coordination !== RUN_COORDINATION) reasons.push('旧记录没有当前版本的资源归属凭据，只能查看。')
@@ -58,6 +96,9 @@ export async function planCopyCleanup(record: RunRecord, signal?: AbortSignal, l
   if (record.candidates.some(candidate => candidate.stopUnconfirmed) || record.adoption?.rehearsal?.stopUnconfirmed) reasons.push('有任务进程尚未确认退出，请先处理进程状态。')
   if (record.adoption && ['rehearsing', 'writing', 'reverting', 'needs-attention', 'needs-recovery'].includes(record.adoption.state)) reasons.push('采用或恢复仍需要处理，不能释放副本。')
   if (record.revealedAt === undefined && record.state !== 'abandoned') reasons.push('请先完成选择或选择“都不满意”，再查看副本空间；盲选期间不展示各版的规模。')
+  // Copies of a deleted repository can never be adopted again. The run's own
+  // copies folder then proves ownership instead of the repository's records.
+  const missing = !reasons.length && scope.copiesRoot !== undefined && record.isolation === 'own-root' && await sourceMissing(record.baseline.repoRoot).catch(() => false)
   if (!reasons.length) {
     const targets = record.candidates.map(candidate => ({ label: candidate.label as string, dir: candidate.dir, token: candidate.ownerToken, tree: candidate.candidateTree, stopsPreview: !!candidate.preview, previewCwd: candidate.preview?.cwd }))
     const rehearsal = record.adoption?.rehearsal
@@ -78,14 +119,17 @@ export async function planCopyCleanup(record: RunRecord, signal?: AbortSignal, l
           continue
         }
         if (target.previewCwd && normalizedPath(target.previewCwd) !== normalizedPath(target.dir)) throw new Error('预览目录与副本不一致，不能确认本次释放范围。')
-        if (!target.token || !target.tree) throw new Error('没有完整的归属与封存依据，保留副本。')
-        const copy = { repo: record.baseline.repoRoot, owner: { runId: record.runId, label: target.label, token: target.token }, yarnModern: record.acceptance.runtime.yarnModern }
-        await ownedWorktreeAdmin(copy.repo, target.dir, copy.owner)
-        if (await ownedCopyTree(target.dir, copy, target.tree) !== target.tree) throw new Error('副本有未封存的后续修改，保留文件；请先导出或保存这些改动。')
+        if (missing) await attestOrphanedCopy(record.baseline.repoRoot, scope.copiesRoot!, target.label, target.dir)
+        else {
+          if (!target.token || !target.tree) throw new Error('没有完整的归属与封存依据，保留副本。')
+          const copy = { repo: record.baseline.repoRoot, owner: { runId: record.runId, label: target.label, token: target.token }, yarnModern: record.acceptance.runtime.yarnModern }
+          await ownedWorktreeAdmin(copy.repo, target.dir, copy.owner)
+          if (await ownedCopyTree(target.dir, copy, target.tree) !== target.tree) throw new Error('副本有未封存的后续修改，保留文件；请先导出或保存这些改动。')
+        }
         const usage = await measureDirectory(target.dir, { deadline, entries: limits.entries ?? 100_000 }, signal)
         const dependencies = limits.measureDependencies === false ? undefined : await measureDependencies(usage.dependencies, { deadline: dependencyDeadline, entries: limits.dependencyEntries ?? 400_000 }, signal)
         const counts = dependencies ? { bytes: usage.counts.bytes + dependencies.bytes, files: usage.counts.files + dependencies.files, links: usage.counts.links + dependencies.links } : usage.counts
-        resources.push({ ...resource, ...counts, ...(dependencies?.estimated ? { estimated: true } : {}) })
+        resources.push({ ...resource, ...counts, ...(dependencies?.estimated ? { estimated: true } : {}), ...(missing ? { orphaned: true } : {}) })
         signatures.push(usage.fingerprint)
       } catch (error) {
         signal?.throwIfAborted()
@@ -97,14 +141,14 @@ export async function planCopyCleanup(record: RunRecord, signal?: AbortSignal, l
     if (!resources.length) reasons.push('没有可释放的工作副本；运行记录与撤销原件继续保留。')
   }
   let retained: CopyCleanupPlan['retained']
-  if (record.revealedAt !== undefined || record.state === 'abandoned') {
+  if (!missing && (record.revealedAt !== undefined || record.state === 'abandoned')) {
     const refs = await git(record.baseline.repoRoot, ['for-each-ref', '--format=%(refname)', `refs/agent-compare/${record.runId}/`]).then(text => text.trim() ? text.trim().split('\n').length : 0).catch(() => undefined)
     retained = { ...(refs === undefined ? {} : { gitRefs: refs }), childSessions: record.candidates.filter(candidate => !!candidate.childId).length, sealedPatches: record.candidates.filter(candidate => !!candidate.patchFile).length, sourceRepository: record.baseline.repoRoot }
   }
-  const base = { version: 1 as const, runId: record.runId, rev: record.rev, state: record.state, allowed: reasons.length === 0, reasons, resources, bytes: resources.reduce((sum, resource) => sum + resource.bytes, 0), ...(retained ? { retained } : {}) }
+  const base = { version: 1 as const, runId: record.runId, rev: record.rev, state: record.state, allowed: reasons.length === 0, reasons, resources, bytes: resources.reduce((sum, resource) => sum + resource.bytes, 0), ...(retained ? { retained } : {}), ...(missing ? { sourceMissing: record.baseline.repoRoot } : {}) }
   // Sizes are display facts that a release does not recompute; the token
   // binds what will be deleted and the identity of everything inside it.
-  const bound = { version: base.version, runId: base.runId, rev: base.rev, state: base.state, allowed: base.allowed, reasons, resources: resources.map(resource => ({ label: resource.label, path: resource.path, stopsPreview: resource.stopsPreview, reason: resource.reason })), signatures }
+  const bound = { version: base.version, runId: base.runId, rev: base.rev, state: base.state, allowed: base.allowed, reasons, resources: resources.map(resource => ({ label: resource.label, path: resource.path, stopsPreview: resource.stopsPreview, reason: resource.reason, ...(resource.orphaned ? { orphaned: true } : {}) })), signatures }
   return { ...base, token: createHash('sha256').update(JSON.stringify(bound)).digest('hex') }
 }
 
