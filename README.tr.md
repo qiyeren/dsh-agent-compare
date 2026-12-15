@@ -1,4 +1,4 @@
-[![鲸挑细选: tek bir fikirden dört pomodoro tasarımı; kırmızı domatesli C sürümü seçildi. Ürün illüstrasyonu.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/hero-bilingual.webp)](#demo)
+[![25 dakikalık dört Pomodoro tasarımı. Gülümseyen domatesli C seçili. Temsili görsel.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/hero-bilingual.webp)](#demo)
 
 <div align="center">
 
@@ -7,57 +7,65 @@
 
 # AgentCompare · 鲸挑细选
 
-[![GitHub yıldızları · 583](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
-[![Toplam npm indirme isteği · 542.065](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
+[![GitHub yıldızları · 581](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
+[![Toplam npm indirme isteği · 594.365](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
 [![DSH Market · İş akışı indirme sırası #1](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dsh-market-workflow-download.svg)](https://dshmarket.com/categories/workflow/)
 
-[![dsh.so · Haftalık indirme sırası #7](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
-[![dsh.so · Haftalık yıldız artışı #30](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-stars.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
+[![dsh.so · Haftalık indirme sırası #16](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
+[![dsh.so · Toplam indirme #19](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-total-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
 
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)
-[![Tested on DSH 0.2.1-rc.5 and 0.2.2-rc.1](https://img.shields.io/badge/DSH%20tested-0.2.1--rc.5%20%2F%200.2.2--rc.1-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md)
+[![DSH 0.3.0-rc.1 + rc.2](https://img.shields.io/badge/DSH-0.3.0--rc.1%20%2B%20rc.2-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
 <sub><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md">Ölçüm ve sıralama kaynakları</a></sub>
 
-[中文](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.md) · [English](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.en.md) · [日本語](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ja.md) · [한국어](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ko.md) · [Español](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.es.md) · [Português (Brasil)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.pt-BR.md) · [Français](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.fr.md) · [Deutsch](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.de.md) · **Türkçe**
+[中文](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.md) · [English](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.en.md) · [日本語](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ja.md) · [한국어](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ko.md) · [Español](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.es.md) · [Português (Brasil)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.pt-BR.md) · [Français](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.fr.md) · [Deutsch](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.de.md) · **Türkçe** · [Русский](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ru.md) · [العربية](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ar.md)
 
 **Tek bir fikir. Onu hayata geçirmenin daha fazla yolu.**
 
-**鲸挑细选 · AgentCompare**, [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) için `dsh-agent-compare` olarak kurulan bir karşılaştırma eklentisidir. Ana sohbette tek bir görev gönderin; 2–4 yanıtı, dosyayı veya çalıştırılabilir sayfayı karşılaştırın, ardından fikrinize en uygun sürümü seçip saklayın. Çince ve İngilizce arayüzlerle **DSH Desktop + Web** üzerinde çalışır.
+**鲸挑细选 · AgentCompare**, [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) için **Masaüstü ve Web** eklentisidir. Tek istekle aynı sohbette 2–6 yanıtı, dosyayı veya etkileşimli web sayfasını karşılaştırın. Deneyin, bir sürüm seçin ve projenize uygulamadan önce değişiklikleri inceleyin. Paket adı `dsh-agent-compare`.
 
-<p align="center"><a href="#demo">Gerçek bir karşılaştırma izle</a> · <a href="#install">Desktop veya Web'e kur</a> · <a href="#support">Uyumluluğu kontrol et</a></p>
+<p align="center"><a href="#demo">Karşılaştırmayı izleyin</a> · <a href="#install">Desktop veya Web'e kur</a> · <a href="#support">Uyumluluğu kontrol et</a></p>
 
 <a id="demo"></a>
 <a id="watch-a-whole-big-fat-fish-race"></a>
 
 </div>
 
-## Karşılaştırmayı iş başında görün
+## Karşılaştırmayı izleyin
 
-[![DSH’de iki mağaza sayfası yan yana. Birinde arama yapmak diğerindeki sonuçları değiştirmiyor.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/comparison-preview.gif)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4)
+[![AgentCompare 4.0.0 karşılaştırma kartı](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)
+
+[24 saniyelik demoyu izle](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
+
+**4.0.0** · Kayıt ve ekran görüntüleri, test ortamında örnek verilerle çalışan eklentiyi gösterir. Hız ve maliyet göreve ve sağlayıcıya bağlıdır.
+
+[![Etkileşimli sayfaları karşılaştırın](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)
+
+[![2–6 sürüm ve stil ayarla, çalıştır, dene ve seç, ardından incele ve devam et. Ürün illüstrasyonu.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)
+
+Sürümleri ve stilleri ayarla → paralel çalıştır → dene ve seç → incele ve devam et. İş akışı grafiği bir ürün illüstrasyonudur.
+
+<details>
+<summary>DSH Web’de 3.5.1 tanıtımının tamamını izleyin</summary>
 
 **3.5.1 ile kaydedildi.** Karşılaştırmayı sohbetten başlatın, iki sayfayı da deneyin ve kör seçim yapın. Değişiklikleri inceleyip uygulamayı onaylayın. Daha sonra kaydı geçmişten açıp uygulamayı geri alın. Kayıtta kontrollü yerel adaylar kullanıldı ve bekleme süreleri kesildi.
 
 [Tam gösterim · 26 saniye](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4) · [Kayıt koşulları ve önceki dört sürümlü gösterim](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md)
-
-[![Gerçek DSH arayüzünde kör seçimden önce iki sayfayı yan yana deneyin. İkisi de ortak kontrollerden geçti.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)
-
-Gösterimde iki sürüm var. 2–4 sürüm çalıştırabilir, sayfaları kullanabilir veya Adımlar bölümünde ana uygulamanın bildirdiği etkinlikleri görebilirsiniz.
-
-<details>
-<summary>Dört adım</summary>
-
-[![2–4 sürüm ve stil ayarla, çalıştır, dene ve seç, ardından incele ve devam et. Ürün illüstrasyonu.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)
-
-Sürümleri ve stilleri ayarla → paralel çalıştır → dene ve seç → incele ve devam et. İş akışı grafiği bir ürün illüstrasyonudur.
 
 </details>
 
 <a id="install"></a>
 
 ## Kurulum
+
+> **4.0.0** · Varsayılan komut npm üzerindeki `latest` etiketli sürümü yükler. DSH Web’de 4.0.0 sürümünü yüklemek için paket adının sonuna şunu ekleyin `@4.0.0`
+
+```bash
+npm view dsh-agent-compare version
+```
 
 ### DSH Desktop
 
@@ -66,8 +74,6 @@ Sürümleri ve stilleri ayarla → paralel çalıştır → dene ve seç → inc
 3. Ana mesaj yazma alanının sol altındaki **A|B** düğmesine tıklayın, sürümleri ve stilleri seçin, ardından görevinizi gönderin.
 
 ### Kendi barındırdığınız DSH Web
-
-Arayüz dilleri: DSH Desktop ve Web içinde seçilebilen Basitleştirilmiş Çince ve İngilizce.
 
 Bu komutlar kendi yönettiğiniz bir DSH Web profilini hedefler. Masaüstü uygulamasının `desktop` profili uygulama tarafından yönetilir; onun için Eklentiler sayfasını kullanın.
 
@@ -97,7 +103,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-3.6.5.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
 ```
 
 </details>
@@ -106,13 +112,21 @@ dsh plugin --profile web add ./dsh-agent-compare-3.6.5.tgz
 
 ## İlk karşılaştırmanız
 
+İlk deneme için **A|B** düğmesine basın ve önerilen ayarları kullanın. Mevcut model iki tarzı, temkinli ve cesur, kör seçimle ve sürüm başına 30 dakika sınırıyla dener. Diğer ayarlarda modelleri, tarzları ve kullanımı düzenleyebilirsiniz.
+
+### Göndermeden önce kullanımı kontrol edin
+
+Tahmin yalnızca taslağı kapsar. Dört ASCII karakteri veya başka türden tek karakter yaklaşık bir token sayılır. Bağlam, araçlar ve çıktı eklenir. Önbellek dahil bildirilen toplam kullanım sürüm başına isteğe bağlı eşiğe ulaşınca durdurma isteği gönderilir. Geç bildirimde eşik aşılabilir. Toplam bildirilmezse otomatik durdurma çalışmaz. Maliyet sınırı garanti edilmez.
+
+On bir arayüz dili arasından seçim yapın. Eksik çeviriler İngilizce görünür. Tanılama iletileri özgün dilinde kalır. Aksini belirtmezseniz her sürümden görevin dilinde yanıt ve özet istenir. Dil değişikliği kayıtları etkilemez.
+
 DSH'i yeniden başlattıktan sonra **sohbet yazma alanının sol altındaki A|B** seçeneğini etkinleştirin:
 
 1. Mevcut giriş alanının üzerinde bir ayar şeridi açılır. **Tek model · farklı stiller** (varsayılan, mevcut modeli kullanır) veya **farklı modeller · tek stil** (her sürüm için yapılandırılmış bir model, hepsi aynı stilde) seçeneklerinden birini seçin.
-2. 2, 3 veya 4 sürüm ve kör (blind) veya açık (open) karşılaştırma seçin. Tek modelde her sürüm için bir stil seçin veya tek satırda kendi stilinizi tarif edin. Şerit daha fazla sürümün daha fazla kullanım tükettiğini hatırlatır.
+2. 2–6 sürüm ve kör (blind) veya açık (open) karşılaştırma seçin. Tek modelde her sürüm için bir stil seçin veya tek satırda kendi stilinizi tarif edin. Şerit daha fazla sürümün daha fazla kullanım tükettiğini hatırlatır.
 3. Sürüm başına üretim süresi sınırı (5–120 dakika) ve her sürümün göreceği **ana sohbet bağlamını** seçin: yok, son mesajlaşmalar (varsayılan 3) veya işaretlediğiniz mesajlar. Şerit alacakları sınırlı özeti gösterir ve kırpma varsa bunu belirtir. Ayarlar bu sohbet yeniden açıldığında da korunur.
 4. Görevi özgün yazma alanına yazıp gönderin. Ek bayrak yazmanıza gerek yoktur. Mod değiştirmek yalnızca komut etiketini değiştirir; taslağı, referansları ve ekleri korur. Desteklenmeyen ek gönderimleri ortam tarafından reddedilirken özgün ekler korunur.
-5. Sohbette **yanıtlar, dosyalar veya çalıştırılabilir web sayfaları** içeren kalıcı bir A|B kartı görünür. Canlı sayfalar tıklamayı ve yazmayı destekler. Sohbet zaman çizelgesi olmayan yeni bir sohbette aynı kayıt yazma alanının üzerinde görünür. Uyarlanabilir görünümler doğrudan etkileşimi destekler. Masaüstü/telefon boyutları mevcuttur ve tek bir sürüme odaklanabilirsiniz (kartta 1–4 tuşları, tümü için 0). Üç veya dört sürümde elediklerinizi **Kenara ayır (Set aside)** ile kaldırıp kalanları yan yana getirebilirsiniz. Daha yakından incelemek için kartı genişletin.
+5. Sohbette **yanıtlar, dosyalar veya çalıştırılabilir web sayfaları** içeren kalıcı bir A|B kartı görünür. Canlı sayfalar tıklamayı ve yazmayı destekler. Sohbet zaman çizelgesi olmayan yeni bir sohbette aynı kayıt yazma alanının üzerinde görünür. Uyarlanabilir görünümler doğrudan etkileşimi destekler. Masaüstü/telefon boyutları mevcuttur ve tek bir sürüme odaklanabilirsiniz (kartta 1–6 tuşları, tümü için 0). Üç veya daha fazla sürümde elediklerinizi **Kenara ayır (Set aside)** ile kaldırıp kalanları yan yana getirebilirsiniz. Daha yakından incelemek için kartı genişletin.
 6. Bir sürüm veya **Hiçbiri (None of these)** seçin. Kör seçimde modeller ve stiller açığa çıkar; açık karşılaştırmada baştan görünürler. Kontrollerden geçen proje değişiklikleri için **İncele ve uygula (Review and adopt)**, ayrı bir yazma onayından önce hedefi, farkları ve ön kontrolleri gösterir. Git dışında yeni bir klasöre kaydedilir. Yanıtlar dosya uygulaması gerektirmez. **Sohbete devam et (Continue conversation)**, seçimi ve kurtarma kaydını koruyarak yazma alanına döner.
 
 Örnek seçici daha küçük bir arama-ve-temizleme senaryosu veya tam filtreleme/mobil senaryosu sunar ve seçiminizi hatırlar. Aynı sohbette ilgisiz taslakları koruyarak ayrı bir depo oluşturur; uygulama bu örnek depoyu hedefler. Her sürüm yapılandırılmış gerçek modeli kullanır ve kullanım tüketir. Daha küçük kapsam sabit süre garantisi değildir. [Örnek kapsamı ve zamanlama](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/first-use.md).
@@ -132,6 +146,31 @@ Sonuçlar, seçiminiz, uygulama ve geri alma bu sohbetin belleğine girer. Ardı
 
 ## Arayüz ve deneyim
 
+### Neyi karşılaştırmak istersiniz?
+
+Önizlemeyi kullanmak için **Yalnızca sayfalar**, metinler için **Yalnızca yanıtlar** görünümünü seçin. Masaüstünde iki sütunu ayrı ayrı kaydırabilirsiniz. Dar ekranlarda sayfa bir bütün olarak kayar.
+
+[![Yanıtları yan yana okuyun](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)
+
+Bir sürüm başarısız olursa aşamayı, sonraki adımı ve kalan dosyaları kontrol edin. Kör seçim açıklanana kadar kimlik bilgileri gizlenir.
+
+Yapılandırma veya ortam değişkeni konum belirtmiyorsa **Diğer ayarlar → Kopya konumu** bölümünü açın. Yeni konum için mevcut ve boş bir yerel klasörün mutlak yolunu girin. DSH’yi tamamen kapatıp açın. Eski kayıtlar ilk klasörde kalır.
+
+<details>
+<summary>Galeri ve kayıt ayrıntıları</summary>
+
+[![Karşılaştırma ayarları](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)
+
+[![Hata aşaması ve sonraki adımlar](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)
+
+[![İngilizce arayüzde sonuçlar](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)
+
+[![Karşılaştırma geçmişi](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)
+
+</details>
+
+[Galeri ve kayıt ayrıntıları](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/storefront-gallery.md)
+
 Telefonda modu, sürüm sayısını ve kör ya da açık karşılaştırmayı seçin. Projeyi ve paylaşılan bağlamı kontrol edip sohbete yazın. Stiller, süre sınırları ve yerleşik örnek için Daha fazla ayar'ı açın. Bir karşılaştırmaya geri döndüğünüzde ayarları açmak önceki sonucu katlar. Aynı sayfalar ve taslakla devam etmek için yeniden açın.
 
 Kısa pencerelerde taslak ve Gönder düğmesi görünür kalırken ayarlar panelini kaydırabilirsiniz. Alçak yatay pencerelerde seçenekleri değiştirmek için Ayarları genişlet'i kullanın.
@@ -141,6 +180,10 @@ Kısa pencerelerde taslak ve Gönder düğmesi görünür kalırken ayarlar pane
 Geniş ekranda canlı ön izlemeleri aynı başlangıç yüksekliğine getirmek için Sayfaları hizala'yı seçin. Özgün düzeni geri yüklemek için tekrar seçin. Ön izlemeye yazılan her şey yerinde kalır.
 
 Mobilde stili renk örneğinden seçin. Masaüstünde her sürümün az önce ne yaptığını görmek için adımları açın. Kör karşılaştırmalar seçiminizden sonra modeli ve stili gösterir. Değişiklikleri uygulamadan önce her dosyayı satır numaralarıyla inceleyin.
+
+- **En son adımla başlayın.** Kart başlığı üretim sırasında en son eylemi gösterir. Kaydedilen düşünceleri, araç çağrılarını ve mevcut süreleri okumak için Adımlar'ı açın.
+
+Adımlar yalnızca model ve ortamın sağladığı bilgileri içerir. Uzun kayıtlar başını ve sonunu korur; kısaltılan metinler işaretlenir ve kör seçimden önce stil adları maskelenir. Balinanın su seviyesi bir kalite puanı veya kesin tamamlanma yüzdesi değil, bir işlem aşamasını temsil eder.
 
 <details>
 <summary>3.3.0 arayüzünü görün</summary>
@@ -152,39 +195,6 @@ Mobilde stili renk örneğinden seçin. Masaüstünde her sürümün az önce ne
 ![Koyu modda dört adımlık rehber](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/ui-3.3/guide-dark.webp)
 
 </details>
-
-- **DSH ile uyumlu çizgiler.** Ayarlar, adaylar ve inceleme DSH'nin kendi arka planı üzerinde düz durur; her biri tek bir ince çizgiyle çevrilidir. Ana eylemler açık mavi bir ton taşır, seçilen sürüm ise daha belirgin mavi bir çerçeveyle gösterilir. Azaltılmış hareket etkinken seçimler ve açıklamalar doğrudan geçiş yapar.
-- **Kocaman bir Balina size eşlik eder.** Her sürüm için mavi bir DeepSeek balinası ilerledikçe mavi suyla dolar, iki ışık kenarını izler. Başının üstünde düşünceler yükselir; dürttüğünüzde yanıt verir, dürtmeye devam ederseniz döner, sallanır ve su sıçratır.
-- **En son adımla başlayın.** Kart başlığı üretim sırasında en son eylemi gösterir. Kaydedilen düşünceleri, araç çağrılarını ve mevcut süreleri okumak için Adımlar'ı açın.
-- **Yanıt ve sonuç yan yana.** Bir yanıt tek başına durur; bir sayfa kartı yanıtıyla paylaşır ve odaktayken yanıt sayfanın solunda yer alır.
-- **A–D için dört mavi tonu.** Kör karşılaştırmada yalnızca A–D görürsünüz; stiller ve modeller seçimin ardından kartlar boyunca geçen bir ışık dalgasıyla açığa çıkar.
-- **Çalıştığını anlamak kolay.** Çalışan bir karşılaştırmanın etrafında iki kuyruklu yıldız yarışır ve her sayfa başladığı anda kullanılabilir.
-- **Masaüstü, tarayıcı ve telefon genişlikleri**, Çince ve İngilizce arayüzlerle.
-
-Adımlar yalnızca model ve ortamın sağladığı bilgileri içerir. Uzun kayıtlar başını ve sonunu korur; kısaltılan metinler işaretlenir ve kör seçimden önce stil adları maskelenir. Balinanın su seviyesi bir kalite puanı veya kesin tamamlanma yüzdesi değil, bir işlem aşamasını temsil eder.
-
-[![Gerçek arayüz animasyonu: dolan balinalar, düşünce balonları, tekrarlı dürtme etkileşimleri ve canlı adımlar.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/whale-closeup.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/whale-closeup.webp)
-
-<p align="center"><sub>Balina yakın çekimi: kontrollü adaylar; betikli model izlenebilmesi için adım başına 9 sn bekler; kırpılmış, diğer bölümler özgün hızındadır.</sub></p>
-
-[![Gerçek DSH arayüzünde uygulamayı onaylamadan önce dosya değişikliklerini inceleyin.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)
-
-Odaktayken yanıt sayfanın yanında durur. Seçim gerekçelerini saklayın, değişiklikleri kaydedin veya inceleyin, ardından aynı sohbete dönün.
-
-<details>
-<summary>Daha fazla gerçek görünüm: yanıtlar, ayarlar, İngilizce ve telefon genişliği</summary>
-
-[![Gerçek DSH arayüzünde bir A/B karşılaştırmasına ilk sohbetinden dönün.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)
-
-[![Gerçek DSH arayüzünde aday sayısını, stilleri ve sohbet bağlamını ayarlayın.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)
-
-[![Gerçek İngilizce arayüz: yan yana üç yanıt, B gerekçelerle seçilmiş.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)
-
-<p align="center"><a href="https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/14-phone-answer.webp"><img src="https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/14-phone-answer.webp" width="260" alt="Gerçek 390 piksel İngilizce arayüz: yanıt sonuçları ve Sohbete devam et eylemi."></a></p>
-
-</details>
-
-[Daha fazla gerçek görünüm: yanıtlar, ayarlar, İngilizce ve telefon genişliği](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/storefront-gallery.md)
 
 <a id="tasks"></a>
 <a id="what-it-is-for"></a>
@@ -202,11 +212,11 @@ Odaktayken yanıt sayfanın yanında durur. Seçim gerekçelerini saklayın, de�
 
 Kalitenin kullanarak değerlendirildiği ve testlerin yalnızca bir şeyin teslim edilip edilmediğini söyleyebildiği arayüz ve etkileşim görevleri: arama ve filtreler, form akışları, açılış sayfaları, pano düzenleri, bileşen yenilemeleri. Tek bir doğru yanıtı olan hata düzeltmeleri ve yeniden düzenlemeler için tek ajan + testler daha uygundur.
 
-Her iki mod da kör veya açık olarak 2–4 sürüm çalıştırır:
+Her iki mod da kör veya açık olarak 2–6 sürüm çalıştırır:
 
 | Mod | Her sürüm için aynı | Farklı |
 |---|---|---|
-| Tek model · farklı stiller (varsayılan) | model, görev, kabul | stil (varsayılan olarak iki için Conservative + Bold, üç için + Minimal, dört için + Vibrant) |
+| Tek model · farklı stiller (varsayılan) | model, görev, kabul | stil (varsayılan olarak iki için Conservative + Bold, üç için + Minimal, dört için + Vibrant, beş için + Polished, altı için + Friendly) |
 | Farklı modeller · tek stil | görev, kabul, stil (varsayılan Balanced) | model (sürüm başına DSH'te yapılandırılmış bir model, tekrarsız) |
 
 <a id="styles"></a>
@@ -226,7 +236,7 @@ Her iki mod da kör veya açık olarak 2–4 sürüm çalıştırır:
 
 Özel stil en fazla 120 karakterlik tek satırlık bir açıklamadır. Her sürüme stil açıklaması olarak verilir ve görevi ya da kuralları değiştiremez. Bir stil birden fazla kez seçilebilir; bu, aynı özeti birkaç kez çalıştırır.
 
-Kör karşılaştırma seçilen stilleri başlangıçta A–D arasında karıştırır ve seçimden sonra açıklar. Açık karşılaştırma onları A–D sırasıyla tutar ve karşılaştırırken gösterir.
+Kör karşılaştırma seçilen stilleri başlangıçta A–F arasında karıştırır ve seçimden sonra açıklar. Açık karşılaştırma onları A–F sırasıyla tutar ve karşılaştırırken gösterir.
 
 </details>
 
@@ -274,7 +284,7 @@ Kör karşılaştırma seçilen stilleri başlangıçta A–D arasında karışt
    - Kilit dosyası olan, kök kurulum betiği ve yerel paketi bulunmayan bir npm projesinde temel noktanın manifestosu, sürümler üretilirken koşuma özel bir klasörde (`~/.dsh/agent-compare/d/<run>`) aynı dondurulmuş komutla bir kez kurulur. Manifesto dosyaları (`package.json`, kilit dosyası, `.npmrc`) bayt bazında aynı olan bir sürüm yeniden kurmak yerine bu sonucun kendi kopyasını alır; diğerleri eskisi gibi kurar. Tüm sürümler doğrulandığında klasör silinir.
    - Yukarıdaki derleme çıktısı sırası Vite'ı tanımlar. Diğer Node projeleri kendi geçerli betiklerini kullanır; düz statik sayfalar kurulum veya derleme gerektirmez. Yanıtlar ve dosyalar, çalıştırılmamış kontrolleri geçmiş gibi göstermeden içeriklerine göre karşılaştırılabilir.
 7. **Karar (Verdict)** — uygulama için hatasız ve zaman aşımısız kayıtlı kontroller, değişmemiş doğrulama tanımları ve mühürlü ağaçla eşleşen doğrulanmış bir ağaç gerekir. Çalıştırılmamış bir betikli sayfa kabulü doğrudan uygulamayı engeller. Atlanan temel sayfa yükleme kontrolü doğrulanmış bir kontrol değil, açık bir uyarı olarak kalır. Bağımlılık değişiklikleri ve eksik kilit dosyaları da bildirilir.
-8. **Seçim (Pick)** — 2–4 kart yanıtları, dosyaları veya bir sayfa mevcutsa bağımsız iframe'lerle canlı sayfaları gösterir. Kör karşılaştırmalar onları A–D olarak etiketler ve başlangıçta stilleri karıştırır; seçim stilleri, gerçek modelleri ve mevcut kullanımı açığa çıkarır. Açık karşılaştırmalar bunları baştan gösterir. Geçerli kontrol sonuçları seçiminizin kontrollerin öne çıkardığıyla eşleşip eşleşmediğini gösterir.
+8. **Seçim (Pick)** — 2–6 kart yanıtları, dosyaları veya bir sayfa mevcutsa bağımsız iframe'lerle canlı sayfaları gösterir. Kör karşılaştırmalar onları A–F olarak etiketler ve başlangıçta stilleri karıştırır; seçim stilleri, gerçek modelleri ve mevcut kullanımı açığa çıkarır. Açık karşılaştırmalar bunları baştan gösterir. Geçerli kontrol sonuçları seçiminizin kontrollerin öne çıkardığıyla eşleşip eşleşmediğini gösterir.
 9. **Uygulama (Adopt)** (yalnızca uygulanabilir adaylar için):
    - Çalışma ağacınızın alacağı kesin ağacı hesapla: mevcut dosyalarınız artı adayın dokunduğu yollar. Temel noktadan bu yana o yollardan herhangi birini düzenlediyseniz dur — hiçbir şey yazılmaz.
    - Bu arada başka dosyaları değiştirdiyseniz o birleşimi tam kabulle geçici bir kopyada **prova et**; başarısız olursa dur — hiçbir şey yazılmaz.
@@ -436,62 +446,24 @@ Bkz. [CONTRIBUTING.md](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-c
 
 ## Yenilikler
 
-**3.6.5** · Bir Node projesi npm, pnpm veya Yarn bulamadığında A|B ayarları tek tıkla özel bir Node.js 24.23.0 kurabilir ve önce sürümü ve klasörü gösterir; paket yöneticisi sistemde bulunan projeler eskisi gibi çalışır. Karşılaştırma paneli DSH ile uyumlu çizgilerle çizilir ve ana eylemler açık mavi bir ton taşır. Katkıları için @Ares-hl'e teşekkürler.
+**4.0.0** · Önerilen ayarlarla altı sürüme kadar karşılaştırın ve sayfalarla yanıtlar arasında geçiş yapın. Kullanım tahmini, bağımsız kaydırma, on bir arayüz dili, hata yardımı ve kopya klasörü ayarı eklendi.
 
-**3.6.1** · Bir karşılaştırma başlayamadığında A|B ayar çubuğu nedenini gösterir; taslak artık hiçbir mesaj olmadan kalmaz. Yerleşik örnek ve paketlenmiş yerel bağımlılıkları olan projeler bağımlılıkları önceden kurar; sayfa zaten hata verdiyse sayfa doğrulaması beklemeyi bırakır. Sürekli hata veren bir model hizmeti açıkça belirtilir ve otomatik yeniden denemeler gösterilir. Silinen veya taşınan bir projenin kopyaları kopya alanından serbest bırakılabilir; geçmiş bu karşılaştırmaları işaretler.
+**3.7.1** · DSH 0.3.0-rc.1 desteği eklendi. Boş bir sohbette başlattığınız A|B karşılaştırmasını kenar çubuğundan yeniden açabilirsiniz. Kopyalar panelinden geçerli dizin yolunu kopyalayabilirsiniz. Kök dizinde HTML yoksa ve alt dizinlerde tek bir `index.html` varsa önizleme, göreli yollarla tanımlanan stil ve betikleri de yükler.
 
-**3.5.1** · Sunucu boş yanıt veya hata sayfası döndürdüğünde karşılaştırma paneli nasıl devam edeceğinizi gösterir. Karşılaştırma modunu hızlıca değiştirdiğinizde geciken model listeleri ve hatalar son seçiminizi etkilemez. Geçmiş listesi kaydedilen, geri alınan ve işlem gerektiren sonuçları doğrudan gösterir.
-
-**3.4.1** · Karşılaştırmaları ilk klasör adıyla veya projenin tam yoluyla bulun. Uzun yollar yazma alanının üzerinde tek satırda gösterilir. Kopyalamak için yolu açabilirsiniz. Seçtiğiniz bir mesaj değiştirilir veya silinirse göndermeden önce yeniden seçin. Uzun alıntıların başı ve sonu korunur. Dosyalar arasında geçiş yaparken yalnızca seçili dosya görünür. Yanıtları ve kod bloklarını karşılaştırma penceresinden kopyalayabilirsiniz.
-
-**3.3.1** · Aday sonuçları hâlâ beklemedeyken programatik durum okumaları artık çalışıyor. Yazma alanı meşgulse rehber taslağınızı korur ve yeniden denemenize izin verir.
-
-**3.3.0** · Stil renk örnekleri, aşama ifadeleri, satır satır inceleme ve tarihe göre gruplanmış geçmiş.
-
-**3.2.1** · Sayfa metni kontrolleri işlenen geri bildirim için beş saniyeye kadar bekler. Kuyruğa alınan sonuçlar güncelleme sırasıyla, sohbet adımı başına en fazla beş adet olacak şekilde özgün sohbetlerine ulaşır.
-
-**3.2.0** · Mobil ayarlar artık iki düzeyde açılıyor ve geniş ekranlarda canlı sayfalar hizalanabiliyor. Sekiz rehberin tamamı demodan doğrudan kuruluma ve ilk karşılaştırmaya yönlendiriyor.
-
-<details>
-<summary>3.1.1 ve önceki sürümlerdeki değişiklikler</summary>
-
-**3.1.1:** Çince uyumluluk girdisi tam rehberi yansıtır. Çevrimdışı bir kontrol, npm'in gerçek arşivden seçtiği README'yi doğrulayarak bir bölüm dizininin paket açılış sayfası olmasını önler. Karşılaştırma ve uygulama davranışı değişmemiştir.
-
-**3.1.0 yenilikleri:**
-- **Adımlar, canlı ve sonrasında.** Her sürümün başından itibaren model ve ortamın sağladığı düşünceleri, araç çağrılarını ve yanıtları gösteren bir **Adımlar (Steps)** düğmesi bulunur. En yeni üç adımı çalışırken balinanın altında da akar. Uzun kayıtlar ilk 40 ve son 280 öğeyi korur; atlamaları veya kısaltılan metinleri işaretler. Kör seçimden önce bir stili adlandıran sözcükler ▒▒ olarak görünür.
-- **Yanıt, doğrudan gösterilir.** Yalnızca yanıt veren bir sürüm yalnızca yanıtını gösterir. Sayfa oluşturan veya dosya yazan bir sürüm yanıtını aynı konumda gösterir: yan yanayken sayfanın üstünde, o sürüm odaktayken sayfanın solunda. Yanıt, sürüm biter bitmez sayfasından önce görünür.
-- **Sayfalar doğrudan gösterilir.** Statik sayfalar, masaüstü uygulamasının durdurması gereken ayrı bir süreç olmadan eklentinin kendisi tarafından sunulur ve ön izleme hazır olduğunda etkileşimlidir. HTML dosya sonuçları da kaynak kodu tek tık uzaklıkta olacak şekilde yalıtılmış bir sayfada açılabilir.
-- **Sonuçlar daha erken.** Tamamlanma, diğer eklentilerin tüm oturumu serbest bırakmasını beklemeden bir sürümün sırası kuyrukta hiçbir şey kalmadan bittikten sonra onaylanır. Bu, kayıtlı test ortamında 0,35–0,6 saniye sürdü; eski arka ucun masaüstü vakaları 41–44 saniye sürüyordu. Uygun npm projeleri sürümler çalışırken değişmemiş her manifesto için bağımsız bir kopyayla dondurulmuş bir kurulum hazırlayabilir; diğer sürümler normal kurulumlarını kullanır; kontroller paralel çalışır ve sunulan bir sayfa hemen kullanılabilir. Kontrollü kayıt düzeneğinde dört Vite sayfası yaklaşık 24–30 saniye sürdü. Bu ölçümler başka modeller veya makineler için süre garantisi değildir.
-- **Beklemek eğlenceli.** Çalışan her sürüm DeepSeek'in mavi balina logosunu gösterir; başta soluktur ve sürüm ilerledikçe mavi suyla dolar, iki ışık kenarında dolaşır. Ara sıra başının üstünde bir düşünce yükselir: ne yaptığı, bir fikir veya onu dürtmeye bir davet. Her adımda su püskürtür ve imlece döner; art arda dürtmeler her seferinde yeni bir satırla zıplamasını, dönmesini, sallanmasını ve su sıçratmasını sağlar. Yavaşça akan mavi ışık üzerinde çalışan bir karşılaştırmanın etrafında iki kuyruklu yıldız yarışır (eski motorlar için yedek bulunur; azaltılmış hareket onları sabit tutar).
-- **A–D için dört mavi.** Sürüm etiketleri dört farklı mavi tonundadır.
-- **DSH'i yeniden başlatma hatırlatıcısı.** DSH bir eklentinin yeni arayüzünü hemen değiştirir ancak başlangıçta yüklediği arka ucu çalıştırmaya devam eder. İkisi farklı olduğunda AgentCompare, adımları ve yanıtları sessizce kaçırmak yerine DSH'ten çıkıp yeniden açmanızı ister.
-- **Çince bir ad.** Resmi Çince adı 鲸挑细选; takma adı 大肥鱼赛马'dır.
-- **Tek başına yayınlanmayan 2.1.0'ı da içerir:** selamlamalar ve sorular sayfa gerektirmeden yanıt olarak karşılaştırılabilir; daha parlak, daha net sıvı cam, daha hafif düğmeler ve kayan kontroller; her iki temada da test edilen 21 arayüz durumundaki metinler en az 4,5:1 kontrast ölçtü.
-
-**2.0.0 yenilikleri:**
-- **Yeni mavi sıvı cam arayüzü.** Cam panellerin arkasında kutup ışıkları ve yıldız tozu, seçenekler arasında kayan cam mercek ve sıvı ilerleme; seçim yaptığınızda bir ışık patlaması ve açıklamada bir ışık dalgası. Koyu mod, azaltılmış hareket ve yüksek kontrast modu desteklenir.
-- **Neden kazandığını söyleyin.** Seçimden sonra birkaç gerekçeye dokunun (düzen, görünüm ve renk, kullanım hissi…) veya bir satır ekleyin; ana sohbetteki sonraki değişiklikler bu güçlü yönleri korur.
-- **Hızlı setler.** Tek dokunuşla sürüm sayısını ve stillerini ayarlar: Klasik çift, Üç görünüm, Üç öncelik, Dört yön.
-- **Stillerle 2–4 sürüm.** Sekiz ön ayar veya tek satırlık özel stil; farklı modeller tek bir stili paylaşabilir.
-- **Kör veya açık karşılaştırma.** Her sürümü deneyin, kenara ayırın ve geri getirin; odaklanmak için 1–4, tümünü göstermek için 0 kullanın.
-- **Yanıtlar, dosyalar ve canlı sayfalar.** Biçimlendirilmiş Markdown okuyun ve yanıtları, kodu, dosya içeriklerini veya kaydedilen yolları kopyalayın. Seçiminiz açıkça işaretlenir.
-- **Sohbette kalın.** Karşılaştırmalar, seçimler, uygulama ve geri alma mevcut sohbetin belleğine girer, böylece çalışmaya devam edebilirsiniz.
-- **Desktop + Web, Çince + İngilizce.** Yapılandırılmış modelleri yeniden kullanın; geri alma ve kurtarma desteğiyle uygulamayı onaylamadan önce değişiklikleri inceleyin.
-
-1.3.0'dan beri depo alt klasörleri, Vite olmayan Node projeleri ve statik siteler dahil herhangi bir klasör çalışır; yanıtlar ve dosyalar da karşılaştırılabilir. Kapsam ve sınırlar için [değişiklik günlüğüne](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CHANGELOG.md#200) bakın.
-
-</details>
+[Tüm sürüm notları](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CHANGELOG.md)
 
 <details>
 <summary>Adı hakkında</summary>
 
-Çince adı **鲸挑细选** (*jīng tiāo xì xuǎn*), "özenle seçilmiş" anlamına gelen 精挑细选 ifadesiyle bir kelime oyunudur; burada 鲸 balina demektir: 2–4 DeepSeek balinası aynı görevi üstlenir ve siz en iyisini saklarsınız. Takma adı ise **大肥鱼赛马**, yani "Koca Şişman Balık yarışı"dır: Çinli kullanıcılar DeepSeek'in balinasına Koca Şişman Balık der ve burada birkaçı aynı pistte yarışırken kazananı siz belirlersiniz.
+Çince adı **鲸挑细选** (*jīng tiāo xì xuǎn*), "özenle seçilmiş" anlamına gelen 精挑细选 ifadesiyle bir kelime oyunudur; burada 鲸 balina demektir: 2–6 DeepSeek balinası aynı görevi üstlenir ve siz en iyisini saklarsınız. Takma adı ise **大肥鱼赛马**, yani "Koca Şişman Balık yarışı"dır: Çinli kullanıcılar DeepSeek'in balinasına Koca Şişman Balık der ve burada birkaçı aynı pistte yarışırken kazananı siz belirlersiniz.
 
 </details>
 
 ## Lisans
 
 MIT
+
+Sorun bildiren, deneyen, tasarlayan, çeviren veya kod katkısı sunan herkese teşekkürler. [Katkıda bulunanlar ve katkıları · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
 
 <!-- project-growth:start -->
 

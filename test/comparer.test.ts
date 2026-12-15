@@ -252,6 +252,8 @@ describe.concurrent('comparison run', () => {
     const { comparer, runId, done } = await setup({ A: async () => {} }, { silent: 'A' })
     try {
       expect(done.candidates[0]).toMatchObject({ stage: 'failed', error: { stage: 'sealing', message: expect.stringContaining('没有改动任何文件') } })
+      await expect(comparer.salvage(runId, 'A')).rejects.toThrow(/副本可能有改动/)
+      expect((await comparer.get(runId))?.candidates[0]?.error).toEqual(done.candidates[0]!.error)
       expect(done.candidates[0]!.result).toBeUndefined()
       expect(done.candidates[1]!.stage).toBe('ready')
     } finally { await comparer.cleanup(runId) }
@@ -318,15 +320,17 @@ describe.concurrent('comparison run', () => {
     const gate = new Promise<void>(resolve => { release = resolve })
     const runner: AgentRunner = { isolation: 'own-root', async run(request) {
       if (request.label !== 'B') return delegate.run(request)
+      request.onUsage?.(800)
       entered()
       const result = await delegate.run(request)
+      request.onUsage?.(1200) // A late usage signal must not reclassify manual cancellation.
       // Cancellation is requested, but this candidate has not acknowledged
       // its final exit. Keep "stopping" until that acknowledgement arrives.
       await gate
       return result
     } }
     const comparer = new Comparer({ prepareProjectProcess: prepareFixtureProcess, store, runner, version: 'test', browserChecks: false })
-    const r = await comparer.start({ repo, task: 't', assignment: 'fixed' })
+    const r = await comparer.start({ repo, task: 't', assignment: 'fixed', tokenBudget: 1000 })
     try {
       await generating
       const stopping = await comparer.cancel(r.runId, 'B')
@@ -334,6 +338,7 @@ describe.concurrent('comparison run', () => {
       release()
       const done = (await comparer.wait(r.runId))!
       expect(done.candidates[1]!.stage).toBe('cancelled')
+      expect(done.candidates[1]!.generation?.ended).not.toBe('token-budget')
     } finally { release(); await comparer.cleanup(r.runId) }
   }, T)
 })

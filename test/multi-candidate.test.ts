@@ -1,5 +1,5 @@
 /**
- * Three and four candidates with chosen styles, blind and open: every
+ * Multiple candidates with chosen styles, blind and open: every
  * candidate runs and is served, labels follow the order, a blind comparison
  * hides and shuffles identities, an open one shows them in the chosen order,
  * and any candidate can be picked, saved or adopted.
@@ -124,11 +124,71 @@ describe('more than two candidates', () => {
     } finally { await c.dispose() }
   }, T)
 
-  it('refuses a count outside 2–4, mismatched styles and repeated models', async () => {
+  it('applies each token threshold independently while keeping written work and all six slots', async () => {
+    const store = new RunStore(await tmp('ac-limit-home'))
+    const folder = await tmp('ac-limit-folder')
+    const prompts: AgentRunRequest[] = []
+    const writePage = pages(prompts)
+    const runner: AgentRunner = {
+      isolation: 'own-root',
+      async run(req) {
+        const result = await writePage.run(req)
+        if (req.label === 'A') req.onUsage?.(5000)
+        if (req.label === 'B') req.onUsage?.(undefined)
+        if (req.label === 'C') req.onUsage?.(4000)
+        if (req.label === 'D') req.onUsage?.(4999)
+        if (req.label === 'E') req.onUsage?.(5100)
+        const totalTokens = req.label === 'F' ? 6000 : req.label === 'A' ? 5000 : req.label === 'E' ? 5100 : 4999
+        return { ...result, stopReason: req.signal.aborted ? 'aborted' : 'completed',
+          usage: req.label === 'B' ? { kind: 'unknown', reason: 'no usage' } : { kind: 'reported', totalTokens } }
+      },
+    }
+    const c = new Comparer({ store, runner, version: 'test', prepareProjectProcess: prepareFixtureProcess, browserChecks: false })
+    try {
+      const started = await c.start({ repo: folder, task: 'build a page', candidates: 6, tokenBudget: 5000 })
+      const done = (await c.wait(started.runId))!
+      expect(done.state).toBe('judging')
+      expect(done.candidates.map(x => x.label)).toEqual(['A', 'B', 'C', 'D', 'E', 'F'])
+      expect(done.candidates.every(x => x.stage === 'ready' && x.candidateCommit && x.verdict?.eligible)).toBe(true)
+      expect(done.candidates.map(x => x.generation?.ended)).toEqual(['token-budget', 'completed', 'completed', 'completed', 'token-budget', 'completed'])
+      expect(prompts.filter(p => p.signal.aborted).map(p => p.label).sort()).toEqual(['A', 'E'])
+      expect(publicView(done).candidates.map(x => x.tokenStatus)).toEqual(['reached', 'unknown', undefined, undefined, 'reached', 'reached'])
+      expect((await store.load(done.runId))?.budget.tokenBudget).toBe(5000)
+      await c.choose(done.runId, 'E')
+      const final = await c.choose(done.runId, 'F')
+      expect(final.choice).toMatchObject({ pick: 'F', initialPick: 'E' })
+      const adopted = await c.adopt(done.runId, 'folder')
+      expect(await readFile(path.join(adopted.adoption!.exportPath!, 'index.html'), 'utf8')).toMatch(/<h1>/)
+      expect(prompts).toHaveLength(6)
+      expect((await store.load(done.runId))?.choice).toMatchObject({ pick: 'F', initialPick: 'E' })
+      const plan = await c.copyCleanupPlan(done.runId)
+      expect(plan.allowed, plan.reasons.join('；')).toBe(true)
+      expect(plan.resources.map(item => item.label).sort()).toEqual(['A', 'B', 'C', 'D', 'E', 'F'])
+      const released = await c.releaseCopies(done.runId, plan.token)
+      expect(released.copiesReleasedAt).toEqual(expect.any(Number))
+      expect(done.candidates.every(candidate => candidate.dir && !existsSync(candidate.dir))).toBe(true)
+      expect(released.candidates.every(candidate => candidate.patchFile && existsSync(candidate.patchFile))).toBe(true)
+      expect(await readFile(path.join(adopted.adoption!.exportPath!, 'index.html'), 'utf8')).toMatch(/<h1>/)
+    } finally { await c.dispose() }
+  }, T)
+
+  it('rejects an invalid threshold or an incapable runner before starting', async () => {
+    const folder = await tmp('ac-budget-refuse')
+    const calls: AgentRunRequest[] = []
+    const c = new Comparer({ store: new RunStore(await tmp('ac-budget-reject-home')), version: 'test',
+      prepareProjectProcess: prepareFixtureProcess, runner: { ...pages(calls), isolation: 'shared-root' } })
+    try {
+      await expect(c.start({ repo: folder, task: 'x', tokenBudget: -1 })).rejects.toThrow(/token/)
+      await expect(c.start({ repo: folder, task: 'x', tokenBudget: 5000 })).rejects.toThrow(/不支持用量控制/)
+      expect(calls).toHaveLength(0)
+    } finally { await c.dispose() }
+  })
+
+  it('refuses a count outside 2–6, mismatched styles and repeated models', async () => {
     const folder = await tmp('ac-multi-refuse')
     const c = await comparer([])
     try {
-      await expect(c.start({ repo: folder, task: 'x', candidates: 5, strategies: styles({ id: 'bold' }, { id: 'bold' }, { id: 'bold' }, { id: 'bold' }, { id: 'bold' }) })).rejects.toThrow(/2 到 4/)
+      await expect(c.start({ repo: folder, task: 'x', candidates: 7, strategies: styles({ id: 'bold' }, { id: 'bold' }, { id: 'bold' }, { id: 'bold' }, { id: 'bold' }) })).rejects.toThrow(/2 到 6/)
       await expect(c.start({ repo: folder, task: 'x', candidates: 3, strategies: styles({ id: 'bold' }, { id: 'lean' }) })).rejects.toThrow(/3 个版本各选一种风格/)
       await expect(c.start({ repo: folder, task: 'x', mode: 'cross-model', routes: [{ provider: 'p', model: 'm' }, { provider: 'p', model: 'm' }, { provider: 'q', model: 'n' }] })).rejects.toThrow(/互不相同/)
     } finally { await c.dispose() }

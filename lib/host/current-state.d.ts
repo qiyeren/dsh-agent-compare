@@ -26,7 +26,5 @@ interface Dependencies {
     latest(sessionId: string): Promise<RunRecord | undefined>;
     warn(message: string): void;
 }
-/** Resolve current facts in this agent's prompt assembly. No inbox messages or
- * steps are created, and other modules' prompt contributions stay intact. */
 export declare function withCurrentComparisonState(context: AssemblyContext, next: () => Promise<ComparisonAssembly>, deps: Dependencies): Promise<ComparisonAssembly>;
 export {};

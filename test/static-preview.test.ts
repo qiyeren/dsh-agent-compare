@@ -56,6 +56,25 @@ const hostRequest = (port: number, host: string | string[] | undefined, forwarde
 describe('static preview', () => {
   // The same authority rules hold in this process and in the helper fallback.
   for (const [where, start] of [['in this process', startStaticPreview], ['through the helper', startStaticHelperPreview]] as const) {
+    it(`opens nested pages at their own URL and keeps relative resources inside the copy (${where})`, async () => {
+      const { root, outside, linked } = await staticFixture()
+      const name = 'test 1 #50%'
+      await mkdir(path.join(root, name))
+      await writeFile(path.join(root, name, 'index.html'), '<link rel="stylesheet" href="./style.css"><script src="../app.js"></script>')
+      await writeFile(path.join(root, name, 'style.css'), 'body{color:green}')
+      await writeFile(path.join(root, 'app.js'), 'window.ready = true')
+      const preview = await start(root, `${name}/index.html`, { timeoutMs: 30_000 })
+      try {
+        const url = new URL(preview.url)
+        expect(url.pathname).toBe('/test%201%20%2350%25/index.html')
+        expect((await text(url.href)).body).toContain('./style.css')
+        expect((await text(new URL('./style.css', url).href)).body).toBe('body{color:green}')
+        expect((await text(new URL('../app.js', url).href)).body).toBe('window.ready = true')
+        if (linked) expect((await text(new URL('../link.txt', url).href)).status).toBe(404)
+        expect((await text(new URL(`/%2e%2e%2f${encodeURIComponent(path.basename(outside))}%2fsecret.txt`, url).href)).status).toBe(404)
+      } finally { await preview.stop() }
+    }, T)
+
     it(`serves only its assigned browser authority and explicit local aliases (${where})`, async () => {
       const root = await tmp('ac-static-authority')
       await writeFile(path.join(root, 'index.html'), 'private preview fixture')

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFile, readdir } from 'node:fs/promises'
-import { currentLocale, languagePreference, localeSnapshot, setLanguagePreference, subscribeLocale, t, translatedDiagnostic } from '../src/client/i18n.ts'
+import { currentLocale, deviceLocale, interfaceLanguages, languagePreference, localeSnapshot, setLanguagePreference, subscribeLocale, t, translatedDiagnostic } from '../src/client/i18n.ts'
 import { messages } from '../src/client/messages.ts'
+import { additionalLanguages, translations } from '../src/client/locales.ts'
 
 const KEY = 'agent-compare.interface-language.v1'
 let storage: Map<string, string>, events: EventTarget
@@ -22,6 +23,53 @@ describe('interface language', () => {
     expect(storage.get(KEY)).toBe('en')
     setLanguagePreference('auto'); expect(currentLocale()).toBe('zh-CN')
     expect(languagePreference()).toBe('auto')
+  })
+  it('matches regional settings in priority order and uses English when none match', () => {
+    expect(deviceLocale(['it-IT', 'ko-KR', 'ja'])).toBe('ko')
+    expect(deviceLocale(['ar-EG', 'en'])).toBe('ar')
+    expect(deviceLocale(['ru_RU'])).toBe('ru')
+    expect(deviceLocale(['PT_pt'])).toBe('pt-BR')
+    expect(deviceLocale(['zh-Hant-TW'])).toBe('zh-CN')
+    expect(deviceLocale(['en-GB', 'fr'])).toBe('en')
+    expect(deviceLocale(['unrecognized'])).toBe('en')
+    expect(deviceLocale([])).toBe('en')
+    expect(() => setLanguagePreference('constructor' as 'auto')).toThrow('Unsupported interface language')
+  })
+  it.each(interfaceLanguages)('preserves typed values, unknown diagnostics and whitespace in %s', locale => {
+    vi.stubGlobal('navigator', { languages: [locale] })
+    expect(currentLocale()).toBe(locale)
+    setLanguagePreference(locale)
+    expect(languagePreference()).toBe(locale)
+    expect(storage.get(KEY)).toBe(locale)
+    const raw = '<strong>日本語 {1} C:\\Work\\src & español</strong>'
+    const label = t('候选 {0}', { 0: raw })
+    expect(label).toContain(raw)
+    expect(t(' \n候选 {0}\t', { 0: raw })).toBe(' \n' + label + '\t')
+    expect(translatedDiagnostic('ENOSPC: cannot write 中文')).toBe(locale === 'zh-CN' ? 'ENOSPC: cannot write 中文' : undefined)
+    expect(t('自定义：{0}', { 0: 'Bold' })).toContain('Bold')
+  })
+  it('uses the singular comparison noun in the history counter', () => {
+    for (const [index, locale] of interfaceLanguages.entries()) {
+      setLanguagePreference(locale)
+      expect(t('次比较', { count: 1 })).toBe(['次比较', 'comparison', '件の比較', '회 비교', 'comparación', 'comparação', 'comparaison', 'Vergleich', 'karşılaştırma', 'сравнение', 'مقارنة'][index])
+      expect(t('次比较', { count: 2 })).toBe(t('次比较'))
+    }
+  })
+  it('checks every localized message and placeholder against its source', () => {
+    const variables = (s: string) => s.match(/\{\d+\}/g)?.sort() ?? []
+    expect(Object.keys(translations).sort()).toEqual(Object.keys(messages).sort())
+    for (const [key, row] of Object.entries(translations)) {
+      expect(messages[key], key).toBeDefined()
+      expect(row, key).toHaveLength(additionalLanguages.length)
+      for (const [column, locale] of additionalLanguages.entries()) {
+        const text = row[column]!
+        setLanguagePreference(locale)
+        expect(t(key), key).toBe(text)
+        expect(text.length, key).toBeGreaterThan(0)
+        expect(variables(text), key).toEqual(variables(key))
+        expect(text, key).not.toMatch(/<unk>|__\w+__|7246\d/)
+      }
+    }
   })
   it('notifies for an explicit choice even when its effective language equals the device default', () => {
     const changed = vi.fn(), dispose = subscribeLocale(changed), first = localeSnapshot()

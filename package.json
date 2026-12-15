@@ -1,7 +1,7 @@
 {
   "name": "dsh-agent-compare",
-  "version": "3.6.5",
-  "description": "让同一想法，长出更多实现方案！在 DSH 主对话里比较回答、文件与网页，选风格，盲选或公开对比，再审查采用。Compare 2–4 answers, files or live pages in DeepSeek Harness (DSH) Desktop and Web, then review and adopt.",
+  "version": "4.0.0",
+  "description": "让同一想法，长出更多实现方案！在 DSH 主对话里比较回答、文件与网页，选风格，盲选或公开对比，再审查采用。Compare 2–6 answers, files or live pages in DeepSeek Harness (DSH) Desktop and Web, then review and adopt.",
   "type": "module",
   "packageManager": "npm@12.2.2",
   "license": "MIT",
@@ -51,7 +51,7 @@
   ],
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0",
-    "dsh": ">=0.2.1-rc.3 <0.3.0-0"
+    "dsh": ">=0.2.1-rc.3 <0.3.0-0 || =0.3.0-rc.1 || =0.3.0-rc.2"
   },
   "scripts": {
     "build": "node -e \"require('node:fs').rmSync('lib',{recursive:true,force:true})\" && tsc -p tsconfig.json && tsc -p tsconfig.client.json && node scripts/wrap-client.mjs",

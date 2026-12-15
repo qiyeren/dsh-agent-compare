@@ -4,7 +4,6 @@ export interface WindowsCompatEvidence {
     readonly mode: WindowsProcessCompatMode | 'not-required' | 'unknown';
     readonly observedHooks: readonly WindowsCompatHook[];
 }
-/** Process-reported diagnostics, never an attestation of confinement. */
 export declare class WindowsCompatObserver {
     private mode;
     private readonly seen;

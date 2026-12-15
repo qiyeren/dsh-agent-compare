@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { defaultChecks, inspectProject, profileProject, projectRelative, staticEntry } from '../src/core/project.ts'
@@ -40,6 +40,24 @@ describe('project profiles', () => {
     expect(await staticEntry(await folder({ 'notes.txt': '' }))).toBeUndefined()
   })
 
+  it('only falls back to a unique nested index.html after checking top-level pages', async () => {
+    const nested = { 'pages/test 1/index.html': '', 'pages/about.html': '' }
+    expect(await staticEntry(await folder({ ...nested, 'index.html': '' }))).toBe('index.html')
+    expect(await staticEntry(await folder({ ...nested, 'home.htm': '' }))).toBe('home.htm')
+    expect(await staticEntry(await folder({ 'demo/page.html': '' }))).toBeUndefined()
+    expect(await staticEntry(await folder({ ...nested, 'demo/index.html': '' }))).toBeUndefined()
+    expect(await profileProject(await folder({
+      ...nested, 'node_modules/pkg/index.html': '', '.git/docs/index.html': '', '.vite/index.html': '',
+    }))).toMatchObject({ profile: 'static', entry: 'pages/test 1/index.html' })
+  })
+
+  it('does not discover a nested page through a directory link', async () => {
+    const outside = await folder({ 'index.html': '' })
+    const root = await folder({})
+    await symlink(outside, path.join(root, 'linked'), process.platform === 'win32' ? 'junction' : 'dir')
+    expect(await staticEntry(root)).toBeUndefined()
+  })
+
   it('derives shared commands only where the baseline can run them', async () => {
     expect(defaultChecks(await inspectProject(await folder({ 'main.py': '' }))).commands).toEqual([])
     const node = await inspectProject(await folder({ 'package.json': manifest({ scripts: { test: 'node t.cjs', build: 'node b.cjs', start: 'node s.cjs' } }) }))
@@ -60,6 +78,20 @@ describe('project profiles', () => {
 
 describe('candidate prompts by workspace', () => {
   const [conservative, bold] = DEFAULT_STRATEGIES
+
+  it('uses the task for reply language across workspaces and styles, allowing an explicit override', () => {
+    for (const kind of ['folder', 'repository'] as const) {
+      for (const strategy of DEFAULT_STRATEGIES) {
+        for (const task of ['给商品列表增加搜索', 'Explain this code: 你好()', '请用法语回复。']) {
+          const prompt = candidatePrompt(task, strategy, 'own-root', 'Earlier message in another language', { kind })
+          expect(prompt).toContain(task)
+          expect(prompt.match(/Write your answer and any change summary in the language of the user’s task/g)).toHaveLength(1)
+          expect(prompt).toContain('unless the user explicitly asks for a different language')
+          expect(prompt.indexOf('Write your answer')).toBeGreaterThan(prompt.indexOf('</main-conversation>'))
+        }
+      }
+    }
+  })
 
   it('starts a folder request from an empty directory and allows a plain answer', () => {
     const prompt = candidatePrompt('背一下乘法口诀表', conservative, 'own-root', undefined, { kind: 'folder' })

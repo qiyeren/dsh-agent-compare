@@ -63,7 +63,10 @@ describe('background start tool', () => {
     ports.start.mockClear()
     await startToolComparison({ task: 'task', versions: 4 }, exec, ports)
     expect(ports.start.mock.calls[0]![0].strategies.map((s: { id: string }) => s.id)).toEqual(['conservative', 'bold', 'minimal', 'vibrant'])
-    await expect(startToolComparison({ task: 'task', versions: 5 }, exec, ports)).rejects.toThrow(/2 到 4/)
+    ports.preferences.mockResolvedValue({ ...saved, mode: 'same-model', tokenBudget: 25000 } as any)
+    await startToolComparison({ task: 'task', versions: 6 }, exec, ports)
+    expect(ports.start.mock.calls[1]![0]).toMatchObject({ candidates: 6, tokenBudget: 25000 })
+    await expect(startToolComparison({ task: 'task', versions: 7 }, exec, ports)).rejects.toThrow(/2 到 6/)
   })
   it('gives every model of a cross-model comparison the one shared style', async () => {
     const { exec, ports, saved } = setup()

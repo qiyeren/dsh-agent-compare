@@ -2,18 +2,23 @@
 
 [中文](quickstart.md) · **English**
 
-1. **Install and open a project.** Follow the [full guide](../README.en.md#install) to install or update `dsh-agent-compare`. In **Plugins → Installed**, check that AgentCompare is enabled, then quit DSH Desktop completely and reopen it. For Web, restart the relevant DSH service and reload the page. Reuse your configured model. Any folder works; outside Git, every version starts empty and does not read existing files. See [folders and project types](workspaces-and-projects.md#english).
-2. **Select A|B, choose versions and styles, describe the task.** Use the settings above the composer:
-   - the comparison mode;
-   - 2–4 versions;
-   - blind or open;
-   - a [style](../README.en.md#styles) for each version, or a configured model for each version;
-   - the duration.
+## Your first comparison
 
-   The built-in example creates a separate shop repository. No flags are required.
-3. **Try the real applications.** The conversation card shows every version's answer, files or live page, with factual states and applicable shared checks. With three or four versions, set aside the ones you have ruled out; press 1–4 in the card to focus one. Each version consumes model usage. Missing usage stays unknown, and a time limit does not establish that the task was completed.
-4. **Pick, review and adopt.** In a blind comparison, the pick reveals styles and models; an open comparison shows them throughout. After the pick, tap a few reasons (layout, look, feel in use…) or add a line; later changes in the main conversation keep those strengths. Inspect differences and checks, confirm the target, then adopt. Later edits are checked and rehearsed when necessary. After a successful adoption, continue in the main conversation, or use undo on the card.
+1. **Enable the plugin.** Follow the [installation guide](../README.en.md#install) for `dsh-agent-compare`. In DSH Desktop, enable AgentCompare under **Plugins → Installed**, quit completely and reopen. For Web, restart the relevant DSH service and reload the page.
+2. **Select A|B and type in the usual composer.** On first use, keep the recommended settings. Your current model makes two versions, Conservative and Bold, in a blind comparison with 30 minutes per version. If you have saved settings, check the summary above the composer.
+3. **Try the results.** Ask “Explain how rainbows form to a child in three sentences.” Read both answers. To try live pages, choose **More settings → Try built-in example**. This uses a real model in a separate shop repository. Changes stay in the example project.
+4. **Decide what to keep.** A [blind comparison](blind-comparison.md#english) reveals the models and styles after your pick. Select reasons or leave a note to guide the next turn. To write files to the project, inspect the differences, shared checks and target path, then confirm adoption. The plugin checks later edits and rehearses the change when needed. You can undo a successful adoption on the card.
 
-One-model mode compares styles, not different models. Choice and adoption are separate actions. Example results target the example repository, not your original project.
+## Compare more versions
 
-For stopped previews or interrupted adoption, use [records and recovery](runs-and-recovery.en.md). To reclaim dependency copies, inspect [copy space](copy-cleanup.md#english). See the full guide's compatibility table for supported runtimes and known limitations.
+- Choose **2–6 versions** above the composer. Compare different [styles](../README.en.md#styles) on one model, or pick a distinct configured model for each version and use one style.
+- Open comparisons keep the selected order. Blind comparisons shuffle the versions and label them A–F. With focus in the comparison card, press `1` through `6` to focus an available version, or `0` for all. While at least three remain, set one aside and restore it later.
+- Each additional version uses a separate copy and consumes model usage. Git projects include the current files. Outside Git, each version starts empty in a private workspace. See [folders and project types](workspaces-and-projects.md#english).
+
+## Check usage before sending
+
+Expand the estimate to see approximate **task text** tokens for one version and for all versions together. The estimate counts roughly four ASCII characters or one other character per token. Context, instructions, tools and output add to usage. The final total and cost are unknown.
+
+Under **More settings**, adjust the time limit and **Token threshold per version**. The threshold is off by default. When enabled, it applies separately to each version, including cached tokens. A reported 80% triggers a warning. At the threshold the plugin requests a stop for that version, then checks files already written. A single report can exceed the threshold or arrive after completion. If totals are incomplete, stop manually. The threshold cannot guarantee a spending cap.
+
+For stopped previews or interrupted adoption, see [records and recovery](runs-and-recovery.en.md). To reclaim dependency copies, inspect [copy space](copy-cleanup.md#english). See the full guide’s version and compatibility sections for released features and known limitations.

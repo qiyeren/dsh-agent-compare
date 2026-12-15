@@ -36,6 +36,13 @@ try {
     }
   }
 
+  const showAdvanced = async () => {
+    const button = page.locator('.ac-more-settings')
+    await button.waitFor({ state: 'visible' })
+    if (await button.getAttribute('aria-expanded') === 'false') await button.click()
+    await page.locator('.ac-advanced-settings[data-open="true"]').waitFor()
+  }
+
   await open('blank')
   check(await page.getByRole('button', { name: 'Open AgentCompare comparison records', exact: true }).isVisible(), 'new conversations must expose translated history navigation')
   check(await language().inputValue() === 'auto', 'English must follow the preferred browser language without setup')
@@ -54,6 +61,7 @@ try {
   const models = page.locator('.ac-models select')
   await models.nth(0).selectOption('deepseek/deepseek-chat')
   await models.nth(1).selectOption('deepseek/deepseek-reasoner')
+  await showAdvanced()
   const budgetSlider = page.getByRole('slider', { name: 'Generation limit per candidate', exact: true })
   await budgetSlider.focus()
   await budgetSlider.press('Home')
@@ -123,9 +131,9 @@ try {
         // The conversation preview resolves separately and can move the next
         // disclosure while a pointer click is being dispatched on narrow screens.
         await page.locator('.ac-context-summary > details > summary').filter({ hasText: 'See what is included' }).waitFor()
-        if (width <= 600) {
+        {
           const more = page.getByRole('button', { name: 'More settings', exact: true })
-          check(await more.getAttribute('aria-expanded') === 'false', 'mobile settings start collapsed in English')
+          check(await more.getAttribute('aria-expanded') === 'false', 'advanced settings start collapsed in English at ' + width + 'px')
           await page.screenshot({ path: path.join(output, 'english-essentials-' + width + '.png') })
           await more.click()
           check(await page.getByRole('button', { name: 'Hide more settings', exact: true }).getAttribute('aria-expanded') === 'true', 'the open disclosure is labelled in English')
@@ -206,7 +214,7 @@ try {
   await open('allfailed')
   const failedCandidate = page.getByRole('region', { name: 'Candidate B', exact: true })
   check(await failedCandidate.getByText('Handling the request failed', { exact: true }).isVisible(), 'English failure titles must keep the stage and outcome as separate words')
-  check((await page.locator('.ac-bar-text').first().innerText()).includes('usable preview. Changes'), 'English sentences assembled from separate strings must keep their spacing')
+  check((await page.locator('.ac-bar-text').first().innerText()).includes('usable preview. Review the cause'), 'English sentences assembled from separate strings must keep their spacing')
   check(await failedCandidate.locator('.ac-fail').evaluate(element => !/mono/i.test(getComputedStyle(element).fontFamily)), 'failure explanations must use the interface font; raw logs stay monospace')
   check(await page.getByRole('button', { name: 'Compare again', exact: true }).isVisible(), 'English failures must offer repeating the same requirement')
   await open('reverted-history')
@@ -235,6 +243,7 @@ try {
 
   // Folders outside Git and results without a page read naturally in English.
   await open('folder-start')
+  await showAdvanced()
   check((await page.locator('.ac-project-notes').innerText()).includes('This folder is not a Git repository.'), 'the folder note must be translated')
   check(await page.getByRole('button', { name: 'Enable Git in this folder', exact: true }).isVisible(), 'the enable-Git action must be translated')
   await open('folder')
@@ -253,6 +262,7 @@ try {
 
   // Versions, styles and the blind switch read naturally in English.
   await open('compose')
+  await showAdvanced()
   const settings = page.getByRole('region', { name: 'A|B comparison settings' })
   await settings.getByRole('button', { name: 'One model · different styles', exact: true }).click()
   await settings.getByRole('button', { name: '3 versions', exact: true }).click()
@@ -273,8 +283,74 @@ try {
   const styleLabels = await page.locator('.ac-strategy').allTextContents()
   check(styleLabels.length === 4 && styleLabels.every(text => !/[㐀-鿿]/.test(text)) && styleLabels.some(text => text.includes('Minimal')) && styleLabels.some(text => text.includes('Vibrant')), 'every revealed preset style must follow the English interface language')
   check(!/[㐀-鿿]/.test(await page.locator('.ac-bar').innerText()) && !(await page.locator('.ac-bar').innerText()).includes('reveal'), 'an open comparison bar must be translated and promise no reveal')
+  await page.emulateMedia({ colorScheme: 'light' })
+  // Verify all additional UI languages against visible controls, not just dictionary keys.
+  const localized = [
+    ['ja', '表示言語', '候補 A', 'ミニマル'],
+    ['ko', '인터페이스 언어', '후보 A', '미니멀'],
+    ['es', 'Idioma de la interfaz', 'Opción A', 'Minimalista'],
+    ['pt-BR', 'Idioma da interface', 'Opção A', 'Minimalista'],
+    ['fr', 'Langue de l’interface', 'Version A', 'Minimaliste'],
+    ['de', 'Sprache der Oberfläche', 'Variante A', 'Minimalistisch'],
+    ['tr', 'Arayüz dili', 'Aday A', 'Minimal'],
+    ['ru', 'Язык интерфейса', 'Вариант A', 'Минималистичный'],
+    ['ar', 'لغة الواجهة', 'النسخة A', 'بسيط'],
+  ]
+  const languageSelect = page.locator('dialog[open] .ac-language select')
+  for (const [locale, name, candidate, minimal] of localized) {
+    await languageSelect.selectOption(locale)
+    await page.getByRole('combobox', { name, exact: true }).first().waitFor()
+    const candidateRegion = page.getByRole('region', { name: candidate, exact: true })
+    await candidateRegion.waitFor()
+    check(await candidateRegion.evaluate((element, language) => getComputedStyle(element).direction === (language === 'ar' ? 'rtl' : 'ltr'), locale), locale + ' must honor reading direction')
+    check(await languageSelect.inputValue() === locale, locale + ' must synchronize the visible language selector')
+    check(await candidateRegion.evaluate((element, language) => element.closest('[lang]')?.lang === language, locale), locale + ' must be announced to assistive technology')
+    check((await page.locator('.ac-strategy').allTextContents()).some(text => text.includes(minimal)), locale + ' must localize revealed styles')
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), locale + ' must not create page-level horizontal overflow')
+  }
+  await languageSelect.selectOption('en')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open('compose')
+  await showAdvanced()
+  for (const [locale, name] of localized) {
+    await page.locator('.ac-header-tools .ac-language select').selectOption(locale)
+    await page.getByRole('combobox', { name, exact: true }).first().waitFor()
+    const panel = page.locator('.ac-composer-settings')
+    // Switching writing direction can move a selected button without resizing its container.
+    await page.evaluate(() => document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))))
+    const positions = await panel.locator('.ac-seg.ac-lensed').evaluateAll(groups => groups.flatMap(group => {
+      const button = group.querySelector(':scope > button.on')
+      if (!button || !button.offsetWidth) return []
+      return [group.dataset.lens === [button.offsetLeft, button.offsetTop, button.offsetWidth, button.offsetHeight].join(',')]
+    }))
+    check(positions.length > 0 && positions.every(Boolean), locale + ' must place every highlight on its selected button')
+    check(await panel.evaluate((el, language) => el.dir === (language === 'ar' ? 'rtl' : 'ltr'), locale), locale + ' settings must announce their direction')
+    check(await panel.evaluate(root => root.scrollWidth <= root.clientWidth + 1), locale + ' settings must fit at 390px')
+    const clipped = await panel.locator('button,select,input').evaluateAll(elements => elements.filter(element => {
+      const r = element.getBoundingClientRect(), root = element.closest('.ac-composer-settings').getBoundingClientRect()
+      return r.width && r.height && (r.left < root.left - 1 || r.right > root.right + 1)
+    }).map(element => element.textContent || element.getAttribute('aria-label')))
+    check(clipped.length === 0, locale + ' controls must stay within the settings strip: ' + JSON.stringify(clipped))
+    await page.screenshot({ path: path.join(output, 'composer-' + locale + '-390.png') })
+  }
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.locator('.ac-header-tools .ac-language select').selectOption('en')
+  await open('recovery')
+  for (const [locale, style] of [['ru', 'Сдержанный'], ['ar', 'متحفّظ'], ['en', 'Conservative']]) {
+    await page.locator('dialog[open] .ac-language select').selectOption(locale)
+    const record = page.locator('details.ac-banner').filter({ has: page.locator('.ac-decision-result') }).first()
+    await record.waitFor()
+    if (!await record.evaluate(element => element.open)) await record.locator('summary').first().click()
+    const result = record.locator('.ac-decision-result')
+    await result.filter({ hasText: style }).waitFor()
+    const summary = await result.innerText()
+    check(summary.includes('A (' + style + ')') && !/[（）。，]/.test(summary), locale + ' must localize the selected style and punctuation: ' + summary)
+    const recovery = await page.locator('.ac-bar-text').first().innerText()
+    check(!/\.\p{Letter}/u.test(recovery), locale + ' recovery sentences must be separated')
+    await page.screenshot({ path: path.join(output, 'recovery-' + locale + '.png') })
+  }
   check(errors.length === 0, `unexpected browser errors: ${errors.join('; ')}`)
-  console.log(JSON.stringify({ localeAssertions: assertions, screenshots: output, browser: browser.version(), engine, channel, locale: 'en-GB', languages: ['zh-CN', 'en'] }))
+  console.log(JSON.stringify({ localeAssertions: assertions, screenshots: output, browser: browser.version(), engine, channel, locale: 'en-GB', languages: ['zh-CN', 'en', ...localized.map(row => row[0])] }))
 } catch (error) {
   await page?.screenshot({ path: path.join(output, 'language-failure.png') }).catch(() => {})
   const stepSummaries = await page?.locator('[role="dialog"] button.ac-steps-toggle').allTextContents().catch(() => [])

@@ -5,15 +5,15 @@
  * it. Notes state recorded facts only.
  */
 import { textPrefix } from '../core/text.ts'
-import { publicView, type AgentRoute, type PickReason, type RunRecord } from '../core/index.ts'
+import { MAX_CANDIDATES, MIN_CANDIDATES, publicView, type AgentRoute, type PickReason, type RunRecord } from '../core/index.ts'
 
 export interface AbInput {
   readonly task: string
   readonly example: boolean
   readonly minutes?: number
-  /** 2–4 routes: a cross-model comparison. */
+  /** 2–6 routes: a cross-model comparison. */
   readonly models?: readonly AgentRoute[]
-  /** 2–4 versions with the saved styles. */
+  /** 2–6 versions with the saved styles. */
   readonly versions?: number
 }
 
@@ -32,11 +32,11 @@ export function parseAbInput(raw: string): AbInput {
     if (value === undefined || value.startsWith('--')) throw new Error(flag + ' 需要一个值')
     if (flag === '--models') {
       const models = value.split(',').map(s => s.trim()).filter(Boolean).map(routeOf)
-      if (models.length < 2 || models.length > 4) throw new Error('--models 需要 2 到 4 个模型，用逗号分隔，例如 deepseek/deepseek-chat,deepseek/deepseek-reasoner')
+      if (models.length < MIN_CANDIDATES || models.length > MAX_CANDIDATES) throw new Error('--models 需要 2 到 6 个模型，用逗号分隔，例如 deepseek/deepseek-chat,deepseek/deepseek-reasoner')
       options.models = models
     } else if (flag === '--versions') {
       const n = Number(value)
-      if (!Number.isSafeInteger(n) || n < 2 || n > 4) throw new Error('--versions 需要 2 到 4 之间的整数')
+      if (!Number.isSafeInteger(n) || n < MIN_CANDIDATES || n > MAX_CANDIDATES) throw new Error('--versions 需要 2 到 6 之间的整数')
       options.versions = n
     } else {
       const n = Number(value)

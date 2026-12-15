@@ -49,6 +49,9 @@ const strat = { A: { strategy: { id: 'conservative', title: '稳妥 · Conservat
 const C = { ...A, label: 'C', previewUrl: 'http://127.0.0.1:4318/c', patchStats: { files: 2, insertions: 31, deletions: 12, binary: 0 }, usage: { kind: 'reported', totalTokens: 39120 } }
 const D = { ...A, label: 'D', previewUrl: 'http://127.0.0.1:4318/d', patchStats: { files: 4, insertions: 160, deletions: 20, binary: 0 }, usage: { kind: 'reported', totalTokens: 80211 } }
 const synthesisPage = { ...A, label: 'S', previewUrl: 'http://127.0.0.1:4318/s', reply: '单独生成的综合版。' }
+// E and F are upstream v4 originals; S can be appended to either five- or six-original runs.
+const E = { ...A, label: 'E', previewUrl: 'http://127.0.0.1:4318/e', reply: '第五份原版方案。' }
+const F = { ...A, label: 'F', previewUrl: 'http://127.0.0.1:4318/f', reply: '第六份原版方案。' }
 const history = [
   { ...base, runId: '11111111', state: 'adopted', choice: { pick: 'A', reasons: ['layout', 'simple'] }, candidates: [] },
   { ...base, runId: '22222222', state: 'abandoned', task: '把设置页改成分组卡片布局，并加上保存成功提示', choice: { pick: 'none' }, candidates: [], createdAt: now - 86400000 },
@@ -119,6 +122,8 @@ const states = {
   'synthesis-selected': [{ ...base, state: 'revealed', revealedAt: now, choice: { pick: 'A', reasons: ['layout'] }, canSynthesize: true, candidates: [A, B].map(c => ({ ...c, ...strat[c.label] })) }],
   'synthesis-unavailable': [{ ...base, state: 'judging', canSynthesize: false, candidates: [A, { ...B, stage: 'interrupted', previewUrl: undefined }] }],
   'synthesis-five': [{ ...base, state: 'judging', canSynthesize: false, candidates: [A, B, C, D, synthesisPage] }],
+  'synthesis-six': [{ ...base, state: 'judging', canSynthesize: false, candidates: [A, B, C, D, E, synthesisPage] }],
+  'synthesis-seven': [{ ...base, state: 'judging', canSynthesize: false, candidates: [A, B, C, D, E, F, synthesisPage] }],
   'folder-synthesis': [{ ...folderRun, state: 'revealed', choice: { pick: 'S' }, revealedAt: now, canSynthesize: false, candidates: [folderAnswer, folderFiles, { ...folderFiles, label: 'S' }] }],
   'four-open': [{ ...base, runId: '4b4b4b4b', blind: false, state: 'judging', candidates: [A, B, C, D].map(c => ({ ...c, ...strat[c.label] })) }],
   'three-revealed': [{ ...base, runId: '3c3c3c3c', state: 'revealed', checksFavoured: 'C', choice: { pick: 'C' }, revealedAt: now, candidates: [A, B, C].map(c => ({ ...c, ...strat[c.label] })) }],
@@ -130,6 +135,7 @@ const states = {
   ] }],
   'folder-answer': [{ ...folderRun, state: 'revealed', choice: { pick: 'A' }, revealedAt: now, candidates: [{ ...folderAnswer, ...strat.A }, { ...folderFiles, ...strat.B }] }],
   // A greeting sent inside a project that can be built: four replies, nothing built.
+  reading: [{ ...base, runId: '9e9e9ef0', task: '分别解释每个步骤', conversationContext: undefined, state: 'judging', candidates: greetings.slice(0,2).map(c => ({...c, answer: Array.from({length:36}, (_, i) => (i+1) + '. ' + c.answer).join('\n\n')})) }],
   'project-answers': [{ ...base, runId: '9e9e9e9e', task: '你好', conversationContext: undefined, state: 'judging', candidates: greetings }],
   'project-answers-revealed': [{ ...base, runId: '9f9f9f9f', task: '你好', conversationContext: undefined, state: 'revealed', choice: { pick: 'D', reasons: ['wording'] }, revealedAt: now, candidates: greetings.map(c => ({ ...c, ...strat[c.label], summary: undefined })) }],
   // One version replied and the other changed the project.
@@ -262,7 +268,7 @@ window.fetch = async (url, init) => {
     : m[1] === 'candidateFile' ? {path:body.path,size:42,binary:false,text:'# '+body.path+'\\nprint(len(open("notes.txt").read().split()))\\n',truncated:false}
     : m[1] === 'enableGit' ? (body.check ? {ok:true,folder:'D:/Notes',files:12,bytes:34567} : (window.__gitEnabled=true, {path:'D:/Notes',supported:true,workspace:'repository',profile:'static'}))
     : m[1] === 'setup' && ${JSON.stringify(state.startsWith('folder'))} ? {projectProcess:{platform:'win32',windowsCompatControl:true},current:{provider:'deepseek',model:'deepseek-chat'},project:window.__gitEnabled?{path:'D:/Notes',supported:true,workspace:'repository',profile:'static'}:{path:'D:/Notes',supported:true,workspace:'folder',canEnableGit:true},dshVersion:'0.2.2-rc.1',capabilities:{ok:true,missing:[],warnings:[]},generationMinutes:30}
-    : m[1] === 'setup' ? {projectProcess:{platform:'win32',windowsCompatControl:true},current:{provider:'deepseek',model:'deepseek-chat'},project:{path:${JSON.stringify(error === 'long-project-path' ? 'D:/Design teams/Customer workspace/Mobile storefront/Seasonal publications/Product illustrations/Archived reviews/Autumn collection/Reusable components/Mobile search prototype/Spring catalog' : 'D:/Projects/demo-shop')},supported:${JSON.stringify(error !== 'unsupported')}&&!runtimeMissing,...(${JSON.stringify(error === 'runtime-missing')}?{profile:'vite',...(runtimeMissing?{runtimeInstall:{version:'24.23.0',path:'C:/Users/demo/.dsh/agent-compare/node/24.23.0'}}:{runtimeVersion:'24.23.0'})}:{}),reason:${JSON.stringify(error === 'unsupported' ? '当前项目不是 Vite 项目。' : undefined)},warning:${JSON.stringify(error === 'manager-warning' ? 'Yarn PnP 与 TypeScript 7 组合仍有限制，失败检查不会被跳过。' : undefined)}},dshVersion:'0.2.2-rc.1',capabilities:{ok:${JSON.stringify(error !== 'host-capabilities')},missing:${JSON.stringify(error === 'host-capabilities' ? ['sandbox.confine'] : [])},warnings:[]},generationMinutes:30}
+    : m[1] === 'setup' ? {tokenBudgetSupported:true,projectProcess:{platform:'win32',windowsCompatControl:true},current:{provider:'deepseek',model:'deepseek-chat'},project:{path:${JSON.stringify(error === 'long-project-path' ? 'D:/Design teams/Customer workspace/Mobile storefront/Seasonal publications/Product illustrations/Archived reviews/Autumn collection/Reusable components/Mobile search prototype/Spring catalog' : 'D:/Projects/demo-shop')},supported:${JSON.stringify(error !== 'unsupported')}&&!runtimeMissing,...(${JSON.stringify(error === 'runtime-missing')}?{profile:'vite',...(runtimeMissing?{runtimeInstall:{version:'24.23.0',path:'C:/Users/demo/.dsh/agent-compare/node/24.23.0'}}:{runtimeVersion:'24.23.0'})}:{}),reason:${JSON.stringify(error === 'unsupported' ? '当前项目不是 Vite 项目。' : undefined)},warning:${JSON.stringify(error === 'manager-warning' ? 'Yarn PnP 与 TypeScript 7 组合仍有限制，失败检查不会被跳过。' : undefined)}},dshVersion:'0.2.2-rc.1',capabilities:{ok:${JSON.stringify(error !== 'host-capabilities')},missing:${JSON.stringify(error === 'host-capabilities' ? ['sandbox.confine'] : [])},warnings:[]},generationMinutes:30}
     : m[1] === 'nodeInstallProgress' ? {received:Math.min(37837704,(Date.now()-(window.__nodeStart??Date.now()))*15000),total:37837704}
     : m[1] === 'models' ? {current:{provider:'deepseek',model:'deepseek-chat'},models}
     : m[1] === 'preflight' ? {ok:true,reasons:[],rehearsal:true,...(${JSON.stringify(error)}==='old-apply-host'?{}:{protectedWorktreeApply:true})}
@@ -404,10 +410,49 @@ window.__ModuleLoader__ = {load:({factory})=>{
 }};
 </script><script src="/lib/client.js"></script></body></html>`
 
-const demo = (label) => `<!doctype html><meta charset="utf-8"><body style="margin:0;font-family:system-ui;padding:24px;background:#fff">
-<h2 style="margin:0 0 12px">Demo Shop · ${label}</h2><input type="search" placeholder="搜索商品" style="padding:8px;border:1px solid #ccc;border-radius:6px;width:260px">
-<div style="display:flex;gap:6px;margin-top:10px">${['Audio', 'Desk', 'Bags', 'Light'].map((c) => `<button aria-pressed="false">${c}</button>`).join('')}${label === 'A' ? '<button>清空</button>' : ''}</div>
-<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:14px">${['Studio Headphones', 'Pocket Speaker', 'Monitor Stand', 'Desk Mat', 'Backpack', 'Desk Lamp'].map((n) => `<div style="border:1px solid #e3e6ea;border-radius:8px;padding:10px">${n}</div>`).join('')}</div>`
+// A complete and a deliberately incomplete shop for the same acceptance checklist.
+function demo(label) {
+  const products = [
+    ['Studio Headphones', 'Audio', 'M11 36V27a21 21 0 0142 0v9 M12 30h9v20h-6q-5 0-5-7v-7q0-6 2-6 M52 30h-9v20h6q5 0 5-7v-7q0-6-2-6', 148],
+    ['Pocket Speaker', 'Audio', 'M18 7h28q5 0 5 6v38q0 6-5 6H18q-5 0-5-6V13q0-6 5-6 M32 27a11 11 0 100 22a11 11 0 100-22 M24 16h16', 59],
+    ['Monitor Stand', 'Desk', 'M6 39V25h52v14H48v-6H16v6Z M23 44h18 M25 18h14', 76],
+    ['Desk Mat', 'Desk', 'M18 16h42L45 49H3Z M23 23h21 M20 29h12', 38],
+    ['Backpack', 'Bags', 'M24 15V9q8-7 16 0v6 M11 53l3-29q2-11 18-11t18 11l3 29q-22 9-42 0 M20 49V35h24v14 M29 23h6', 98],
+    ['Desk Lamp', 'Light', 'M14 55h34 M31 55L13 32l20-19 M26 19q17-25 29 1L36 34Z M44 32l4 6 M55 26l5 4', 65],
+  ]
+  return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:clamp(12px,4vw,26px);background:#fff;font:14px system-ui;color:#1d2433;--t:#5549ca;--p:#eceaff}
+body.b{--t:#0f6451;--p:#dcf6e2;background:#f6f9f5}
+h2{margin:0 0 13px;font-size:clamp(18px,4.5vw,24px);letter-spacing:-.04em;display:flex;align-items:center;gap:9px}
+h2:before{content:'';width:.93em;height:.93em;border-radius:32% 68% 27% 73%;background:var(--t);transform:rotate(12deg)}
+input{padding:10px 14px;border:1px solid #d4d7e0;border-radius:12px;width:100%;background:white;font:inherit;color:inherit}nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 16px}
+button{padding:6px 12px;border-radius:20px;border:0;color:#323a4a;background:#eff0f5;font:600 13px system-ui;cursor:pointer}
+button[aria-pressed=true],button:hover{color:white;background:var(--t)}button:last-child:not([aria-pressed]){color:var(--t);background:var(--p);margin-left:auto}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr));gap:12px}article{padding-bottom:5px;font-weight:650;line-height:1.6}main article[hidden]{display:none}small{display:block;font-weight:500;color:var(--t);font-size:13px}
+figure{margin:0 0 6px;background:linear-gradient(145deg,#ffffff80,transparent),var(--p);height:115px;border-radius:16px;display:grid;place-items:center;color:var(--t)}
+figure svg{width:68px;height:68px;filter:drop-shadow(0 5px 2px #2b293719)}
+article:nth-child(3n+2) figure{background:#ffe6d5;color:#a34529}article:nth-child(3n) figure{background:#e4f3fa;color:#236ba0}
+.b main{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.b article{display:grid;grid-template-columns:84px 1fr;gap:0 12px;align-items:center;background:#fff;padding:8px;border-radius:12px}
+.b figure{grid-row:span 2;height:80px;margin:0}.b svg{width:52px;height:52px}
+.b header{position:sticky;top:0;background:#f6f9f5;z-index:1;padding:4px 0}.b nav{flex-wrap:nowrap;overflow:auto;margin-bottom:8px}
+</style><title>Demo Shop · ${label}</title><body class="${label === 'B' ? 'b' : 'a'}">
+<header><h2>Demo Shop · ${label}</h2><input type="search" placeholder="搜索商品" aria-label="搜索商品">
+<nav>${['Audio','Desk','Bags','Light'].map(c => `<button aria-pressed="false">${c}</button>`).join('')}${label === 'A' ? '<button>清空</button>' : ''}</nav></header>
+<main>${products.map(([name,group,shape,price]) => `<article data-group="${group}"><figure><svg viewBox="0 0 64 64" aria-hidden="true"><path d="${shape}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6" fill="currentColor" fill-opacity=".12"/></svg></figure><span>${name}</span><small>¥${price}</small></article>`).join('')}</main><p hidden role="status">没有匹配的商品</p>
+<script>
+const search=document.querySelector('input'), cards=[...document.querySelectorAll('article')], buttons=[...document.querySelectorAll('button')]
+let current=''
+function filter(){
+  buttons.forEach(b=>{if(b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed',String(current===b.textContent))})
+  cards.forEach(card=>card.hidden=!!((current&&card.dataset.group!==current)||!card.querySelector('span').textContent.toLowerCase().includes(search.value.trim().toLowerCase())))
+  document.querySelector('p').hidden=cards.some(c=>!c.hidden)
+}
+search.addEventListener('input',filter)
+buttons.forEach(b=>b.onclick=()=>{ if(!b.hasAttribute('aria-pressed')){current='';search.value=''}else current=current===b.textContent?'':b.textContent; filter() })
+</script></body></html>`
+}
 
 const reactRuntime = (await build({
   stdin: { contents: "import * as React from 'react'; import { createRoot } from 'react-dom/client'; globalThis.React = React; globalThis.ReactDOM = { createRoot };", resolveDir: root },
@@ -438,14 +483,17 @@ const previewRequests = []
 const demoServers = (previewHosts ?? ['127.0.0.1']).map(() => createServer((req, res) => {
   // Retain names only, never cookie values. Browser tests use their own canary.
   previewRequests.push({ host: req.headers.host, path: req.url, cookieNames: (req.headers.cookie ?? '').split(';').map(item => item.trim().split('=')[0]).filter(Boolean) })
-  res.setHeader('content-type', 'text/html; charset=utf-8'); res.end(demo((/^\/([a-ds])/.exec(req.url ?? '')?.[1] ?? 'a').toUpperCase()))
+  res.setHeader('content-type', 'text/html; charset=utf-8'); res.end(demo((/^\/([a-fs])/.exec(req.url ?? '')?.[1] ?? 'a').toUpperCase()))
 }))
 const listen = (s, p, host = '127.0.0.1') => new Promise((resolve, reject) => { s.once('error', reject); s.listen(p, host, resolve) })
 try { for (let i = 0; i < demoServers.length; i++) await listen(demoServers[i], demoPort, previewHosts?.[i]); await listen(server, port) }
 catch (error) { await Promise.all(demoServers.map(s => new Promise(resolve => s.close(() => resolve())))); throw error }
-const demoHosts = { S: previewHosts?.[0] ?? `ac-${randomBytes(16).toString('hex')}.localhost`, A: previewHosts?.[0] ?? `ac-${randomBytes(16).toString('hex')}.localhost`, B: previewHosts?.[1] ?? `ac-${randomBytes(16).toString('hex')}.localhost`, C: previewHosts?.[0] ?? `ac-${randomBytes(16).toString('hex')}.localhost`, D: previewHosts?.[1] ?? `ac-${randomBytes(16).toString('hex')}.localhost` }
+const demoHosts = {
+  ...Object.fromEntries(Array.from('ABCDEF', (label, i) => [label, previewHosts?.[i % 2] ?? `ac-${randomBytes(16).toString('hex')}.localhost`])),
+  S: previewHosts?.[0] ?? `ac-${randomBytes(16).toString('hex')}.localhost`,
+}
 for (const list of Object.values(states)) for (const run of list) for (const candidate of run.candidates) {
-  if (candidate.previewUrl) candidate.previewUrl = `http://${demoHosts[candidate.label]}:${demoServers[previewHosts && (candidate.label === 'B' || candidate.label === 'D') ? 1 : 0].address().port}/${candidate.label.toLowerCase()}`
+  if (candidate.previewUrl) candidate.previewUrl = `http://${demoHosts[candidate.label]}:${demoServers[previewHosts && ('BDF'.includes(candidate.label)) ? 1 : 0].address().port}/${candidate.label.toLowerCase()}`
 }
 return { url: `http://127.0.0.1:${server.address().port}`, previewRequests, close: async () => { await Promise.all([server, ...demoServers].map(s => new Promise(r => { s.close(r); s.closeAllConnections() }))); if (path.dirname(preferencesHome) === path.resolve(os.tmpdir()) && path.basename(preferencesHome).startsWith('agent-compare-ui-preferences-')) await rm(preferencesHome, {recursive:true,force:true}) } }
 }

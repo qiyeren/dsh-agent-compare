@@ -12,7 +12,7 @@ AgentCompare 的仓库名和 npm 包名均为 `dsh-agent-compare`。插件以标
 
 ## 宿主兼容范围
 
-`engines.dsh` 为 `>=0.2.1-rc.3 <0.3.0-0`。DSH 的 `@deepseek-ai/dsh-app-boot` 使用 `includePrerelease: true` 校验；因此 0.2.2 的 alpha／rc 参与匹配，不能用 npm semver 的默认选项推断安装失败。上界的 `-0` 明确排除 0.3.0 的预发布版本。
+DSH 使用 `includePrerelease: true` 检查 `engines.dsh`。当前范围为 `>=0.2.1-rc.3 <0.3.0-0 || =0.3.0-rc.1 || =0.3.0-rc.2`。0.3 系列仅允许 0.3.0-rc.1 和 0.3.0-rc.2。其他预发布版和正式版需逐一验证。
 
 版本范围表示宿主是否允许加载，不等同于已完成产品验收。必需的 Windows／Linux／macOS 原生运行检查分别固定使用 DSH 0.2.1-rc.5 与 0.2.2-rc.1；另有独立、允许失败的 `next host canary` 跟踪 next 通道。每次输出实际解析的宿主版本，并直接调用该宿主的兼容性判断函数测试边界。Canary 失败必须单独调查，不能当作通过；它不代表外部模型或最终桌面壳已验收。最新状态见 [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)。
 

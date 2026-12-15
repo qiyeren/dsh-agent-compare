@@ -119,7 +119,7 @@ export function StepsToggle({ trace, open, onToggle, busy, id, steps = 0, starte
     <svg className="ac-steps-icon" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="3" cy="3.5" r="1.3" /><circle cx="3" cy="7" r="1.3" /><circle cx="3" cy="10.5" r="1.3" /><path d="M6 3.5h6M6 7h6M6 10.5h4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
     <span className="ac-steps-title">{open ? t('收起过程') : t('过程')}</span>
     {now && <span className="ac-steps-now"><span className="ac-shimmer">{now}</span></span>}
-    {summary && <span className="ac-steps-count">{summary}</span>}
+    {summary && <span className="ac-steps-count" title={summary}>{summary}</span>}
     <svg className="ac-steps-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5L7.5 6 4 9.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
   </button>
 }
@@ -184,7 +184,7 @@ export function ReplyBlock({ text, label }: { text: string; label: string }): Re
   const long = text.length > 140 || text.split('\n').length > 3
   return <section className={`ac-reply${long && !open ? ' folded' : ''}`} aria-label={t('候选 {0} 的回复', { 0: label })}>
     <div className="ac-reply-head"><b>{t('回复')}</b><span className="ac-spacer" /><CopyButton text={text} label={t('复制')} title={t('复制这一版回复的原文')} /></div>
-    <div className="ac-reply-body ac-md"><Markdown text={text} /></div>
+    <div className="ac-reply-body ac-md" dir="auto"><Markdown text={text} /></div>
     {long && <button type="button" className="ac-text-btn ac-reply-more" aria-expanded={open} onClick={() => setOpen(v => !v)}>{open ? t('收起') : t('展开全文')}</button>}
   </section>
 }

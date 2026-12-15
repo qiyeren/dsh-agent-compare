@@ -34,6 +34,8 @@ export const DEFAULT_STYLE_IDS: Readonly<Record<number, readonly string[]>> = {
   2: ['conservative', 'bold'],
   3: ['conservative', 'bold', 'minimal'],
   4: ['conservative', 'bold', 'minimal', 'vibrant'],
+  5: ['conservative', 'bold', 'minimal', 'vibrant', 'polished'],
+  6: ['conservative', 'bold', 'minimal', 'vibrant', 'polished', 'friendly'],
 }
 
 export const styleById = (id: string): CatalogStyle | undefined => id === BALANCED_STYLE.id ? BALANCED_STYLE : STYLE_CATALOG.find(style => style.id === id)

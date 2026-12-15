@@ -1,3 +1,3 @@
-import type { Candidate } from './types.ts';
-/** Evidence safe for an active blind comparison; the durable record stays intact. */
+import type { Candidate, StageError } from './types.ts';
+export declare function noChangeMessage(error: StageError | undefined): string | undefined;
 export declare function blindEvidence(candidate: Candidate): Pick<Candidate, 'install' | 'checks' | 'error' | 'verificationHistory' | 'progress' | 'generation' | 'verdict'>;

@@ -2,22 +2,22 @@
 
 ## 中文
 
-比较可以是**盲选**（默认），也可以是**公开对比**。两者都可以选 2–4 版。
+比较可以是**盲选**（默认），也可以是**公开对比**。两者都可以选 2–6 版。
 
 **盲选：**
-- 开始时，所选的风格（或模型）会被随机分配到 A–D，设置里的顺序不会透露哪一版是哪种。
+- 开始时，所选的风格（或模型）会被随机分配到 A–F，设置里的顺序不会透露哪一版是哪种。
 - 选择前，各版显示：真实页面或回答、运行阶段、耗时、共同验收结果、可否采用、执行边界，以及这一版的**回复**和可展开的**过程**（思考、工具调用及其输入输出、中间说的话）。
 - 各版被要求不提自己拿到的风格。回复和过程里点明风格的词仍会显示为 ▒▒：例如「极简风格」「走稳妥路线」「Bold style」「went bold」，以及自定义风格的那句描述；普通用法（如 `font-weight: bold`、「一个极简的页面」）照常显示。遮挡对所有版本一视同仁，不会因为遮了哪一版而暴露它的风格。
-- 风格与模型、用量和改动规模在揭晓后才显示；揭晓后回复和过程恢复原文。
+- 风格、模型、准确用量和改动规模在揭晓后显示，回复和过程恢复原文。启用[每版 token 阈值](quickstart.md#发送前看用量)时，选择前仅提示用量接近阈值、达标或数据不完整。
 - 完整记录始终保存在本地。
 
 **公开对比：**
-- 按设置的顺序对应 A–D，风格、模型、说明、改动规模和用量一开始就显示，没有揭晓这一步。
+- 按设置的顺序对应 A–F，风格、模型、说明、改动规模和用量一开始就显示，没有揭晓这一步。
 - 适合已经清楚想比什么，只需要并排看效果的时候。
 
-**3–4 版时：**
+**3–6 版时：**
 - 可以先「排除」不考虑的版本，剩下的会并排放大，被排除的版本在恢复之前不能选。
-- 在卡片里按 1–4 键专注某一版，按 0 回到全部。
+- 在卡片里按 1–6 键专注可见的某一版，按 0 回到全部。输入文字时不会拦截这些数字。
 - 排除只影响这张卡片的显示，不改动记录。
 
 **其他规则：**
@@ -32,10 +32,10 @@
 
 ## English
 
-A comparison is **blind** (the default) or **open**. Either runs 2–4 versions.
+A comparison is **blind** (the default) or **open**. Either runs 2–6 versions.
 
 **Blind:**
-- At the start, the chosen styles (or models) are shuffled across A–D, so the order in the settings does not tell you which is which.
+- At the start, the chosen styles (or models) are shuffled across A–F, so the order in the settings does not tell you which is which.
 - Before the pick, each version shows:
   - its actual app or answer, stage and elapsed time;
   - its shared check outcomes;
@@ -43,16 +43,16 @@ A comparison is **blind** (the default) or **open**. Either runs 2–4 versions.
   - its execution boundaries;
   - its **reply** and its **Steps** (thoughts, tool calls with their input and output, and words written in between).
 - Each version is told not to mention the style it was given. Words in the reply and the steps that would still name a style show as ▒▒: "Bold style", "went bold", "极简风格", "走稳妥路线", and a custom style's own description. Ordinary uses such as `font-weight: bold` stay readable. Masking applies to every version alike, so a mask does not itself point to a style.
-- Styles and models, usage and change scale appear after the reveal; the reply and the steps then show their original words.
+- Styles, models, precise usage and change size appear after the reveal. The reply and steps then show the original words. When a [per-version threshold](quickstart.en.md#check-usage-before-sending) is enabled, the card can indicate an approaching or reached threshold or incomplete counts before your pick.
 - Full local records are kept.
 
 **Open:**
-- Versions follow the chosen order as A–D. Styles, models, prose, change scale and usage are shown from the start, and there is no reveal.
+- Versions follow the chosen order as A–F. Styles, models, prose, change scale and usage are shown from the start, and there is no reveal.
 - Use it when you already know what you are comparing and just want to see the versions side by side.
 
-**With three or four versions:**
+**With three to six versions:**
 - Set aside the versions you have ruled out. The rest move up side by side, and a set-aside version cannot be picked until it is restored.
-- Press 1–4 in the card to focus a version, and 0 to show them all.
+- Press 1–6 in the card to focus a visible version, or 0 to show all. These shortcuts stay inactive in text fields.
 - Setting a version aside changes only this card's view, not the record.
 
 **Other rules:**

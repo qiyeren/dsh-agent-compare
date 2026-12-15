@@ -27,8 +27,8 @@ for (const name of ['dsh-sandbox', 'dsh-sandbox-local', 'dsh-subprocess']) {
 
 const { evaluatePluginCompatibility } = await load('@deepseek-ai/dsh-app-boot')
 const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
-const admitted = ['0.2.1-rc.3', '0.2.1-rc.5', '0.2.1', '0.2.2-alpha.3', '0.2.2-rc.1', '0.2.2', '0.2.3-rc.1']
-const rejected = ['0.2.0', '0.2.1-rc.2', '0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0', '1.0.0']
+const admitted = ['0.2.1-rc.3', '0.2.1-rc.5', '0.2.1', '0.2.2-alpha.3', '0.2.2-rc.1', '0.2.2', '0.2.3-rc.1', '0.3.0-rc.1', '0.3.0-rc.2']
+const rejected = ['0.2.0', '0.2.1-rc.2', '0.3.0-alpha.1', '0.3.0-rc.0', '0.3.0-rc.3', '0.3.0', '0.3.1', '1.0.0']
 for (const version of admitted) assert.equal(evaluatePluginCompatibility(manifest, {}, version), undefined, version)
 for (const version of rejected) assert.ok(evaluatePluginCompatibility(manifest, {}, version)?.requirements['engines.dsh'], version)
 assert.equal(evaluatePluginCompatibility(manifest, {}, hostVersion), undefined, 'the executing host must admit this package')

@@ -1,4 +1,4 @@
-[![鲸挑细选：同じアイデアから生まれた4種類のタイマー。赤いトマトの C を選択。機能イメージ。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/hero-bilingual.webp)](#demo)
+[![25 分のポモドーロタイマーを 4 案で比較。笑顔のトマトの C 案を選択したイメージ。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/hero-bilingual.webp)](#demo)
 
 <div align="center">
 
@@ -7,57 +7,65 @@
 
 # AgentCompare · 鲸挑细选
 
-[![GitHub スター数 · 583](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
-[![npm の累計ダウンロードリクエスト数 · 542,065](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
+[![GitHub スター数 · 581](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
+[![npm の累計ダウンロードリクエスト数 · 594,365](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
 [![DSH Market · ワークフロー DL 1位](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dsh-market-workflow-download.svg)](https://dshmarket.com/categories/workflow/)
 
-[![dsh.so · 週間 DL 7位](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
-[![dsh.so · 週間 Star 増加 30位](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-stars.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
+[![dsh.so · 週間 DL 16位](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
+[![dsh.so · 累計ダウンロード 19位](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-total-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
 
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)
-[![Tested on DSH 0.2.1-rc.5 and 0.2.2-rc.1](https://img.shields.io/badge/DSH%20tested-0.2.1--rc.5%20%2F%200.2.2--rc.1-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md)
+[![DSH 0.3.0-rc.1 + rc.2](https://img.shields.io/badge/DSH-0.3.0--rc.1%20%2B%20rc.2-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
 <sub><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md">集計方法とランキングの出典</a></sub>
 
-[中文](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.md) · [English](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.en.md) · **日本語** · [한국어](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ko.md) · [Español](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.es.md) · [Português (Brasil)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.pt-BR.md) · [Français](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.fr.md) · [Deutsch](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.de.md) · [Türkçe](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.tr.md)
+[中文](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.md) · [English](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.en.md) · **日本語** · [한국어](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ko.md) · [Español](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.es.md) · [Português (Brasil)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.pt-BR.md) · [Français](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.fr.md) · [Deutsch](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.de.md) · [Türkçe](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.tr.md) · [Русский](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ru.md) · [العربية](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ar.md)
 
 **ひとつのアイデアから、もっと多彩な実現方法へ！**
 
-**鲸挑细选 · AgentCompare** は [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）用の比較プラグインです。インストール名は `dsh-agent-compare`。主会話で一度依頼し、2〜4 通りの回答・ファイル・実行可能なページを比べて、自分の考えに合うものを選べます。**DSH Desktop + Web** に対応し、製品 UI は中国語と英語を切り替えられます。
+**鲸挑细选 · AgentCompare** は [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 用の比較プラグインです。**DSH Desktop と Web** で一度依頼すると、2〜6 通りの回答、ファイル、操作できるページを並べて試せます。採用する案を選び、差分を確認してからプロジェクトに反映します。インストール名は `dsh-agent-compare` です。
 
-<p align="center"><a href="#demo">実際の比較を見る</a> · <a href="#install">Desktop / Web にインストール</a> · <a href="#support">対応環境を確認</a></p>
+<p align="center"><a href="#demo">比較の流れを見る</a> · <a href="#install">Desktop / Web にインストール</a> · <a href="#support">対応環境を確認</a></p>
 
 <a id="demo"></a>
 <a id="大肥鱼赛马を最初から最後まで見る"></a>
 
 </div>
 
-## 比較の流れをデモで見る
+## 比較の流れを見る
 
-[![DSH で二つのショップを並べ、片方を検索してももう片方の結果はそのまま。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/comparison-preview.gif)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4)
+[![4.0.0 の比較カードで候補を確認する操作](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)
+
+[24 秒の操作デモを見る](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
+
+**4.0.0** · 動画と画面は、テスト環境で実際のプラグインをサンプルデータで操作したものです。モデルの生成速度や料金の目安にはなりません。
+
+[![ページを並べて操作](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)
+
+[![2〜6版とスタイルを設定し、実行、体験と選択、確認して続行。機能イメージ。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)
+
+版とスタイルを設定 → 並列実行 → 体験して選択 → 確認して続行。下図は機能イメージです。
+
+<details>
+<summary>DSH Web での 3.5.1 の全操作を見る</summary>
 
 **3.5.1 での実演。** 会話内で比較を始め、両方のページを操作し、伏せた情報を明かす前に一方を選びます。変更を確認して採用し、履歴から開き直して取り消します。録画はローカルの固定候補を使用し、待ち時間を省いています。
 
 [実演の全編 · 26 秒](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4) · [録画条件と以前の4案デモ](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md)
-
-[![実際の DSH 画面。ブラインド選択の前に 2 つのページを並べて操作します。両方が共通チェックを通過しています。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)
-
-実演は2案です。実際には2〜4案を実行し、各ページを操作したり、「手順」でホストが報告する動作を確認したりできます。
-
-<details>
-<summary>比較の4ステップ</summary>
-
-[![2〜4版とスタイルを設定し、実行、体験と選択、確認して続行。機能イメージ。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)
-
-版とスタイルを設定 → 並列実行 → 体験して選択 → 確認して続行。下図は機能イメージです。
 
 </details>
 
 <a id="install"></a>
 
 ## インストール
+
+> **4.0.0** · 通常は npm の `latest` がインストールされます。DSH Web で 4.0.0 に固定する場合は、パッケージ名の末尾に次の文字列を追加してください。 `@4.0.0`
+
+```bash
+npm view dsh-agent-compare version
+```
 
 ### DSH Desktop
 
@@ -66,8 +74,6 @@
 3. 主会話の入力欄左下にある **A|B** を押し、版数とスタイルを選んで依頼を送ります。
 
 ### 自分で実行する DSH Web
-
-画面言語は簡体字中国語と英語です。DSH Desktop と Web で切り替えられます。
 
 以下のコマンドは自分で起動する DSH Web 用です。デスクトップ版の `desktop` プロファイルはアプリが管理するため、アプリのプラグイン画面を利用してください。
 
@@ -98,7 +104,7 @@ npm pack
 次のコマンドはアーカイブを Web プロファイル `web` にインストールします。
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-3.6.5.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
 ```
 
 </details>
@@ -110,10 +116,18 @@ DSH を再起動します。同じ記録を使う古いプラグインの実行�
 
 ## 最初の比較
 
+最初は **A|B** のおすすめ設定のまま依頼を送れます。現在のモデルで堅実な案と大胆な案を 1 つずつ作り、各 30 分の制限でブラインド比較します。モデル、スタイル、使用量は詳細設定で調整できます。
+
+### 送信前に使用量を確認
+
+概算は依頼文のみで、ASCII 4 文字またはその他の 1 文字を約 1 トークンとします。文脈、ツール、出力は別です。任意のしきい値に、キャッシュを含む各案の報告済み累計が達した時点で停止を要求します。報告が遅れると超過し、累計がなければ自動停止できません。料金の上限は保証されません。
+
+画面言語は 11 種類。未翻訳の項目は英語、サービスの診断は原文で表示します。別の指定がない限り、依頼文の言語で回答と変更点の要約を書くよう各案に指示します。保存済みの履歴は変わりません。
+
 1. 入力欄左下の **A|B** をクリックすると、入力欄の上に比較設定が開きます。
-2. 2〜4 バージョンを選びます。既定は同じモデルで異なるスタイル。現在のモデルを再利用し、各バージョンのスタイルや一行の独自指示を設定できます。異なるモデルを使う場合も、DSH に設定済みのものから選びます。
+2. 2〜6 バージョンを選びます。既定は同じモデルで異なるスタイル。現在のモデルを再利用し、各バージョンのスタイルや一行の独自指示を設定できます。異なるモデルを使う場合も、DSH に設定済みのものから選びます。
 3. ブラインド／公開比較、各バージョンの生成上限（5〜120 分）、共有する会話の文脈を選び、いつもの入力欄から依頼を送ります。
-4. カードで進行状況と、回答・ファイル・ページの結果を確認します。実行中のページは操作でき、デスクトップ／スマホ幅、1〜4 キーでの集中表示、0 キーでの全体表示に切り替えられます。3〜4 版では不要な版を一時的に外せます。
+4. カードで進行状況と、回答・ファイル・ページの結果を確認します。実行中のページは操作でき、デスクトップ／スマホ幅、1〜6 キーでの集中表示、0 キーでの全体表示に切り替えられます。3〜6 版では不要な版を一時的に外せます。
 5. 採用したい版を「Choose A」などで選ぶか、「None of these」でどれも選ばないことができます。ブラインド比較は選択後にモデルとスタイルを公開します。公開比較では最初から見えます。
 6. プロジェクトの変更は「Review and adopt」で検証結果と差分を確認し、別の確認操作で反映します。Git 外のフォルダーでは新しいフォルダーに保存できます。回答だけならファイル反映は不要です。「Continue conversation」で主会話に戻り、選択の記録を引き継ぎます。
 
@@ -126,6 +140,31 @@ DSH を再起動します。同じ記録を使う古いプラグインの実行�
 
 ## 画面と体験
 
+### 比べたい内容に集中する
+
+ページだけを表示して動作を試したり、回答だけを表示して文章を読み比べたりできます。デスクトップの 2 列表示では、B の位置を保ったまま A をスクロールできます。狭い画面では全体がスクロールします。
+
+[![回答を読み比べる](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)
+
+失敗時は段階、次の操作、残ったファイルを確認してください。候補を特定できる詳細はブラインド解除後に表示します。
+
+設定や環境変数で場所を指定していない場合は、**詳細設定 → コピーの保存先** で変更できます。新しい保存先には、あらかじめ作成したローカルの空フォルダーの絶対パスを入力してください。DSH を完全に再起動すると反映されます。履歴は元の場所に残ります。
+
+<details>
+<summary>ギャラリーと撮影条件</summary>
+
+[![比較の設定](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)
+
+[![失敗した段階と次の操作](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)
+
+[![英語表示の結果](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)
+
+[![比較履歴](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)
+
+</details>
+
+[ギャラリーと撮影条件](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/storefront-gallery.md)
+
 スマートフォンでは比較方法、版数、ブラインド比較の有無を選び、プロジェクトと各版に渡す会話を確認して、そのままメインの入力欄に依頼を書けます。スタイル、制限時間、サンプルは「More settings」から変更できます。以前の比較に戻って設定を開くと結果は折りたたまれます。再び開いたときもページの入力内容と依頼の下書きが残ります。
 
 高さの低いウィンドウでは設定欄だけをスクロールでき、入力欄と送信ボタンは画面内に残ります。横長の小さな画面では「Expand settings」で設定を開きます。
@@ -135,6 +174,10 @@ DSH を再起動します。同じ記録を使う古いプラグインの実行�
 横並びのライブページは、広い画面で「Align pages」を押すと同じ高さから表示されます。もう一度押すと元の配置に戻り、ページに入力した内容も残ります。
 
 スマートフォンでは見本を見ながら各案のスタイルを選べます。デスクトップでは手順を開くと各案の直近の作業が分かります。ブラインド比較でモデルとスタイルが明かされるのは選択後です。適用前にファイルごとの変更を行番号付きで確認できます。
+
+- **直近の作業から確認。** 生成中のカード上部に最新の作業が表示されます。手順を開くと、記録された思考、ツール呼び出し、所要時間を確認できます。
+
+ステップに表示されるのは、モデルとホストが提供した情報です。長い記録は先頭と末尾を保持し、省略を明示します。ブラインド選択前はスタイル名を伏せます。クジラの水位は処理段階を表し、品質評価や正確な進捗率ではありません。
 
 <details>
 <summary>3.3.0 の画面を見る</summary>
@@ -146,39 +189,6 @@ DSH を再起動します。同じ記録を使う古いプラグインの実行�
 ![ダークモードの4ステップガイド](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/ui-3.3/guide-dark.webp)
 
 </details>
-
-- **DSH になじむ線のデザイン。** 設定、候補、レビューは DSH 自体の背景の上に平らに置かれ、細い線で輪郭を示します。主な操作には淡い青、選んだバージョンにはよりはっきりした青い枠が付きます。モーションを減らす設定では、選択と結果の表示がすぐに切り替わります。
-- **太っちょ魚が付き添います。** バージョンごとに DeepSeek の青いクジラが 1 頭。進むにつれて青い水が満ち、2 つの光が輪郭を走ります。頭の上に考えごとが浮かび、つつくと返事をし、続けてつつくと回ったり、ふらついたり、水しぶきを上げたりします。
-- **直近の作業から確認。** 生成中のカード上部に最新の作業が表示されます。手順を開くと、記録された思考、ツール呼び出し、所要時間を確認できます。
-- **返信と成果物を同じ重みで。** 回答だけなら回答だけ、ページがあれば返信と並べて表示し、1 つに絞ると返信が左、ページが右に並びます。
-- **A〜D を見分けやすく。** A はコバルト、B は空色、C は紫、D は青緑。どの色にも文字を併記します。
-- **動いているのがひと目でわかる。** 実行中の比較の周りを 2 つの彗星が走り、ページは起動した瞬間から操作できます。
-- **デスクトップ・ブラウザー・スマホ幅**に対応し、中国語と英語の画面を切り替えられます。
-
-ステップに表示されるのは、モデルとホストが提供した情報です。長い記録は先頭と末尾を保持し、省略を明示します。ブラインド選択前はスタイル名を伏せます。クジラの水位は処理段階を表し、品質評価や正確な進捗率ではありません。
-
-[![実画面の動画：水で満たされるクジラ、吹き出し、連続クリック、リアルタイムの手順。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/whale-closeup.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/whale-closeup.webp)
-
-<p align="center"><sub>クジラのクローズアップ：固定候補。見やすいよう台本モデルは各ステップで 9 秒待ちます。編集あり、それ以外は等速。</sub></p>
-
-[![実際の DSH 画面。採用を確定する前に変更ファイルを確認します。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)
-
-一つに集中すると回答とページが横に並びます。選んだ理由を残し、保存または変更内容を確認して、同じ主会話へ戻れます。
-
-<details>
-<summary>その他の実画面：回答、設定、英語 UI、スマートフォン幅</summary>
-
-[![実際の DSH 画面。元の会話から A/B 比較を開き直します。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)
-
-[![実際の DSH 画面。版数、スタイル、会話コンテキストを設定します。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)
-
-[![実際の英語 UI：3つの回答を並べ、B と理由を選択。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)
-
-<p align="center"><a href="https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/14-phone-answer.webp"><img src="https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/14-phone-answer.webp" width="260" alt="390ピクセル幅の実際の英語 UI：回答と会話を続ける操作。"></a></p>
-
-</details>
-
-[その他の実画面：回答、設定、英語 UI、スマートフォン幅](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/storefront-gallery.md)
 
 <a id="tasks"></a>
 <a id="向いている課題"></a>
@@ -196,7 +206,7 @@ DSH を再起動します。同じ記録を使う古いプラグインの実行�
 
 検索・絞り込み、フォーム、ランディングページ、ダッシュボード、コンポーネントの再設計など、操作して品質を比較したい課題に向いています。答えが明確な不具合修正や機械的なリファクタリングは、単一のエージェントとテストのほうが適しています。
 
-同じモデルでは 2〜4 版にそれぞれ異なるスタイルを指定します。8 種のプリセットか一行の独自指示を選べます。異なるモデルでは、DSH に設定済みの 2〜4 モデルに同じ依頼・スタイル・検証条件を与えます。Git プロジェクトでは同じコード基準点から始め、Git 管理外では空のコピーから始めます。一度の選択はモデル全体の順位を意味しません。
+同じモデルでは 2〜6 版にそれぞれ異なるスタイルを指定します。8 種のプリセットか一行の独自指示を選べます。異なるモデルでは、DSH に設定済みの 2〜6 モデルに同じ依頼・スタイル・検証条件を与えます。Git プロジェクトでは同じコード基準点から始め、Git 管理外では空のコピーから始めます。一度の選択はモデル全体の順位を意味しません。
 
 </details>
 
@@ -272,61 +282,24 @@ npm run test:ui
 
 ## 更新内容
 
-**3.6.5** · Node プロジェクトで npm、pnpm、Yarn が見つからない場合、A|B 設定からプラグイン専用の Node.js 24.23.0 をワンクリックでインストールでき、事前にバージョンと保存先が表示されます。システムにパッケージマネージャーがあるプロジェクトはこれまでどおり動作します。比較パネルは DSH になじむ線のデザインになり、主な操作には淡い青が付きます。@Ares-hl さんの貢献に感謝します。
+**4.0.0** · 最大 6 案を比較できます。おすすめ設定、使用量の目安、回答とページの切り替え、独立スクロール、11 言語の UI、失敗時の案内、コピー先の設定を追加しました。
 
-**3.6.1** · 比較を開始できないとき、A|B 設定バーに理由が表示されます。下書きが何の説明もなく残ることはなくなりました。組み込みの例とローカルのパッケージ済み依存を持つプロジェクトは依存を事前にインストールし、ページがすでに失敗している場合は受け入れ確認が待ち続けません。モデルサービスのエラーが続く場合はその旨を表示し、自動リトライも表示します。削除または移動されたプロジェクトのコピーはコピー領域から解放でき、履歴にも印が付きます。
+**3.7.1** · DSH 0.3.0-rc.1 に対応しました。新しい会話で直接 A|B を開始しても、サイドバーから再び開けます。コピーの保存先を表示してコピーできます。最上位に HTML がなく、サブフォルダー内の `index.html` が 1 つだけの場合、相対パスの CSS と JavaScript も含めてプレビューできます。
 
-**3.5.1** · ホストから空の応答やエラーページが返ったとき、比較画面に復旧手順が表示されます。比較モードをすばやく切り替えても、遅れて届いたモデル一覧やエラーで最新の選択が上書きされません。保存済み、取り消し済み、対応が必要な結果を履歴一覧で確認できます。
-
-**3.4.1** · 元のフォルダー名やプロジェクトのフルパスで比較履歴を検索できます。長いパスは1行に収まり、展開してコピーできます。選んだメッセージが変更または削除された場合は、送信前に選び直せます。長いメッセージは冒頭と末尾を保持します。ファイルを切り替えると選択中の内容が表示され、比較画面から回答やコードをコピーできます。
-
-**3.3.1** · 候補の結果を待っている間も、ツールから比較状況を取得できます。入力欄が使用中のときは、下書きとガイドを開いたまま再試行できます。
-
-**3.3.0** · スタイル見本、段階別の表情、行単位の変更確認、日付別の履歴を追加しました。
-
-**3.2.1** · ページの文字検証は、操作後の表示を最大5秒待ちます。未反映の比較結果は更新の古い順に、会話の1ステップにつき最大5件ずつ元の会話に反映されます。
-
-**3.2.0** · スマートフォンの設定を整理し、広い画面にライブページの位置合わせを追加しました。8言語すべてのガイドで、デモからインストールと最初の比較へ進めます。
-
-<details>
-<summary>3.1.1 と過去の版の変更</summary>
-
-**3.1.1：** 中国語の互換 URL に完全なガイドを同期します。公開前に npm が実際のアーカイブから選ぶ README を検証し、章一覧だけが紹介ページになるのを防ぎます。比較・採用の動作は変わりません。
-
-
-**3.1.0 の新機能：**
-- **すべてのステップを、実行中も終わった後も。** バージョンが作業を始めると、カードに「Steps」ボタンが現れます。開くと作業が順に並びます。所要時間つきの思考、ツール呼び出し（ファイルの読み取り・編集・コマンド実行など。開くと入力と出力を確認できます）、途中で書いた言葉です。作業中は最新の 3 ステップがクジラの下でリアルタイムに流れ、終わった後もすべてのステップをワンクリックで見返せます。ブラインド比較ではスタイルを示す語が ▒▒ になります。
-- **返信をそのまま表示。** 回答だけのバージョンは回答だけを表示します。ページやファイルを作ったバージョンは、返信を成果物と同じ重みで表示します。並べて比較するときはページの上に、1 つに絞ったときはページの左に表示します。返信はバージョンが終わった時点で、ページより先に表示されます。
-- **ページをそのまま表示。** 静的なページはプラグイン自身が配信するため、書き終えた時点で操作でき、デスクトップアプリに止められる別プロセスもありません。それでも配信できない場合は、HTML の成果物をそのままページとして表示し、ソースはワンクリックで切り替えられます。
-- **成果物がより早く。** 各版のターンが終わり、待機中のメッセージがなくなると完了の確認を始め、ほかのプラグインによるセッションの解放を待ちません。記録したテスト宿主では 0.35〜0.6 秒、旧バックエンドのデスクトップ事例では 41〜44 秒でした。条件を満たす npm プロジェクトでは生成中に固定インストールを行い、依存関係を変えていない各版へ独立したコピーを渡します。検証は並列で進み、ページは起動後すぐ操作できます。固定候補の録画では Vite の 4 ページが送信から約 24〜30 秒ですべて利用可能になりました。外部モデルの速度・品質の評価や、他の環境の所要時間の保証ではありません。
-- **待ち時間も楽しく。** 作業中の各バージョンには DeepSeek の青いクジラのロゴが表示され、最初は淡い色で、進むにつれて青い水が満ち、2 つの光が輪郭を走ります。ときどき頭の上に考えごとの吹き出しが浮かびます（今していること、ひらめき、つついてという誘い）。ステップごとに潮を吹いてポインターのほうを向き、続けてつつくと跳ねたり、回ったり、ふらついたり、水しぶきを上げたりして、そのたびに新しいセリフを言います。実行中の比較の周りでは 2 つの彗星が枠を走り（古いエンジン向けの代替経路があり、動きを減らす設定では静止します）、背景ではゆっくり流れる青い光が溶け合います。
-- **A〜D は 4 つの青。** バージョンのラベルは 4 種類の異なる青になりました。
-- **DSH の再起動をお知らせ。** DSH はプラグインの画面をすぐ入れ替えますが、バックエンドは起動時に読み込んだものを使い続けます。両者が食い違うと、AgentCompare は黙ってステップや返信を欠くのではなく、DSH を完全に終了して開き直すよう案内します。
-- **中国語名がつきました。** 正式名は「鲸挑细选」、愛称は「大肥鱼赛马」です。
-- **単独では公開しなかった 2.1.0 の改善も含みます：** あいさつや質問への回答を、ページ生成なしでも直接比較できます。より明るく透明感のあるリキッドグラス、軽いボタン、スライドする操作部品。ライトとダークの両方で、検証した 21 の画面状態で文字がコントラスト比 4.5:1 以上です。
-
-**2.0.0 の新機能：** 一度に **2〜4 バージョン**を比較できます。各バージョンに**スタイル**を指定できます（変更の幅：堅実・大胆／見た目：ミニマル・洗練・活発／優先：使いやすさ・厳密・軽快、または一行の自由記述）。**ブラインド**（選択後に公開）と**公開比較**（最初から表示）を選べます。3〜4 バージョンでは不要な版を**外して**残りを並べて比べられ、カード内で 1〜4 キーを押すとその版に集中できます。
-- **青いリキッドグラスの新しい UI。** オーロラと星屑の背景、ガラスのパネル、選択肢の間を滑るガラスのレンズ、液体の進捗表示。選んだ瞬間に光の粒がはじけ、公開時には光が走ります。ダークモード、視差効果を減らす設定、ハイコントラストに対応。
-- **選んだ理由を伝える。** 選択後に理由（レイアウト、配色と質感、操作感など）を選ぶか一言添えると、主会話での後続の修正がその長所を保ちます。
-- **クイックセット。** バージョン数とスタイルをワンタップで設定：定番の対比、3 つの見た目、3 つの優先、4 方向の探索。
-- **2〜4 版をスタイルで比較。** 8 種のプリセットか一行のカスタム指定。異なるモデルで同じスタイルも使えます。
-- **ブラインドか公開比較。** 各版を試し、一時除外して復元。1〜4 で集中表示、0 で全版に戻れます。
-- **回答・ファイル・実行ページ。** Markdown を読み、回答・コード・内容・保存先をコピー。選んだ版が明確に表示されます。
-- **主会話で続ける。** 比較・選択・採用・取り消しが現在の会話メモリに残り、そのまま修正を続けられます。
-- **Desktop + Web、中国語・英語 UI。** 設定済みモデルを再利用。変更を確認してから採用し、取り消し・復元も行えます。
-
-</details>
+[これまでの更新履歴](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CHANGELOG.md)
 
 <details>
 <summary>名前について</summary>
 
-中国語名は **鲸挑细选**（ジン・ティアオ・シー・シュエン）。「精挑细选（えりすぐる）」のもじりで、鲸はクジラ。同じ依頼に 2〜4 頭の DeepSeek のクジラが同時に取り組み、いちばん良い版を選びます。愛称は **大肥鱼赛马**（「太っちょ魚のレース」）。中国のネットでは DeepSeek のクジラを「太っちょ魚」と呼びます。同じコースを何匹かが走り、勝者はあなたが決めます。
+中国語名は **鲸挑细选**（ジン・ティアオ・シー・シュエン）。「精挑细选（えりすぐる）」のもじりで、鲸はクジラ。同じ依頼に 2〜6 頭の DeepSeek のクジラが同時に取り組み、いちばん良い版を選びます。愛称は **大肥鱼赛马**（「太っちょ魚のレース」）。中国のネットでは DeepSeek のクジラを「太っちょ魚」と呼びます。同じコースを何匹かが走り、勝者はあなたが決めます。
 
 </details>
 
 ## ライセンス
 
 [MIT](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)。比較結果が役立った場合は、リポジトリへの Star や再現可能な事例で支援できます。Star や共有は任意です。
+
+不具合の報告、利用テスト、デザイン、翻訳、コードにご協力いただいた皆さまに感謝します。 [貢献者と貢献内容 · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
 
 <!-- project-growth:start -->
 

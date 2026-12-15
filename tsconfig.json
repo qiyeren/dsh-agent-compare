@@ -10,6 +10,7 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "declaration": true,
+    "removeComments": true,
     "outDir": "lib",
     "rootDir": "src",
     "skipLibCheck": true,

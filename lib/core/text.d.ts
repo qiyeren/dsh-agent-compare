@@ -1,4 +1,4 @@
-/** First line of a candidate error when the model service kept failing; safe to show before a blind pick. */
 export declare const MODEL_FAILURE = "\u6A21\u578B\u8BF7\u6C42\u51FA\u9519\uFF0C\u8FD9\u4E00\u7248\u6CA1\u6709\u5B8C\u6210\uFF0C\u4E5F\u6CA1\u6709\u6539\u52A8\u4EFB\u4F55\u6587\u4EF6\u3002";
-/** Keep a prefix within the UTF-16 limit without cutting a supplementary character. */
+export declare const EMPTY_TOKEN_STOP = "\u5DF2\u8FBE\u6BCF\u7248 token \u9608\u503C\uFF0C\u505C\u6B62\u65F6\u6CA1\u6709\u6587\u4EF6\u6539\u52A8\u3002";
+export declare const EMPTY_HOST_STOP = "\u5BBF\u4E3B\u5728\u8FD9\u4E00\u6B65\u8FDB\u884C\u65F6\u505C\u6B62\u4E86\uFF1B\u526F\u672C\u91CC\u6CA1\u6709\u6539\u52A8\u4EFB\u4F55\u6587\u4EF6\u3002";
 export declare function textPrefix(text: string, limit: number): string;

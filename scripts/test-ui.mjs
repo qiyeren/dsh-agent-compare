@@ -40,6 +40,11 @@ try {
     if (['history', 'history-many', 'history-old', 'history-damaged'].includes(state)) await page.locator('.ac-history[aria-busy="false"]').waitFor()
     else if (state !== 'guide') await page.getByRole('region', { name: '候选 A', exact: true }).waitFor()
   }
+  const openAdvanced = async () => {
+    const settings = page.locator('.ac-composer-settings')
+    await settings.waitFor()
+    if (!await settings.locator('.ac-settings-foot').isVisible()) await settings.locator('.ac-more-settings').click()
+  }
   const requests = (method) => page.evaluate(m => window.__requests.filter(r => r.method === m), method)
   const switchHeader = async (sessionId, blank) => {
     await page.evaluate(({sessionId,blank}) => window.__switchHeader(sessionId, blank), {sessionId,blank})
@@ -47,6 +52,14 @@ try {
   }
   const expectImage = async (image, width) => { await image.waitFor(); await page.waitForFunction(({ name, width }) => [...document.images].some(img => img.alt === name && img.complete && img.naturalWidth === width), { name: await image.getAttribute('alt'), width }); check(await image.evaluate(img => img.complete && img.naturalWidth > 0), 'the retained screenshot must decode successfully') }
 
+  await open('reading')
+  const readers = page.locator('.ac-grid[data-scroll=true] > .ac-card')
+  await readers.first().waitFor()
+  await readers.first().evaluate(el => { el.scrollTop = 260 })
+  check(await readers.first().evaluate(el => el.scrollTop > 200), 'a long reply can scroll within a single card')
+  check(await readers.nth(1).evaluate(el => el.scrollTop === 0), 'the adjacent reply stays at its original position')
+  await open('project-mixed')
+  check(await page.locator('.ac-grid').getAttribute('data-scroll') === 'true', 'a reply next to a web page also has its own reading area')
   await page.setViewportSize({ width: 390, height: 844 })
   await open('history')
   await page.evaluate(() => {
@@ -163,11 +176,15 @@ try {
   check(await editor.inputValue() === 'Improve search and category navigation --minutes stays literal', 'entering mode must preserve the task')
   check(await page.evaluate(() => JSON.stringify(window.__input().occurrences)) === references, 'entering mode must preserve structured references')
   check(await page.evaluate(() => window.__edits.at(-1).span.end) === 0, 'mode entry must insert a token rather than replace the draft')
+  check(await page.locator('.ac-settings-head').innerText().then(text => text.includes('推荐设置') && text.includes('2 版') && text.includes('30 分钟')), 'the recommended comparison shows the plan without opening more settings')
+  check(!await page.getByLabel('每版生成上限').isVisible(), 'advanced settings start folded on desktop')
+  await openAdvanced()
   const budgetSlider = page.getByLabel('每版生成上限')
   await budgetSlider.focus()
   await budgetSlider.press('Home')
   for (let step = 0; step < 3; step++) await budgetSlider.press('ArrowRight')
   await page.screenshot({ path: path.join(output, 'composer-desktop.png') })
+  await page.locator('.ac-more-settings').click()
   // Responsive layout must keep the active highlight under its own button during normal motion.
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.setViewportSize({ width: 390, height: 844 })
@@ -198,6 +215,7 @@ try {
   check(await page.locator('.ac-composer-settings').evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'the complete composer settings must fit a phone width without hidden horizontal controls')
   await page.screenshot({ path: path.join(output, 'composer-phone.png') })
   await page.setViewportSize({ width: 1440, height: 900 })
+  await openAdvanced()
   await page.locator('.ac-composer-settings details').filter({ hasText: 'Windows 高级设置' }).locator('summary').click()
   await page.getByLabel('Windows 进程兼容方式', { exact: true }).selectOption('off')
   await page.waitForFunction(() => window.__requests.some(request => request.method === 'preferences' && request.body.value?.windowsProcessCompat === 'off'))
@@ -269,6 +287,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('.ac-models select')[1]?.querySelector('option[value="deepseek/deepseek-chat"]')?.disabled)
   check(await selectors.nth(1).locator('option[value="deepseek/deepseek-chat"]').evaluate(option => option.disabled), 'the same model cannot be selected twice')
   await selectors.nth(1).selectOption('deepseek/deepseek-reasoner')
+  await openAdvanced()
   check(await page.getByLabel('内置示例范围').inputValue() === 'quick', 'the smaller example must be selected without writing flags')
   await page.getByLabel('内置示例范围').selectOption('full')
   await page.waitForFunction(() => window.__requests.some(r => r.method === 'preferences' && r.body.value?.exampleKind === 'full') && document.querySelector('.ac-settings-foot')?.textContent.includes('设置已保存在此对话'))
@@ -314,6 +333,7 @@ try {
   await page.getByRole('button', { name: '不同模型 · 同一风格', exact: true }).click()
   await page.getByRole('button', { name: '重试模型列表' }).waitFor()
   await page.getByRole('button', { name: '同一模型 · 不同风格', exact: true }).click()
+  await openAdvanced()
   check(await page.getByRole('button', { name: '试跑内置示例', exact: true }).isEnabled(), 'failed model discovery must allow returning to the current model')
 
   await open('start', '&error=setup')
@@ -323,6 +343,7 @@ try {
   if(await settingsExpand.isVisible())await settingsExpand.click()
   await page.getByRole('button',{name:'同一模型 · 不同风格',exact:true}).click()
   await page.getByRole('alert').filter({hasText:'无法读取当前模型与项目'}).waitFor()
+  await openAdvanced()
   check(await page.getByRole('button',{name:'试跑内置示例',exact:true}).isDisabled(), 'unavailable setup must not leave the current-model example enabled')
   await editor.fill('keep this task while retrying setup')
   await page.evaluate(()=>window.__sessionPlans.push({method:'setup',sessionId:'s1',value:{current:{provider:'deepseek',model:'deepseek-chat'},project:{path:'D:/Projects/demo-shop',supported:true},generationMinutes:30}}))
@@ -359,6 +380,7 @@ try {
   if(await mode.getAttribute('aria-pressed')!=='true')await mode.click()
   if(await settingsExpand.isVisible())await settingsExpand.click()
   await page.getByRole('button',{name:'同一模型 · 不同风格',exact:true}).click()
+  await openAdvanced()
   await page.waitForFunction(()=>!document.querySelector('.ac-composer-settings .ac-settings-row>.ac-btn').disabled,{},{timeout:15000})
   check(await page.getByRole('button',{name:'试跑内置示例',exact:true}).isEnabled(), 'a setup response slower than the polling interval must still become usable')
 
@@ -413,6 +435,7 @@ try {
   check(await records.count() === 1 && await guide.count() === 1, 'blank-session navigation must survive refresh')
   await page.waitForFunction(() => !document.querySelector('.ac-mode-btn').disabled)
   if (await mode.getAttribute('aria-pressed') !== 'true') await mode.click()
+  await openAdvanced()
   await page.getByRole('button', { name: '试跑内置示例', exact: true }).click()
   await page.locator('.ac-conversation-run iframe').nth(1).waitFor()
   check(await page.locator('#chat .ac-inline').count() === 0 && await page.locator('.ac-conversation-run iframe').count() === 2, 'a first comparison must appear even before a blank conversation has a Chat timeline')
@@ -693,6 +716,30 @@ try {
   await page.waitForFunction(() => [...document.querySelectorAll('iframe')].every(f => f.style.width === '390px'))
   await Promise.all(frames.map(f => f.waitForFunction(expected => innerWidth === expected, 390)))
   for (const f of frames) check(await f.evaluate(() => innerWidth) === 390, 'phone viewports must match')
+  await frames[0].getByPlaceholder('搜索商品').fill('studio')
+  await frames[0].getByRole('button', { name: 'Audio' }).click()
+  check(await frames[0].locator('article:visible').count() === 1, 'search combines with the category in the interactive shop')
+  await openViewControls(page)
+  const contentSwitch = page.locator('.ac-switch-content')
+  const deskFilter = frames[1].getByRole('button', { name: 'Desk' })
+  await deskFilter.click()
+  await frames[1].waitForFunction(() => document.querySelector('button[aria-pressed=true]')?.textContent === 'Desk')
+  check(await frames[1].locator('article:visible').count() === 2, 'a filter affects only the second interactive shop')
+  await contentSwitch.getByText('只看回复').click()
+  check(!await page.locator('.ac-card .ac-browser').first().isVisible() && await page.locator('.ac-card .ac-reply').first().isVisible(), 'users can read just the reply')
+  await contentSwitch.getByText('只看网页').click()
+  check(!await page.locator('.ac-card .ac-reply').first().isVisible() && await frames[0].getByPlaceholder('搜索商品').inputValue() === 'studio', 'pages retain the user’s input across content switches')
+  check(await frames[1].locator('article:visible').count() === 2, 'the second page keeps its independent filter across view changes')
+  // Wait for the restored frame to paint and the shop to handle the click.
+  // The parent getting a click acknowledgement can precede a cross-process frame update.
+  const clearShop = frames[0].getByRole('button', { name: '清空' })
+  await clearShop.scrollIntoViewIfNeeded()
+  await frames[0].evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))))
+  await clearShop.click()
+  await frames[0].waitForFunction(() => document.querySelector('input')?.value === '' && !document.querySelector('button[aria-pressed=true]'))
+  check(await frames[0].locator('article:visible').count() === 6, 'clear restores the complete shop')
+  check(await deskFilter.getAttribute('aria-pressed') === 'true', 'clearing one shop must not clear its peer')
+  await contentSwitch.getByText('回答与网页').click()
   await frames[0].getByPlaceholder('搜索商品').fill('preserved interaction')
   await openViewControls(page)
   await page.getByRole('button', { name: '专注 A', exact: true }).click()
@@ -801,7 +848,7 @@ try {
   // Candidate identifiers must retain their distinct palette and legibility in both appearances.
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme })
-    const labels = await page.evaluate(() => ['A','B','C','D'].map(label => {
+    const labels = await page.evaluate(() => ['A','B','C','D','E','F'].map(label => {
       const probe = document.createElement('section'); probe.dataset.label = label; probe.className = 'ac-card'
       const chip = document.createElement('span'); chip.className = 'ac-label'; chip.textContent = label; probe.append(chip)
       document.querySelector('.ac-sheet').append(probe)
@@ -814,7 +861,7 @@ try {
       probe.remove()
       return { label, color, contrast:(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05) }
     }))
-    const palette = scheme === 'light' ? ['#3b5af2','#1670cc','#6a54f0','#0b7d99'] : ['#99aeff','#74bdff','#b9a6ff','#69d3e0']
+    const palette = scheme === 'light' ? ['#3b5af2','#077780','#6a54f0','#0b7d99','#ae4c22','#a1447b'] : ['#99aeff','#63d5da','#b9a6ff','#69d3e0','#ffb58c','#ffa1ce']
     check(labels.every((item,i) => item.color === palette[i] && item.contrast >= 4.5),
       `candidate badges must use the reviewed ${scheme} palette with readable letters: ${JSON.stringify(labels)}`)
   }
@@ -1126,7 +1173,12 @@ try {
   check(await page.getByRole('button', { name: '重新打开预览', exact: true }).isVisible(), 'the available restore action must remain usable for the stopped peer')
   await open('retained', '&error=shot-once')
   await page.getByRole('alert').filter({ hasText: '截图请求暂不可用' }).waitFor()
-  await page.getByRole('button', { name: '重试读取截图', exact: true }).click()
+  const retryShot = page.getByRole('button', { name: '重试读取截图', exact: true })
+  check(await retryShot.evaluate(button => {
+    const control = button.getBoundingClientRect()
+    return control.bottom <= button.closest('.ac-shotwrap').getBoundingClientRect().bottom + 1
+  }), 'the retry button must fit above the code review controls')
+  await retryShot.click()
   await expectImage(page.getByRole('img', { name: '候选 A 桌面验收截图', exact: true }), 1280)
   check(await page.getByRole('button', { name: '重试读取截图', exact: true }).count() === 0, 'a successful screenshot retry must clear its error')
   await open('retained', '&error=shot-slow')
@@ -1219,6 +1271,7 @@ try {
   if (await settingsExpand.isVisible()) await settingsExpand.click()
   await page.getByRole('alert').filter({ hasText: 'sandbox.confine' }).waitFor()
   check((await page.getByRole('alert').filter({ hasText: 'sandbox.confine' }).innerText()).includes('0.2.2-rc.1'), 'host diagnostics must report the actual host version')
+  await openAdvanced()
   check(await page.getByRole('button', { name: '试跑内置示例', exact: true }).isDisabled(), 'an example must not bypass a missing host sandbox')
   await editor.fill('preserve this task without a host sandbox')
   await page.getByRole('button', { name: '发送', exact: true }).click()
@@ -1241,6 +1294,7 @@ try {
   await page.getByRole('button', { name: '发送', exact: true }).click()
   await page.locator('#notice').filter({ hasText: '当前项目不受支持' }).waitFor()
   check(await editor.inputValue() === 'preserve this non-Vite task' && await page.evaluate(() => window.__commands.length === 0), 'unsupported project admission must retain the draft')
+  await openAdvanced()
   await page.getByRole('button', { name: '试跑内置示例', exact: true }).click()
   await page.waitForFunction(() => window.__commands.length === 1)
   check(await editor.inputValue() === 'preserve this non-Vite task', 'the example must stay available independently of the unsupported current project')
@@ -1408,6 +1462,7 @@ try {
   await open('compose')
   const multi = page.getByRole('region', { name: 'A|B 比较设置' })
   const savedPreferences = async () => (await requests('preferences')).filter(r => r.body.value).at(-1)?.body.value
+  await openAdvanced()
   await multi.getByRole('button', { name: '4 版', exact: true }).click()
   await page.waitForFunction(() => window.__requests.some(r => r.method === 'preferences' && r.body.value?.versions === 4))
   check(await multi.getByRole('group', { name: '各版风格' }).locator('select').count() === 4, 'four versions offer one style choice each')
@@ -1456,6 +1511,7 @@ try {
   await multi.getByRole('button', { name: '不同模型 · 同一风格', exact: true }).click()
   await multi.getByRole('button', { name: '3 版', exact: true }).click()
   await page.locator('.ac-models select[aria-label="第 3 个模型"]').waitFor()
+  await openAdvanced()
   check(await multi.getByLabel('各版共用的风格', { exact:true }).inputValue() === 'balanced', 'models compared together share one balanced style by default')
 
   await checkSynthesisUi({ open, page, check, requests })
@@ -1487,6 +1543,8 @@ try {
   await four.getByRole('region', { name: '候选 C', exact: true }).getByRole('button', { name: '排除', exact: true }).focus()
   await page.keyboard.press('3')
   check(await four.getByRole('button', { name: '专注 C', exact: true }).getAttribute('aria-pressed') === 'true', 'pressing 3 in the card focuses version C')
+  await page.keyboard.press('2')
+  check(await four.getByRole('button', { name: '专注 B', exact: true }).getAttribute('aria-pressed') === 'true', 'shortcuts continue after the original card is hidden')
   await page.keyboard.press('0')
   check(await four.getByRole('button', { name: '全部并排', exact: true }).getAttribute('aria-pressed') === 'true', 'pressing 0 shows every version again')
   const focusC = four.getByRole('button', { name: '专注 C', exact: true })

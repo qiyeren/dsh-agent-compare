@@ -1,4 +1,3 @@
-/** Observed event intervals. Other step time is not pure model waiting. */
 export interface TimedEvent {
     readonly type: string;
     readonly time?: number;

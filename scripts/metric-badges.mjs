@@ -124,12 +124,12 @@ export function renderMarketBadge(snapshot) {
 
 export function renderDshSoBadge(snapshot, metric) {
   assert.equal(snapshot.source, dshSoSource)
-  assert.ok(metric === 'downloads' || metric === 'stars', 'Unknown dsh.so metric')
+  assert.ok(metric === 'downloads' || metric === 'total', 'Unknown dsh.so metric')
   const date = day(snapshot.asOf)
   const downloads = metric === 'downloads'
-  const rank = '#' + count(downloads ? snapshot.weeklyDownloadsPosition : snapshot.weeklyStarGrowthPosition, 1)
-  const label = downloads ? 'Weekly downloads' : 'Weekly star gain'
-  const title = downloads ? '周下载榜' : '周增星榜'
+  const rank = '#' + count(downloads ? snapshot.weeklyDownloadsPosition : snapshot.totalDownloadsPosition, 1)
+  const label = downloads ? 'Weekly downloads' : 'Total downloads'
+  const title = downloads ? '周下载榜' : '累计下载榜'
   const foreground = downloads ? '#184775' : '#803928'
   const surface = downloads ? `
   <defs><linearGradient id="ice" x2="1" y2="1"><stop stop-color="#edfaff"/><stop offset="1" stop-color="#d2e5ff"/></linearGradient></defs>
@@ -143,7 +143,7 @@ export function renderDshSoBadge(snapshot, metric) {
   <path d="M55 11v30" stroke="#e4b79f"/>
   <path d="m143 14 1.5 3.5L148 19l-3.5 1.5L143 24l-1.5-3.5L138 19l3.5-1.5Z" fill="#dc8c6d"/>`
   return svg(154, 52, `dsh.so · ${title} · ${label} ${rank}`,
-    `Snapshot ${date} UTC. ${downloads ? 'Downloads combine npm and its mirror.' : 'Ranks weekly gains in GitHub stars.'}`, `
+    `Snapshot ${date} UTC. ${downloads ? 'Downloads combine npm and its mirror.' : 'Cumulative download position on dsh.so.'}`, `
   ${surface}
   <g font-family="${font}" fill="${foreground}">
     <text x="11" y="17" font-size="9" font-weight="720">dsh.so</text>
@@ -161,10 +161,10 @@ export function updateReadmeBadgeLabels(markdown, locale, stars, total, ranks) {
     ['npm-total-highlight.svg', total],
     ['dsh-market-workflow-download.svg', ranks.dshMarket.position],
     ['dshso-weekly-download-rank.svg', ranks.dshSo.weeklyDownloadsPosition],
-    ['dshso-weekly-stars.svg', ranks.dshSo.weeklyStarGrowthPosition],
+    ['dshso-total-download-rank.svg', ranks.dshSo.totalDownloadsPosition],
   ])
   const seen = new Set()
-  const format = new Intl.NumberFormat(locale)
+  const format = new Intl.NumberFormat(locale, { numberingSystem: 'latn' })
   const linkedImage = /^(\[!\[)([^\]\r\n]+)(\]\(([^)\s]+)\)\]\()/gm
   const trailingNumber = /\d+(?:[., \u00a0\u202f]\d{3})*(?=(?:\s*(?:名|位|위))?$)/u
   const output = markdown.replace(linkedImage, (image, open, label, close, url) => {
@@ -198,7 +198,7 @@ async function main() {
     ['assets/statistics/github-stars.svg', renderStarsBadge(stars)],
     ['assets/statistics/dsh-market-workflow-download.svg', renderMarketBadge(ranks.dshMarket)],
     ['assets/statistics/dshso-weekly-download-rank.svg', renderDshSoBadge(ranks.dshSo, 'downloads')],
-    ['assets/statistics/dshso-weekly-stars.svg', renderDshSoBadge(ranks.dshSo, 'stars')],
+    ['assets/statistics/dshso-total-download-rank.svg', renderDshSoBadge(ranks.dshSo, 'total')],
     [starsFile, JSON.stringify(stars, null, 2) + '\n'],
   ])
   const npm = JSON.parse(await readFile(path.join(root, 'docs/measurements/npm-total.json'), 'utf8'))

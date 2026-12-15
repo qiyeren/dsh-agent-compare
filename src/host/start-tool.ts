@@ -1,11 +1,11 @@
-import type { AgentRoute, StartInput } from '../core/index.ts'
+import { MIN_CANDIDATES, MAX_CANDIDATES, type AgentRoute, type StartInput } from '../core/index.ts'
 import { comparisonPlan, type AbPreferences } from './preferences.ts'
 
 export interface StartToolArgs {
   task: string
   mode?: 'same-model' | 'cross-model'
   time_limit_minutes?: number
-  /** 2–4 versions; defaults to the saved setting. */
+  /** 2–6 versions; defaults to the saved setting. */
   versions?: number
 }
 
@@ -25,7 +25,7 @@ export async function startToolComparison<A extends { session: { id: string } }>
   exec.signal.throwIfAborted()
   if (typeof args.task !== 'string' || !args.task.trim()) throw new Error('请提供要比较的完整需求')
   if (args.mode !== undefined && !['same-model', 'cross-model'].includes(args.mode)) throw new Error('比较方式无效')
-  if (args.versions !== undefined && (!Number.isSafeInteger(args.versions) || args.versions < 2 || args.versions > 4)) throw new Error('版本数需要在 2 到 4 之间')
+  if (args.versions !== undefined && (!Number.isSafeInteger(args.versions) || args.versions < MIN_CANDIDATES || args.versions > MAX_CANDIDATES)) throw new Error('版本数需要在 2 到 6 之间')
   const saved = await ports.preferences(exec.agent.session.id)
   const minutes = args.time_limit_minutes ?? saved.generationMinutes
   if (typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes < 5 || minutes > 120) throw new Error('每版生成上限需要在 5 到 120 分钟之间')

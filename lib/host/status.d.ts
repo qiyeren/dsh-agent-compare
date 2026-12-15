@@ -14,7 +14,5 @@ type StatusResult = {
     record: RunRecord;
     control: Awaited<ReturnType<Comparer['control']>>;
 };
-/** Status may reconcile an orphan, so delegated callers cannot use this path
- * to manage resources outside their assigned implementation. */
 export declare function readComparisonStatus(comparer: Comparer, caller: StatusCaller | undefined, runId?: string, signal?: AbortSignal): Promise<StatusResult>;
 export {};

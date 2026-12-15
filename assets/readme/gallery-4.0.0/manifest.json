@@ -1,0 +1,119 @@
+{
+  "schema": "agentcompare.gallery/v1",
+  "packageVersion": "4.0.0",
+  "runtimeSource": "91108e1636524c10e38b866c7d5321381a448bb4",
+  "runtimeArchiveSha256": "6c0596f7cdefeac9f148ccf98bd42345f530554095e6551b035365ed3a322257",
+  "capturePackageVersion": "4.0.0",
+  "privatePathsHidden": true,
+  "capture": "The compiled client ran in a freshly started local test host with sample comparisons. Screenshots and motion show real controls. The overview and workflow are illustrations.",
+  "files": [
+    {
+      "path": "assets/readme/gallery-4.0.0/01-overview.png",
+      "title": "Overview",
+      "kind": "illustration",
+      "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/01-overview.png",
+      "width": 1921,
+      "height": 819,
+      "bytes": 1701225,
+      "sha256": "f01ff3bd2de1f60fae2e525d0ba1c075a1ded86318c7a558cff87501c0548d81"
+    },
+    {
+      "path": "assets/readme/gallery-4.0.0/02-live-comparison.png",
+      "title": "Interactive comparison",
+      "kind": "screenshot",
+      "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png",
+      "width": 1456,
+      "height": 920,
+      "bytes": 188172,
+      "sha256": "c5624441f2cdfca7e491f01f74f3e2a18f6bb46947518175bf2284ccd399a668"
+    },
+    {
+      "path": "assets/readme/gallery-4.0.0/03-answers.png",
+      "title": "Four replies",
+      "kind": "screenshot",
+      "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png",
+      "width": 1456,
+      "height": 920,
+      "bytes": 143963,
+      "sha256": "6561b9a13f3dbc7a0322bb4cb7cfb3c38b9f74b566c8325fa59c2e6c5570fe3d"
+    },
+    {
+      "path": "assets/readme/gallery-4.0.0/04-comparison-settings.png",
+      "title": "Comparison settings",
+      "kind": "screenshot",
+      "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png",
+      "width": 1080,
+      "height": 769,
+      "bytes": 148242,
+      "sha256": "b1e13c9f4928c63509338b000e7a69f862632ff775423724244f91cb7918d08f"
+    },
+    {
+      "path": "assets/readme/gallery-4.0.0/05-failure.png",
+      "title": "Installation error and retry",
+      "kind": "screenshot",
+      "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png",
+      "width": 1456,
+      "height": 920,
+      "bytes": 154088,
+      "sha256": "b1e16c09baf8049095c2c872bc4b11b59c1c79b12f6d3a48bb39e5fccf915738"
+    },
+    {
+      "path": "assets/readme/gallery-4.0.0/06-english-results.png",
+      "title": "English results",
+      "kind": "screenshot",
+      "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png",
+      "width": 1456,
+      "height": 920,
+      "bytes": 189367,
+      "sha256": "bedddadc82b9a79b9a88988fad98990e57d76c78e63673f372c319c496dd7939"
+    },
+    {
+      "path": "assets/readme/gallery-4.0.0/07-history.png",
+      "title": "History",
+      "kind": "screenshot",
+      "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png",
+      "width": 1456,
+      "height": 920,
+      "bytes": 69195,
+      "sha256": "0ea0845ac244e90db85dc416560852043cc4641350efbfe0d703418628b1751e"
+    },
+    {
+      "path": "assets/readme/gallery-4.0.0/08-workflow.png",
+      "title": "Comparison workflow",
+      "kind": "illustration",
+      "url": "https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/08-workflow.png",
+      "width": 1680,
+      "height": 910,
+      "bytes": 482857,
+      "sha256": "7a503eef22c88d95f056401659da1a20a0ca352e4c84851eb2b23b1ea9239db2"
+    }
+  ],
+  "motion": {
+    "runtimeSource": "91108e1636524c10e38b866c7d5321381a448bb4",
+    "runtimeArchiveSha256": "6c0596f7cdefeac9f148ccf98bd42345f530554095e6551b035365ed3a322257",
+    "capturePackageVersion": "4.0.0",
+    "privatePathsHidden": true,
+    "hostRestart": true,
+    "gifPlaysOnce": true,
+    "files": [
+      {
+        "file": "comparison-demo.mp4",
+        "path": "assets/readme/gallery-4.0.0/comparison-demo.mp4",
+        "bytes": 664667,
+        "sha256": "b002202151da1531456e86d9063bc2462eb0f4f7967a1747c87ed5a70495d1a3",
+        "width": 1280,
+        "height": 820,
+        "seconds": 24
+      },
+      {
+        "file": "comparison-preview.gif",
+        "path": "assets/readme/gallery-4.0.0/comparison-preview.gif",
+        "bytes": 194456,
+        "sha256": "a929c5528f97d57bbfac9779e97f236e7d6fa9046e5093913e066ce80b8ac516",
+        "width": 960,
+        "height": 616,
+        "seconds": 4.9
+      }
+    ]
+  }
+}

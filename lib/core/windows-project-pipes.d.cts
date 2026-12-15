@@ -1,4 +1,3 @@
-/** Windows esbuild compatibility using anonymous pipes under the current token. */
 import cp = require('node:child_process');
 declare function isEsbuildService(file: string, args: readonly string[]): boolean;
 declare function isEsbuildVersion(file: string, args: readonly string[]): boolean;

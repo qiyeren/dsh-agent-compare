@@ -25,6 +25,16 @@ function record() {
 }
 
 describe('blind public evidence', () => {
+  it.each([['ENOSPC', '磁盘空间'], ['EACCES', '权限'], ['ETIMEDOUT', '超时'], ['ENAMETOOLONG', '路径过长'], ['unknown', '封存未完成']])('discloses only the safe symptom for %s', (code, expected) => {
+    const r = record(), c = r.candidates[0]!
+    c.stage = 'failed'
+    c.error = { stage: 'sealing', message: code + ' identity-canary\nAgent 的说明：private-model-name' }
+    const before = publicView(r).candidates[0]?.error
+    expect(before?.message).toContain(expected)
+    expect(before?.message).not.toMatch(/identity-canary|private-model-name/)
+    r.revealedAt = Date.now()
+    expect(publicView(r).candidates[0]?.error?.message).toContain('identity-canary')
+  })
   it('withholds compatibility fingerprints until reveal without changing the durable record', () => {
     const r = record(), c = r.candidates[0]!
     c.install!.runtime = { hostNode: process.version, platform: 'win32-x64', packageManager: 'npm', windowsProcessCompat: { mode: 'auto', observedHooks: ['esbuild-service'] } }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { StepMemory, withComparisonNotes } from '../src/host/step-memory.ts'
+import { needsSessionMark, SESSION_MARK_TEXT, StepMemory, withComparisonNotes } from '../src/host/step-memory.ts'
 import { fixtureRecord } from './record-fixture.ts'
 
 describe('step memory reads', () => {
@@ -74,5 +74,55 @@ describe('step memory reads', () => {
     // A cleared log no longer contains the note; it is delivered again.
     events = []
     expect(await memory.messages(session)).toHaveLength(1)
+  })
+})
+
+describe('session marker in a blank conversation', () => {
+  it('rejects a step whose only input is the marker and drops the marker beside real input', async () => {
+    const session = { id: 's1', seq: 0, snapshotEvents: () => [] }
+    const deps = { memory: { messages: vi.fn(async () => []) }, delegated: () => false, warn: vi.fn() }
+    const payload = { agent: { session }, signal: new AbortController().signal }
+    const mark = { content: [{ type: 'text', text: SESSION_MARK_TEXT }], source: { kind: 'agent-compare', runId: 'run-1', milestone: 'session-open' } }
+    const real = { content: [{ type: 'text', text: 'hello' }] }
+    const runtime = { source: { kind: 'runtime-context' } }
+    const skills = { source: { kind: 'skill-catalog' } }
+    const step = (...messages: unknown[]) => withComparisonNotes(payload, async () => ({ kind: 'enter' as const, messages }), deps)
+    expect(await step(mark, runtime, skills)).toEqual({ kind: 'reject' })
+    expect(await step(runtime, mark, skills, real)).toEqual({ kind: 'enter', messages: [runtime, skills, real] })
+    expect(await withComparisonNotes(payload, async () => ({ kind: 'enter' as const, messages: [mark] }), deps)).toEqual({ kind: 'reject' })
+    expect(await withComparisonNotes(payload, async () => ({ kind: 'enter' as const, messages: [mark, real] }), deps)).toEqual({ kind: 'enter', messages: [real] })
+    expect(await withComparisonNotes(payload, async () => ({ kind: 'enter' as const, messages: [real] }), deps)).toEqual({ kind: 'enter', messages: [real] })
+  })
+})
+
+describe('when a conversation needs the session marker', () => {
+  it('asks for one while the log has no turn, including right after a command ran', () => {
+    // Event order of a real blank conversation after /ab ran in it (DSH 0.2.2-rc.3).
+    const afterCommand = ['permission/preset', 'sandbox/mode', 'approval/policy', 'command/run'].map((type) => ({ type }))
+    expect(needsSessionMark([])).toBe(true)
+    expect(needsSessionMark(afterCommand)).toBe(true)
+  })
+
+  it('does not ask once a turn has started', () => {
+    expect(needsSessionMark([{ type: 'turn/start' }, { type: 'turn/end' }])).toBe(false)
+    expect(needsSessionMark([{ type: 'command/run' }, { type: 'turn/start' }])).toBe(false)
+  })
+})
+
+describe('when a user types the marker text themselves', () => {
+  it('does not treat a plain user message without the agent-compare source as a session marker', async () => {
+    const userMessage = { content: [{ type: 'text', text: SESSION_MARK_TEXT }] }
+    const markerMessage = {
+      content: [{ type: 'text', text: SESSION_MARK_TEXT }],
+      source: { kind: 'agent-compare', runId: 'run-1', milestone: 'session-open' },
+    }
+    const deps = { memory: { messages: () => [] } as any, delegated: () => false, warn: () => {} }
+    expect(await withComparisonNotes({} as any, async () => ({ kind: 'enter' as const, messages: [userMessage] }), deps)).toEqual({
+      kind: 'enter',
+      messages: [userMessage],
+    })
+    expect(await withComparisonNotes({} as any, async () => ({ kind: 'enter' as const, messages: [markerMessage] }), deps)).toEqual({
+      kind: 'reject',
+    })
   })
 })

@@ -172,7 +172,7 @@ export function attachFx(root: HTMLElement): () => void {
   }
   const schedule = (): void => { if (!frame) frame = requestAnimationFrame(tick) }
   const mutations = new MutationObserver(schedule)
-  mutations.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-pressed', 'hidden', 'open'] })
+  mutations.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-pressed', 'hidden', 'open', 'lang', 'dir'] })
   const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(placeLenses) : undefined
   sizes?.observe(root)
   void document.fonts?.ready.then(schedule, () => {})

@@ -21,6 +21,7 @@ export interface CopyResource {
 export interface CopyScanLimits {
   /** Directory entries outside dependency and cache directories. */
   readonly entries?: number
+  /** Cumulative time spent scanning source directories, excluding Git and optional cache sizing. */
   readonly deadlineMs?: number
   /** Size dependency and cache directories for display. Release skips it. */
   readonly measureDependencies?: boolean
@@ -87,6 +88,17 @@ export async function attestOrphanedCopy(repoRoot: string, copiesRoot: string, l
   if (await lstat(admin).then(() => true, () => false)) throw new Error('原项目的副本登记仍然存在，保留文件。')
 }
 
+// A slow Git ownership check for A–E must not consume F's scanning budget.
+// Account for all scans of the same kind, even if a scan fails or is cancelled.
+function scanBudget(milliseconds: number) {
+  let remaining = milliseconds
+  return async <T>(inspect: (deadline: number) => Promise<T>): Promise<T> => {
+    const start = Date.now()
+    try { return await inspect(start + remaining) }
+    finally { remaining -= Math.max(0, Date.now() - start) }
+  }
+}
+
 /** Inspect only. Never follows dependency links or deletes user material. */
 export async function planCopyCleanup(record: RunRecord, signal?: AbortSignal, limits: CopyScanLimits = {}, scope: CopyCleanupScope = {}): Promise<CopyCleanupPlan> {
   const reasons: string[] = [], resources: CopyResource[] = [], signatures: string[] = []
@@ -103,8 +115,8 @@ export async function planCopyCleanup(record: RunRecord, signal?: AbortSignal, l
     const targets = record.candidates.map(candidate => ({ label: candidate.label as string, dir: candidate.dir, token: candidate.ownerToken, tree: candidate.candidateTree, stopsPreview: !!candidate.preview, previewCwd: candidate.preview?.cwd }))
     const rehearsal = record.adoption?.rehearsal
     if (rehearsal?.dir) targets.push({ label: 'R', dir: rehearsal.dir, token: rehearsal.ownerToken, tree: rehearsal.tree, stopsPreview: false, previewCwd: undefined })
-    const deadline = Date.now() + (limits.deadlineMs ?? 20_000)
-    const dependencyDeadline = Date.now() + (limits.dependencyDeadlineMs ?? 8_000)
+    const scanSource = scanBudget(limits.deadlineMs ?? 20_000)
+    const sizeDependencies = scanBudget(limits.dependencyDeadlineMs ?? 8_000)
     for (const target of targets) {
       signal?.throwIfAborted()
       if (!target.dir) {
@@ -126,8 +138,10 @@ export async function planCopyCleanup(record: RunRecord, signal?: AbortSignal, l
           await ownedWorktreeAdmin(copy.repo, target.dir, copy.owner)
           if (await ownedCopyTree(target.dir, copy, target.tree) !== target.tree) throw new Error('副本有未封存的后续修改，保留文件；请先导出或保存这些改动。')
         }
-        const usage = await measureDirectory(target.dir, { deadline, entries: limits.entries ?? 100_000 }, signal)
-        const dependencies = limits.measureDependencies === false ? undefined : await measureDependencies(usage.dependencies, { deadline: dependencyDeadline, entries: limits.dependencyEntries ?? 400_000 }, signal)
+        const dir = target.dir
+        const usage = await scanSource(deadline => measureDirectory(dir, { deadline, entries: limits.entries ?? 100_000 }, signal))
+        const dependencies = limits.measureDependencies === false ? undefined
+          : await sizeDependencies(deadline => measureDependencies(usage.dependencies, { deadline, entries: limits.dependencyEntries ?? 400_000 }, signal))
         const counts = dependencies ? { bytes: usage.counts.bytes + dependencies.bytes, files: usage.counts.files + dependencies.files, links: usage.counts.links + dependencies.links } : usage.counts
         resources.push({ ...resource, ...counts, ...(dependencies?.estimated ? { estimated: true } : {}), ...(missing ? { orphaned: true } : {}) })
         signatures.push(usage.fingerprint)

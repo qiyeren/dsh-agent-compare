@@ -32,18 +32,36 @@ describe('observed model routes and usage', () => {
   })
   it('preserves cache reads and writes without inventing a smaller total', () => {
     const usage = { inputTokens: 10, outputTokens: 2, cacheReadTokens: 100, cacheWriteTokens: 50 }
-    expect(usageFromEvents([event(usage)])).toEqual({ kind: 'reported', ...usage })
-    expect(progressOf([event(usage)])).toEqual({ steps: 0 })
+    expect(usageFromEvents([event(usage)])).toEqual({ kind: 'reported', ...usage, totalTokens: 162 })
+    expect(progressOf([event(usage)])).toEqual({ steps: 0, tokens: 162 })
     expect(usageFromEvents([event({ ...usage, totalTokens: 162 }), event({ ...usage, totalTokens: 162 })]))
       .toEqual({ kind: 'reported', inputTokens: 20, outputTokens: 4, cacheReadTokens: 200, cacheWriteTokens: 100, totalTokens: 324 })
     expect(progressOf([event({ ...usage, totalTokens: 162 })])).toEqual({ steps: 0, tokens: 162 })
   })
   it('does not display a contradictory total, including a reported zero', () => {
     const components = { inputTokens: 10, outputTokens: 2, cacheReadTokens: 100, cacheWriteTokens: 50 }
-    for (const totalTokens of [0, 12, 161]) {
+    for (const totalTokens of [0, 12, 161, 163]) {
       expect(usageFromEvents([event({ ...components, totalTokens })])).toEqual({ kind: 'reported', ...components })
       expect(progressOf([event({ ...components, totalTokens })]).tokens).toBeUndefined()
     }
+  })
+  it('counts retries and the final stream sample once, preferring the message usage', () => {
+    const chunk = (usage: unknown) => ({ type: 'chunk', chunk: { type: 'usage', usage } })
+    const retry = { type: 'assistant/attempt', data: { stream: [chunk({ totalTokens: 10 }), chunk({ totalTokens: 45 }), { type: 'chunk', chunk: { type: 'finish' } }] } }
+    const viaStream = { type: 'assistant/message', data: { stream: [chunk({ inputTokens: 7, outputTokens: 8, reasoningTokens: 5, cacheReadTokens: 3, cacheWriteTokens: 2 })] } }
+    const reported = { type: 'assistant/message', data: { usage: { totalTokens: 35 }, stream: [chunk({ totalTokens: 33 })] } }
+    const events = [retry, { type: 'llm/retry', data: { usage: { totalTokens: 45 } } }, viaStream, reported]
+    expect(usageFromEvents(events)).toEqual({ kind: 'reported', totalTokens: 100 })
+    expect(progressOf(events).tokens).toBe(100)
+    expect(progressOf([{ type: 'assistant/attempt', data: { stream: [] } }, reported]).tokens).toBeUndefined()
+    expect(progressOf([{ type: 'assistant/attempt', data: { stream: [chunk({ totalTokens: 1 }), chunk({})] } }]).tokens).toBeUndefined()
+  })
+  it('withholds an untrustworthy total instead of stopping too early', () => {
+    const all = { inputTokens: 4, outputTokens: 8, cacheReadTokens: 2, cacheWriteTokens: 1 }
+    for (const compromised of [{ cacheReadTokens: -1 }, { cacheWriteTokens: null }, { reasoningTokens: 9 }, { reasoningTokens: 0.5 }, { totalTokens: 0 }]) {
+      expect(progressOf([event({ ...all, totalTokens: 15, ...compromised })]).tokens).toBeUndefined()
+    }
+    expect(progressOf([event({ ...all, inputTokens: Number.MAX_SAFE_INTEGER })]).tokens).toBeUndefined()
   })
   it('aggregates a field only when every message reports it', () => {
     const complete = { inputTokens: 10, outputTokens: 2, cacheReadTokens: 100, totalTokens: 112 }

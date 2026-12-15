@@ -63,7 +63,7 @@ for (const file of evidence.files) {
   assert.equal(bytes.length, file.bytes)
   assert.equal(createHash('sha256').update(bytes).digest('hex'), file.sha256)
 }
-const gallery = JSON.parse(await localFile('assets/readme/gallery-3.5.1/manifest.json'))
+const gallery = JSON.parse(await localFile('assets/readme/gallery-4.0.0/manifest.json'))
 assert.equal(gallery.schema, 'agentcompare.gallery/v1')
 // A patch release may keep the gallery recorded on an earlier version of the same
 // major line; the guides label the recording with the version it was made on.
@@ -79,7 +79,7 @@ assert.deepEqual(screenshots, gallery.files.map(file => file.url))
 assert.equal(gallery.files.filter(file => file.kind === 'illustration').length, 2)
 assert.equal(gallery.files.filter(file => file.kind === 'screenshot').length, 6)
 for (const file of gallery.files) {
-  assert.ok(file.path.startsWith('assets/readme/gallery-3.5.1/'), 'Gallery media must stay in the repository-only asset directory')
+  assert.ok(file.path.startsWith('assets/readme/gallery-4.0.0/'), 'Gallery media must stay in the repository-only asset directory')
   assert.equal(file.url, repo.replace('https://github.com/', 'https://raw.githubusercontent.com/') + '/main/' + file.path, 'Gallery URLs must use the canonical repository on GitHub hosting')
   assert.ok(!new URL(file.url).search && !new URL(file.url).hash)
   const bytes = await localFile(file.path), size = pngSize(bytes)
@@ -91,7 +91,7 @@ for (const file of gallery.files) {
   assert.ok(typeof file.title === 'string' && file.title.trim())
 }
 for (const view of gallery.supplementary ?? []) {
-  assert.ok(view.path.startsWith('assets/readme/gallery-3.5.1/'))
+  assert.ok(view.path.startsWith('assets/readme/gallery-4.0.0/'))
   const bytes = await localFile(view.path), size = pngSize(bytes)
   assert.deepEqual(size, { width: view.width, height: view.height })
   assert.equal(bytes.length, view.bytes)
@@ -107,7 +107,7 @@ assert.equal(motion.gifPlaysOnce, true)
 assert.equal(motion.files.length, 2)
 assert.deepEqual(motion.files.map(file => file.file).sort(), ['comparison-demo.mp4', 'comparison-preview.gif'])
 for (const file of motion.files) {
-  assert.equal(file.path, 'assets/readme/gallery-3.5.1/' + file.file)
+  assert.equal(file.path, 'assets/readme/gallery-4.0.0/' + file.file)
   const bytes = await localFile(file.path)
   assert.equal(bytes.length, file.bytes)
   assert.equal(createHash('sha256').update(bytes).digest('hex'), file.sha256)

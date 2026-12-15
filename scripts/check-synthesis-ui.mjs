@@ -79,4 +79,27 @@ export async function checkSynthesisUi({ open, page, check, requests }) {
   await sheet.getByText('综合版 S 未完成。原版结果和已有选择仍保留。').waitFor()
   check(await button('改选 B').isVisible() && !await button('改选 S').count() && !await button('综合原版优点').count(), 'a failed S is not selectable or regenerated; original choices are still available')
   check(await page.evaluate(() => window.__runSnapshot().choice?.reasons.join() === 'layout'), 'a failed synthesis does not discard the previous reason')
+
+  // Upstream v4 originals E–F coexist with S: verify widths and wrapping at the 1440px desktop viewport.
+  const cardLayout = async () => {
+    const cards = await sheet.locator('.ac-grid > .ac-card').evaluateAll(nodes => nodes.map(node => {
+      const r = node.getBoundingClientRect(); return { label: node.getAttribute('data-label'), x: r.x, y: r.y, width: r.width }
+    }))
+    const rows = []
+    for (const card of cards) {
+      const row = rows.find(r => Math.abs(r.y - card.y) <= 2)
+      if (row) row.labels.push(card.label); else rows.push({ y: card.y, labels: [card.label] })
+    }
+    return { cards, rows: rows.map(r => r.labels) }
+  }
+  await open('synthesis-six')
+  const six = await cardLayout()
+  check(six.cards.length === 6 && six.cards.every(c => Math.abs(c.width - six.cards[0].width) < 2)
+    && JSON.stringify(six.rows) === JSON.stringify([['A', 'B', 'C'], ['D', 'E', 'S']]),
+  'five originals + S use three equal-width columns in two rows, keeping the five-original layout')
+  await open('synthesis-seven')
+  const seven = await cardLayout()
+  check(seven.cards.length === 7 && seven.cards.every(c => Math.abs(c.width - seven.cards[0].width) < 2)
+    && JSON.stringify(seven.rows) === JSON.stringify([['A', 'B', 'C'], ['D', 'E', 'F'], ['S']]),
+  'six originals + S keep the six-original 3-column width with S on a new row')
 }

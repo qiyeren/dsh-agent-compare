@@ -1,3 +1,4 @@
+import { HomeSettings } from './home-settings.ts'
 /**
  * DeepSeek Harness Host half of AgentCompare.
  *
@@ -20,7 +21,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import manifest from '../../package.json' with { type: 'json' }
 import {
-  Comparer, ChoiceChangedError, publicView, RunStore, RecordUnavailableError, defaultHome, createExampleRepo, exampleTask, DEFAULT_GENERATION_MS, CANDIDATE_LABELS, PICK_REASONS,
+  Comparer, ChoiceChangedError, publicView, RunStore, RecordUnavailableError, defaultHome, createExampleRepo, exampleTask, DEFAULT_GENERATION_MS, CANDIDATE_LABELS, MAX_CANDIDATES, MIN_CANDIDATES, PICK_REASONS,
   type PickReason, type AgentRoute, type AgentRunner, type AgentRunRequest, type AgentRunResult, type CandidateLabel, type RunRecord, type Usage,
 } from '../core/index.ts'
 import { identitiesShown } from '../core/run-view.ts'
@@ -32,7 +33,7 @@ import { profileProject, type ProjectProfile } from '../core/project.ts'
 import { checkEnableGit, enableGit, resolveWorkspace } from '../core/workspace.ts'
 import { comparisonPlan, contextRequestOf, defaultPreferences, parseContextSelection, parsePreferences, parseUiSubmission, PreferencesStore, type ComparisonPlan } from './preferences.ts'
 import { buildConversationContext, ChangedContextSelectionError, CONTEXT_CHARS, listedEntries, MESSAGE_CHARS, type ConversationContext } from './conversation-context.ts'
-import { StepMemory, withComparisonNotes, type StepDecision, type StepPayload } from './step-memory.ts'
+import { StepMemory, withComparisonNotes, SESSION_MARK_TEXT, needsSessionMark, type StepDecision, type StepPayload } from './step-memory.ts'
 import { historyPage, HistoryQueryError } from './history.ts'
 import { observedRoute, selectedRoute } from './routes.ts'
 import { createProjectProcess, projectRuntime, type ManagedPnpm, type ProjectSandbox } from './project-process.ts'
@@ -63,6 +64,16 @@ export interface Config {
   maxActiveRuns?: number
   /** Where run records, patches and copies live. */
   home?: string
+}
+
+/**
+ * Resolve the base location for settings and data. The profile's `home` wins, then the
+ * `AGENT_COMPARE_HOME` environment variable, then the saved location if available
+ * or `~/.dsh/agent-compare`. The panel shows the active value, so a configured
+ * root can be compared with where the copies really are.
+ */
+export function storeHome(config: { home?: string }): string {
+  return config.home ?? defaultHome()
 }
 
 const ROUTE = '/agent-compare/api'
@@ -124,23 +135,39 @@ function isDelegated(agent: AgentLike): boolean {
   return header?.origin === 'subagent' || (header?.delegationDepth ?? 0) > 0
 }
 
+const isUsageEvent = (event: SessionEvent): boolean => event.type === 'assistant/message' || event.type === 'assistant/attempt'
+
+/** One durable event per request attempt. The final stream sample is cumulative, not a delta. */
+function attemptUsage(event: SessionEvent): unknown {
+  if (event.type === 'assistant/message' && event.data?.usage != null) return event.data.usage
+  const stream = event.data?.stream
+  return Array.isArray(stream)
+    ? stream.findLast(record => record?.type === 'chunk' && record.chunk?.type === 'usage')?.chunk?.usage
+    : undefined
+}
+
 /** Aggregate only complete provider-reported counters. Cache counters are disjoint input. */
 export function usageFromEvents(events: readonly SessionEvent[]): Usage {
-  const messages = events.filter(e => e.type === 'assistant/message')
+  const attempts = events.filter(isUsageEvent)
   const valid = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0
   const components = ['inputTokens', 'outputTokens', 'cacheReadTokens', 'cacheWriteTokens'] as const
-  const usages = messages.map(e => {
-    const raw = e.data?.usage
-    const u = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
+  const usages = attempts.map((e): Record<string, unknown> => {
+    const raw = attemptUsage(e)
+    const u = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : {}
     const known = components.reduce((n, key) => n + (valid(u[key]) ? u[key] : 0), 0)
-    // A provider may omit cache counters. Input + output cannot reconstruct its total.
-    const totalTokens = valid(u.totalTokens) && Number.isSafeInteger(known) && u.totalTokens >= known ? u.totalTokens : undefined
+    // Reasoning is included in output. Never assume a missing cache bucket is zero.
+    const complete = components.every(key => valid(u[key]))
+    const consistent = components.every(key => u[key] === undefined || valid(u[key]))
+      && (u.reasoningTokens === undefined || (valid(u.reasoningTokens) && valid(u.outputTokens) && u.reasoningTokens <= u.outputTokens))
+    const total = u.totalTokens === undefined && complete ? known : u.totalTokens
+    const totalTokens = consistent && valid(total) && (complete ? total === known : total >= known) ? total : undefined
     return { ...u, totalTokens }
   })
   const sum: { inputTokens?: number; outputTokens?: number; cacheReadTokens?: number; cacheWriteTokens?: number; totalTokens?: number } = {}
   for (const key of [...components, 'totalTokens'] as const) {
-    if (!usages.length || !usages.every(u => valid(u[key]))) continue
-    const value = usages.reduce((total, u) => total + u[key], 0)
+    const amounts = usages.map(u => u[key])
+    if (!amounts.length || !amounts.every(valid)) continue
+    const value = amounts.reduce((total, n) => total + n, 0)
     if (valid(value)) sum[key] = value
   }
   return Object.keys(sum).length ? { kind: 'reported', ...sum } : { kind: 'unknown', reason: 'the session reported no complete valid token counters' }
@@ -261,15 +288,26 @@ export const UNSTARTED_MS = 10_000
  * waits briefly for the turn to end, then returns so what was written can be
  * sealed even if the session never acknowledges the stop.
  */
-export async function settled(child: Pick<AgentLike, 'session' | 'inbox' | 'whenIdle'>, start: number, signal: AbortSignal, { poll = 200, settleMs = SETTLE_MS, graceMs = STOP_GRACE_MS, unstartedMs = UNSTARTED_MS } = {}): Promise<void> {
+export async function settled(child: Pick<AgentLike, 'session' | 'inbox' | 'whenIdle'>, start: number, signal: AbortSignal, { poll = 200, settleMs = SETTLE_MS, graceMs = STOP_GRACE_MS, unstartedMs = UNSTARTED_MS } = {}, onUsage?: AgentRunRequest['onUsage']): Promise<void> {
   const pending = (): number => (child.inbox?.nextTurn.length ?? 0) + (child.inbox?.nextStep.length ?? 0)
   let begun = false
+  let observed = 0
   const finished = (): boolean => {
     const events = child.session.snapshotEvents(start)
     let ended = -1, started = -1
     events.forEach((event, index) => { if (event.type === 'turn/end') ended = index; if (event.type === 'turn/start' || event.type === 'step/start') started = index })
     if (started >= 0 || ended >= 0) begun = true
-    return ended >= 0 && ended > started && pending() === 0
+    const done = ended >= 0 && ended > started && pending() === 0
+    // Observe at the existing settlement poll without adding timers or stop requests after turn/end.
+    if (onUsage && !done && !signal.aborted && events.length > observed) {
+      const fresh = events.slice(observed)
+      observed = events.length
+      if (fresh.some(isUsageEvent)) {
+        const usage = usageFromEvents(events)
+        onUsage(usage.kind === 'reported' ? usage.totalTokens : undefined)
+      }
+    }
+    return done
   }
   // Idleness is asked afresh every poll, so a session that was idle a moment ago
   // and has since picked up queued work never counts as idle.
@@ -361,7 +399,7 @@ export class IsolatedSessionRunner implements AgentRunner {
         try { req.onProgress!({ ...progressOf(events), trace: traceOf(events, startedAt) }) } catch { /* progress is best effort */ }
       }, 1000)
       try {
-        await settled(child, start, req.signal)
+        await settled(child, start, req.signal, {}, req.onUsage)
       } finally {
         if (watch !== undefined) clearInterval(watch)
       }
@@ -482,7 +520,10 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     sessionController: ctx.get('sessionController') as SessionController<AgentLike> | undefined,
     scrubbedParentEnv: await environmentContract,
   })
-  const store = new RunStore(config.home ?? defaultHome())
+  const locations = new HomeSettings(storeHome(config), config.home !== undefined || process.env.AGENT_COMPARE_HOME !== undefined)
+  const location = await locations.startup()
+  if (location.fallback) ctx.logger.warn('agent-compare: copy location unavailable, using default store')
+  const store = new RunStore(location.home)
   ctx.effect(() => ctx.on('system-prompt/assemble', (_assembly: ComparisonAssembly, context: { agent?: AgentLike; scope?: unknown; signal?: AbortSignal }, next: () => Promise<ComparisonAssembly>) => withCurrentComparisonState(context, next, {
     latest: async sessionId => (await store.list()).filter(record => record.sessionId === sessionId).sort((a, b) => b.updatedAt - a.updatedAt || b.rev - a.rev)[0],
     warn: message => ctx.logger.warn(message),
@@ -550,14 +591,14 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   ctx.effect(() => ctx.tools.register(defineTool({
     name: 'agent_compare_start',
     description:
-      'Build two to four independent versions of one task (a UI, a page, files or an answer) in isolated copies, run and serve each, and run the same bound checks on each. ' +
+      'Build two to six independent versions of one task (a UI, a page, files or an answer) in isolated copies, run and serve each, and run the same bound checks on each. ' +
       'Use it when the user asks to compare versions or styles, or wants to try several approaches before choosing; do not use it for bug fixes or refactors with a single right answer. ' +
       'Returns immediately after admission with a runId; generation, verification and previews continue in the conversation A|B card while the main conversation remains available. The saved number of versions, styles, blind or open comparison, models and time budget are reused unless explicitly overridden. The user then tries every version, picks one, and reviews adoption. Use agent_compare_status for progress; do not start another comparison to poll. In a blind comparison, never claim which style or model produced which version before the user has chosen.',
     parameters: {
       task: { type: 'string', required: true, description: 'The complete task, as the user stated it, plus every requirement and constraint. Every version receives exactly this text.' },
       time_limit_minutes: { type: 'number', description: 'Optional per-version generation budget, 5 to 120 minutes; defaults to the saved conversation setting.' },
       mode: { type: 'string', enum: ['same-model', 'cross-model'], description: 'Optional override; defaults to the saved comparison mode. Same-model gives each version a saved style; cross-model uses the saved model for each version.' },
-      versions: { type: 'number', description: 'Optional number of versions, 2 to 4; defaults to the saved setting. More versions use more model usage.' },
+      versions: { type: 'number', description: 'Optional number of versions, 2 to 6; defaults to the saved setting. More versions use more model usage.' },
     },
     output: {
       schema: { type: 'json' },
@@ -608,7 +649,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     const commands = (sub as unknown as { commands: { register(def: unknown): () => void } }).commands
     sub.effect(() => commands.register({
       name: 'ab',
-      description: 'A|B 对比：同一需求做 2–4 版，真跑、验收，盲选或公开对比，再采用到项目',
+      description: 'A|B 对比：同一需求做 2–6 版，真跑、验收，盲选或公开对比，再采用到项目',
       input: { hint: '写下需求；模型、时长和示例在输入框上方选择' },
       handler: async ({ commandId, agent, rawInput, signal }: CommandInvocation): Promise<CommandResult> => {
         if (isDelegated(agent)) return { kind: 'error', text: '候选或子 Agent 不能再发起比较' }
@@ -642,6 +683,15 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
             ...(conversationContext ? { conversationContext } : {}),
             ...(input.minutes === undefined ? {} : { generationMs: input.minutes * 60_000 }),
           })
+          // A comparison started in a blank conversation runs as a command, so DSH never opens a turn and keeps
+          // treating the conversation as blank: it drops out of the sidebar once the user navigates away.
+          // Queue a marker message so DSH opens a turn of its own; the pre-step rejects it (see step-memory.ts).
+          try {
+            if (needsSessionMark(agent.session.snapshotEvents(0))) {
+              const create = ((await import('@deepseek-ai/dsh-llm' as string)) as { createUserMessage: (m: unknown) => unknown }).createUserMessage
+              agent.followup(create({ content: [{ type: 'text', text: SESSION_MARK_TEXT }], source: { kind: 'agent-compare', runId: r.runId, milestone: 'session-open' } }))
+            }
+          } catch { /* A marker failure must never affect the comparison itself. */ }
           return { kind: 'success', text: commandResultText(r.runId) }
         } catch (error) {
           // DSH stops a command when its page closes or the user stops it; the
@@ -709,6 +759,15 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   const api: Record<string, Handler> = {
     // Lets the interface notice it was updated while DSH still runs an older backend.
     async version() { return { pluginVersion: version } },
+    // The resolved root of records, patches and copies; the copy-space panel
+    // shows it so a configured `home` can be checked against the real copies.
+    async home() { return { home: store.home } },
+    async location(b, signal) {
+      const agent = await agentFor(b, signal)
+      signal.throwIfAborted()
+      const settings = b.next === undefined ? await locations.get() : await locations.save(b.next, b.revision, agent.session.header.cwd || await repoFor(agent, signal), signal, store.home)
+      return { ...settings, home: store.home, fallback: location.fallback, deferred: location.deferred }
+    },
     async preferences(b, signal) {
       const agent = await agentFor(b, signal)
       return b.value === undefined ? preferences.load(agent.session.id) : preferences.save(agent.session.id, b.value)
@@ -716,7 +775,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     async setup(b, signal) {
       const agent = await agentFor(b, signal)
       const project = await describeProject(agent.session.header.cwd)
-      return { hostVersion: version, pluginVersion: version, dshVersion: await runtimeVersion, projectProcess: { platform: process.platform, windowsCompatControl: true }, features: { currentComparisonContext: 'scoped-assembly-v1' }, capabilities: await capabilities(), current: currentRoute(agent), project, generationMinutes: config.generationMinutes ?? DEFAULT_GENERATION_MS / 60_000 }
+      return { hostVersion: version, pluginVersion: version, dshVersion: await runtimeVersion, projectProcess: { platform: process.platform, windowsCompatControl: true }, features: { currentComparisonContext: 'scoped-assembly-v1' }, tokenBudgetSupported: runner.isolation === 'own-root', capabilities: await capabilities(), current: currentRoute(agent), project, generationMinutes: config.generationMinutes ?? DEFAULT_GENERATION_MS / 60_000 }
     },
     async installNode(b, signal) {
       await agentFor(b, signal)
@@ -805,7 +864,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
       const task = typeof b.task === 'string' ? b.task : ''
       const mode = b.mode === 'cross-model' ? 'cross-model' : 'same-model'
       const listed = Array.isArray(b.models) ? b.models.map(routeOf) : []
-      if (mode === 'cross-model' && (listed.length < 2 || listed.length > 4 || listed.some(route => route === undefined))) throw new HttpError(400, '请为每一版选择一个模型')
+      if (mode === 'cross-model' && (listed.length < MIN_CANDIDATES || listed.length > MAX_CANDIDATES || listed.some(route => route === undefined))) throw new HttpError(400, '请为每一版选择一个模型')
       const versions = b.versions === undefined ? undefined : Number(b.versions)
       const follows = typeof b.follows === 'string' && /^[0-9a-f]{8}$/.test(b.follows) ? b.follows : undefined
       if (b.generationMinutes !== undefined && (typeof b.generationMinutes !== 'number' || !Number.isFinite(b.generationMinutes) || b.generationMinutes < 5 || b.generationMinutes > 120)) throw new HttpError(400, '每版生成上限需要在 5 到 120 分钟之间')
@@ -837,17 +896,17 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     },
     async reopenPreview(b) {
       const l = label(b.label)
-      if (l === undefined) throw new HttpError(400, 'label must be A, B, C, D or S')
+      if (l === undefined) throw new HttpError(400, `label must be one of ${CANDIDATE_LABELS.join(', ')}`)
       return present(await comparer.reopenPreview(runIdOf(b), l))
     },
     async salvage(b) {
       const l = label(b.label)
-      if (l === undefined) throw new HttpError(400, 'label must be A, B, C, D or S')
+      if (l === undefined) throw new HttpError(400, `label must be one of ${CANDIDATE_LABELS.join(', ')}`)
       return present(await comparer.salvage(runIdOf(b), l))
     },
     async retryVerification(b) {
       const l = label(b.label)
-      if (l === undefined) throw new HttpError(400, 'label must be A, B, C, D or S')
+      if (l === undefined) throw new HttpError(400, `label must be one of ${CANDIDATE_LABELS.join(', ')}`)
       return present(await comparer.retryVerification(runIdOf(b), l))
     },
     async choose(b) {

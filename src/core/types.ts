@@ -11,13 +11,17 @@ export const RUN_SCHEMA = 'agent-compare.run/v2'
 export const RUN_COORDINATION = 'sqlite-run/v1'
 export const LEGACY_SCHEMAS: readonly string[] = ['agent-compare.run/v1']
 
-/** Start with 2–4 originals; an explicit synthesis may append exactly one S. */
-export const ORIGINAL_CANDIDATE_LABELS = ['A', 'B', 'C', 'D'] as const
+/** Start with 2–6 originals, labelled in order; an explicit synthesis may append exactly one S. */
+export const ORIGINAL_CANDIDATE_LABELS = ['A', 'B', 'C', 'D', 'E', 'F'] as const
 export const CANDIDATE_LABELS = [...ORIGINAL_CANDIDATE_LABELS, 'S'] as const
 export const MAX_SYNTHESIS_PREFERENCE = 500
 export type CandidateLabel = typeof CANDIDATE_LABELS[number]
 export const MIN_CANDIDATES = 2
-export const MAX_CANDIDATES = 4
+export const MAX_CANDIDATES = ORIGINAL_CANDIDATE_LABELS.length
+/** A soft threshold on cumulative tokens reported by one candidate, including cached tokens. */
+export function validTokenBudget(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= Math.floor(Number.MAX_SAFE_INTEGER / MAX_CANDIDATES)
+}
 
 export type CandidateStage =
   | 'queued'
@@ -190,9 +194,9 @@ export interface Candidate {
   actualRoute?: AgentRoute
   stage: CandidateStage
   /** How generation ended. Anything but `completed` still seals and verifies what was written. */
-  generation?: { ended: 'completed' | 'budget' | 'agent-stopped'; stopReason?: string }
+  generation?: { ended: 'completed' | 'budget' | 'token-budget' | 'agent-stopped'; stopReason?: string }
   /** Live activity of the agent while it generates (observed, not reported by the agent). */
-  progress?: { steps: number; lastAction?: string; lastActivityAt: number; tokens?: number }
+  progress?: { steps: number; lastAction?: string; lastActivityAt: number; tokens?: number; incompleteUsage?: true }
   /** The candidate's private copy (a detached git worktree). */
   dir?: string
   /** Random token written into the copy's git admin dir; required before deleting it. */
@@ -375,7 +379,7 @@ export interface RunRecord {
   readonly blind?: false
   /** `own-root`: each candidate session's write boundary is its own copy. */
   readonly isolation: 'own-root' | 'shared-root'
-  readonly budget: { readonly generationMs: number }
+  readonly budget: { readonly generationMs: number; readonly tokenBudget?: number }
   state: RunState
   candidates: Candidate[]
   choice?: Choice

@@ -2,13 +2,27 @@
 
 [中文指南](../README.md#install) · [English guide](../README.en.md#install) · [3.5.1 实拍 / 3.5.1 walkthrough](../assets/readme/gallery-3.5.1/comparison-demo.mp4)
 
+## 4.0.0 操作演示 / Product demo
+
+[24 秒操作演示 / Watch the 24-second demo](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
+
+从候选进度开始，切换回复和网页，对两版分别筛选，选中 A 后打开审查。演示停在确认之前，未写入项目。
+
+Follow progress, switch between replies and pages, filter each version independently, then pick A and review it. The recording stops before any project changes are applied.
+
+[操作动图 / Interaction recording](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif) · [八张展示图 / Gallery](storefront-gallery.md)
+
+新版动图与图库第 2–7 张来自测试宿主中运行的插件，使用示例任务与结果展示比较卡片的交互。首图和流程图为产品示意。它们没有测量外部模型耗时、费用或真实项目采用成功率。下方 3.5.1 实拍保留当时的版本与测试条件。
+
+The 4.0.0 GIF and gallery images 2–7 show the running plugin in a test host with sample tasks and results. The overview and workflow are illustrations. These materials demonstrate the comparison controls. They do not measure provider latency, cost or adoption success in real projects. The earlier recording below keeps its original version and test conditions.
+
 ## 3.5.1 实拍 / 3.5.1 walkthrough
 
 在 Windows 上将 3.5.1 候选包安装到独立的 DSH Web 0.2.2-rc.5。同一对话使用两个本地固定候选。两版 Vite 项目均通过类型检查、构建和浏览器验收。实拍依次展示对话内发起、并排试用、盲选揭晓、审查后确认采用、重启找回历史和撤销。撤销后核对了 Git 工作树和原有文件。
 
 Recorded with an isolated DSH Web 0.2.2-rc.5 installation on Windows. Both local controlled Vite candidates passed type checks, builds and interactive browser checks. The clip follows the same run from the conversation through a blind pick and reviewed adoption to reopening it after restart and undoing the change. Git verified the working tree and original file contents after undo.
 
-The 26-second edit removes waiting and keeps the remaining actions at their recorded speed. The inline GIF shows a 4.6-second excerpt of live filtering and plays once. Generation time varies by model and environment.
+The 26-second edit removes waiting and keeps the remaining actions at their recorded speed. The [3.5.1 GIF](../assets/readme/gallery-3.5.1/comparison-preview.gif) shows a 4.6-second excerpt of live filtering and plays once. Generation time varies by model and environment.
 
 [录制版本、归档摘要与媒体校验 / Capture source, archive digest and media checks](../assets/readme/gallery-3.5.1/manifest.json)
 

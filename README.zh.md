@@ -1,4 +1,4 @@
-[![鲸挑细选：同一想法的四种番茄钟设计，红色番茄版本 C 已选中。功能示意。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/hero-bilingual.webp)](#demo)
+[![帮我做一个番茄钟页面，多来几个风格。四个 25:00 的番茄钟并排展示，已选中红色笑脸番茄 C。产品示意。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/hero-bilingual.webp)](#demo)
 
 <div align="center">
 
@@ -8,59 +8,67 @@
 
 # 鲸挑细选 · Agent Compare
 
-[![GitHub Star 数 · 583](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
-[![npm 累计下载请求 · 542,065](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
+[![GitHub Star 数 · 581](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
+[![npm 累计下载请求 · 594,365](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
 [![DSH插件市场下载榜 · 工作流与自动化第 1 名](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dsh-market-workflow-download.svg)](https://dshmarket.com/zh/categories/workflow/)
 
-[![dsh.so · 周下载榜 #7](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
-[![dsh.so · 周 Star 增长榜 #30](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-stars.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
+[![dsh.so · 周下载榜 #16](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
+[![dsh.so · 累计下载榜 #19](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-total-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
 
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)
 [![Source version](https://img.shields.io/github/package-json/v/lijiaqi-AI-Product-Manager/dsh-agent-compare?label=source&color=3657f5&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 [![Node.js ^22.22.2 || ^24.15.0 || >=26.0.0](https://img.shields.io/badge/Node.js-22%20%2F%2024%20%2F%2026%2B-238636?style=flat&labelColor=0b1b4f&logo=nodedotjs&logoColor=white)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
-[![Tested on DSH 0.2.1-rc.5 and 0.2.2-rc.1](https://img.shields.io/badge/DSH%20tested-0.2.1--rc.5%20%2F%200.2.2--rc.1-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md)
+[![DSH 0.3.0-rc.1 + rc.2](https://img.shields.io/badge/DSH-0.3.0--rc.1%20%2B%20rc.2-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
 <sub><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md">统计口径与榜单来源</a></sub>
 
-**中文** · [English](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.en.md) · [日本語](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ja.md) · [한국어](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ko.md) · [Español](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.es.md) · [Português (Brasil)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.pt-BR.md) · [Français](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.fr.md) · [Deutsch](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.de.md) · [Türkçe](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.tr.md)
+**中文** · [English](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.en.md) · [日本語](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ja.md) · [한국어](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ko.md) · [Español](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.es.md) · [Português (Brasil)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.pt-BR.md) · [Français](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.fr.md) · [Deutsch](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.de.md) · [Türkçe](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.tr.md) · [Русский](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ru.md) · [العربية](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ar.md)
 
 **大肥鱼赛马：让同一想法，长出更多实现方案！**
 
-**鲸挑细选 · Agent Compare** 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）的比较插件，安装名为 `dsh-agent-compare`。在主对话里，把同一需求交给 2–4 个版本，比较回答、文件或可运行网页，再选出更符合你想法的一版。支持 **DSH Desktop + Web**，产品界面可切换中文和 English。
+**鲸挑细选 · Agent Compare** 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的比较插件，安装名为 `dsh-agent-compare`。在 **DSH Desktop 或 Web** 写一次需求，并排看 2–6 版回答、文件或可操作网页。先试用，再挑选。需要改项目时，审查差异后再确认写入。
 
-<p align="center"><a href="#demo">看真实比较演示</a> · <a href="#install">安装到 Desktop / Web</a> · <a href="#support">查兼容范围</a></p>
+<p align="center"><a href="#demo">看看一次比较如何进行</a> · <a href="#install">安装到 Desktop / Web</a> · <a href="#support">查兼容范围</a></p>
 
 <a id="demo"></a>
 <a id="看一场完整的大肥鱼赛马"></a>
 
 </div>
 
-## 先看一次完整比较
+## 看看一次比较如何进行
 
-[![DSH 并排显示两版商店网页，搜索一版时另一版仍保留原结果。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/comparison-preview.gif)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4)
+[![4.0.0 操作录屏 · 在比较卡片中查看候选结果](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)
+
+[观看 24 秒操作演示](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
+
+**4.0.0** · 本节的动图和新版界面截图来自测试宿主中运行的插件，使用示例数据。它们展示操作方式，不能据此估算模型生成速度或费用。
+
+[![网页并排比较](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)
+
+[![设置 2–6 版与风格、并行处理、体验选择、审查后继续。功能示意。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)
+
+设定版本与风格 → 并行完成 → 体验并选择 → 审查后继续。流程图为功能示意。
+
+<details>
+<summary>回看 3.5.1 在 DSH Web 中的完整流程</summary>
 
 **3.5.1 实拍。** 在主对话发起比较，试用两版网页，盲选后审查并确认采用，再从历史记录打开并撤销。录制使用本地固定候选，剪去了等待，操作按原速播放。
 
 [完整演示 · 26 秒](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4) · [录制条件与四版历史演示](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md)
-
-[![真实 DSH 界面：盲选前并排操作两版网页，两版均通过共同验收。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)
-
-演示用两版呈现操作。实际使用时可选 2–4 版，直接操作页面，或展开「过程」查看宿主提供的步骤。
-
-<details>
-<summary>四步比较流程</summary>
-
-[![设置 2–4 版与风格、并行处理、体验选择、审查后继续。功能示意。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)
-
-设定版本与风格 → 并行完成 → 体验并选择 → 审查后继续。流程图为功能示意。
 
 </details>
 
 <a id="install"></a>
 
 ## 安装
+
+> **4.0.0** · 默认安装 npm 上的最新稳定版。需要固定 4.0.0 时，请在下方 Web 安装命令的包名后加上 `@4.0.0`
+
+```bash
+npm view dsh-agent-compare version
+```
 
 ### DSH Desktop
 
@@ -100,7 +108,7 @@ npm pack
 ```
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-3.6.5.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
 ```
 
 </details>
@@ -109,13 +117,21 @@ dsh plugin --profile web add ./dsh-agent-compare-3.6.5.tgz
 
 ## 开始第一次比较
 
+第一次用，点 **A|B** 看推荐设置，直接写需求就能开始。默认复用当前模型，稳妥和大胆各一版，盲选，每版 30 分钟。需要换模型、调风格或限制用量时再展开更多设置。
+
+### 发送前看用量
+
+估算只算需求文字，约 4 个 ASCII 字符或 1 个其他字符计 1 token。上下文、工具和输出另计。宿主支持用量控制时，可在「更多设置」为每版单独设定 token 软阈值。已上报的累计用量（含缓存）达到阈值时，插件会请求停止。上报延迟可能超出阈值，缺少总量时无法自动停止。它不能保证费用上限。
+
+界面可选 11 种语言，缺失译文回退到英文。服务返回的诊断保留原文。除非你明确指定其他语言，插件会要求每版按需求语言回复和总结，切换界面语言不会改写历史内容。
+
 重启 DSH 后，在**主对话输入框左下角点 A|B**：
 
 1. 输入框上方展开设置条，选择比较方式：「同一模型 · 不同风格」（默认，复用当前模型）或「不同模型 · 同一风格」（每版选一个已配置的模型，共用一种风格）。
-2. 选择版本数（2、3 或 4）和盲选或公开对比；同一模型时为每一版选一种风格，或写一句话自定义。版本越多，用量越多，设置条会提示。
+2. 选择版本数（2–6）和盲选或公开对比；同一模型时为每一版选一种风格，或写一句话自定义。版本越多，用量越多，设置条会提示。
 3. 选择每版生成上限（5–120 分钟），以及各版能看到的「主对话上下文」：不带、最近几轮（默认 3 轮）或手动勾选。设置条会显示各版将收到的完整内容。设置保存在当前对话，重新打开仍可读取。
 4. 在原输入框里写需求并发送。无需填写指令或参数；模式切换只操作自己的命令标记，保留草稿、引用与附件。暂不支持的附件提交会由宿主拒绝并保留原稿。
-5. 同一条对话里出现 A|B 卡片，按结果展示**回答、文件或可运行网页**；有实时页面时可直接点击和输入。新会话尚未显示聊天时间线时，同一份记录直接显示在输入框上方。默认适应窗口、直接交互，也可切换统一桌面／手机视口，或专注某一版（在卡片里按 1–4，按 0 回到全部）。3–4 版时可以「排除」暂时不考虑的版本，剩下的并排放大。「大窗口查看」用于放大检查。
+5. 同一条对话里出现 A|B 卡片，按结果展示**回答、文件或可运行网页**；有实时页面时可直接点击和输入。新会话尚未显示聊天时间线时，同一份记录直接显示在输入框上方。默认适应窗口、直接交互，也可切换统一桌面／手机视口，或专注某一版（在卡片里按 1–6，按 0 回到全部）。3–6 版时可以「排除」暂时不考虑的版本，剩下的并排放大。「大窗口查看」用于放大检查。
 6. 选择一版或「都不满意」。盲选在选择后揭晓模型和风格，公开对比一开始就显示。项目改动通过验收后，可查看差异并点「审查并采用」；先核对目标与结果，再单独确认写入。非 Git 目录可保存到新文件夹，纯回答无需写入文件。点「继续主对话」返回原输入框，选择和恢复记录仍保留。
 
 **此 fork 新增：生成综合版（S）。** 等原方案全部结束，有至少两份结果可用且尚未采用时，在原主对话的结果卡点击「综合原版优点」。偏好可以留空，也可以写「保留 A 的布局和 B 的键盘操作」；点击「生成综合版 S」才会调用当前主对话模型，产生额外用量。每轮最多生成一个 S。S 在自己的副本中从原基线出发，参考各就绪版本的回答或封存文件，重新走同一套验收。原版不会被覆盖，也不会自动揭晓、改选或写入项目。可以先对照原版试用 S；要写入文件，仍须选择并审查确认。只有回答时不会写文件。
@@ -137,6 +153,31 @@ dsh plugin --profile web add ./dsh-agent-compare-3.6.5.tgz
 
 ## 界面与体验
 
+### 按结果类型切换视图
+
+想试网页，就选「只看网页」直接点击、输入。想核对思路，就选「只看回复」。桌面双栏阅读长文时，滚动 A 不会带走 B 的位置。窄屏可继续整页滚动。
+
+[![回答对照](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)
+
+出错时先看失败阶段和下一步，再核对哪些文件还在。盲选时可能暴露身份的细节留到揭晓后。
+
+在「更多设置 → 副本目录设置」里，首次使用新位置时填入本机已有空目录的绝对路径。若部署配置或环境变量已指定目录，界面将沿用该设置。保存后完全重启 DSH，历史记录留在原目录，不会自动搬迁。
+
+<details>
+<summary>当前图库与录制条件</summary>
+
+[![比较设置](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)
+
+[![失败阶段与后续操作](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)
+
+[![英文界面下的比较结果](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)
+
+[![历史记录](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)
+
+</details>
+
+[当前图库与录制条件](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/storefront-gallery.md)
+
 手机上，先选比较方式、版本数和盲选方式，核对项目与将带入的对话，再直接输入需求。「更多设置」里可以改风格、时长或试跑示例。回看旧比较时，展开设置会先收起旧结果；再展开结果，网页输入和需求草稿都会保留。
 
 在矮窗口里，设置区可以单独滚动，输入框和发送按钮仍在首屏。横屏高度很小时，点「展开设置」即可调整选项。
@@ -146,6 +187,10 @@ dsh plugin --profile web add ./dsh-agent-compare-3.6.5.tgz
 在宽屏并排比较实时网页时，点「对齐网页」，两版页面会从同一高度开始。再点一次就能恢复原排版，网页里已经输入的内容会保留。
 
 在手机上用风格小样搭配各版，在桌面上展开过程，看每版最近做了什么。盲选后才揭晓模型和风格。采用前可以按文件查看带行号的改动。
+
+- **从最近一步看起。** 生成中的卡片顶部显示最新动作。展开「过程」可读到已记录的思考、工具调用和耗时。
+
+步骤内容以模型和宿主实际提供的信息为准；长记录保留首尾，过长文本会标明截断，盲选期间遮盖风格词。鲸鱼水位表示处理阶段，不是质量评分或精确进度百分比。
 
 <details>
 <summary>查看 3.3.0 实际界面</summary>
@@ -157,39 +202,6 @@ dsh plugin --profile web add ./dsh-agent-compare-3.6.5.tgz
 ![深色模式下的四步使用指南](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/ui-3.3/guide-dark.webp)
 
 </details>
-
-- **与 DSH 一致的线条风格。** 设置栏、候选卡和审阅区平铺在 DSH 自己的背景上，各用一条细线勾出轮廓；主操作带淡蓝底色，选中的版本用更醒目的蓝色线框标出。系统开启减少动效时，选择和揭晓会直接切换。
-- **大肥鱼陪你等。** 每版一条 DeepSeek 蓝鲸，随进度注入蓝色的水，两道光沿轮廓奔跑；头上不时冒出想法，戳一下会回话，连戳会转圈、晕头、溅水花。
-- **从最近一步看起。** 生成中的卡片顶部显示最新动作。展开「过程」可读到已记录的思考、工具调用和耗时。
-- **回复与成品同等显示。** 只回答就只显示回答；做了网页时回复和页面并排，专注某一版时回复在左、页面在右。
-- **A–D 各有标记。** 钴蓝、天蓝、紫罗兰和青色分别对应 A、B、C、D，字母也始终可见。
-- **一眼看出在跑。** 运行中的比较有两颗彗星绕边框奔跑；页面一启动就能直接点、直接输入。
-- **桌面、浏览器和手机宽度都能用**，中英文界面随时切换。
-
-步骤内容以模型和宿主实际提供的信息为准；长记录保留首尾，过长文本会标明截断，盲选期间遮盖风格词。鲸鱼水位表示处理阶段，不是质量评分或精确进度百分比。
-
-[![真实界面动图：蓝鲸注水、想法气泡、连续点击互动与实时步骤。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/whale-closeup.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/whale-closeup.webp)
-
-<p align="center"><sub>大肥鱼特写：固定候选，脚本模型每步等 9 秒，方便看清；有剪辑，其余原速。</sub></p>
-
-[![真实 DSH 界面：采用前核对文件变更，再确认写入。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)
-
-专注一版时，回复与页面并排；选定理由、保存或审查采用之后，继续原来的主对话。
-
-<details>
-<summary>更多真实界面：回答、设置、English 与手机宽度</summary>
-
-[![真实 DSH 界面：在主对话查看原来的 A/B 比较。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)
-
-[![真实 DSH 界面：选择比较版数、风格与主对话上下文。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)
-
-[![真实英文界面：三版回答并排，B 被选中并记录理由。](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)
-
-<p align="center"><a href="https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/14-phone-answer.webp"><img src="https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/14-phone-answer.webp" width="260" alt="真实 390 像素英文界面：回答结果与继续主对话入口。"></a></p>
-
-</details>
-
-[更多真实界面：回答、设置、English 与手机宽度](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/storefront-gallery.md)
 
 <a id="tasks"></a>
 <a id="适合什么任务"></a>
@@ -208,11 +220,11 @@ dsh plugin --profile web add ./dsh-agent-compare-3.6.5.tgz
 界面和交互类任务：好坏要靠人体验，测试只能判断「有没有做到」。比如搜索和筛选、表单流程、落地页、仪表盘布局、组件重设计。
 答案唯一的修 bug 或重构，用单个 Agent 加测试更合适。
 
-两种比较方式，都可以选 2–4 版，盲选或公开对比：
+两种比较方式，都可以选 2–6 版，盲选或公开对比：
 
 | 方式 | 各版相同的 | 各版不同的 |
 |---|---|---|
-| 同一模型 · 不同风格（默认） | 模型、需求、验收 | 风格（默认 2 版为稳妥 + 大胆，3 版加极简，4 版再加活力） |
+| 同一模型 · 不同风格（默认） | 模型、需求、验收 | 风格（默认 2 版为稳妥 + 大胆，3 版加极简，4 版加活力，5 版加精致，6 版加易用） |
 | 不同模型 · 同一风格 | 需求、验收、风格（默认均衡） | 模型（从你在 DSH 里已配置的模型中各选一个，不能重复） |
 
 <a id="styles"></a>
@@ -232,7 +244,7 @@ dsh plugin --profile web add ./dsh-agent-compare-3.6.5.tgz
 
 自定义风格是一句话描述（最多 120 字），会作为风格说明交给各版，不能改变需求或规则。同一种风格可以重复选，相当于同一要求多跑几次。
 
-盲选时，开始时会把所选风格随机分配到 A–D，选完才揭晓；公开对比按设置的顺序对应 A–D，比较时直接显示。
+盲选时，开始时会把所选风格随机分配到 A–F，选完才揭晓；公开对比按设置的顺序对应 A–F，比较时直接显示。
 
 </details>
 
@@ -284,7 +296,7 @@ dsh plugin --profile web add ./dsh-agent-compare-3.6.5.tgz
    - npm 项目有锁文件、根目录没有安装脚本、也没有本地包时，各版生成期间就在这次比较的私有目录（`~/.dsh/agent-compare/d/<run>`）里按基线清单冻结安装一次。依赖清单（`package.json`、锁文件、`.npmrc`）与基线逐字节相同的版本，复制一份属于自己的结果，不再重新安装；其余情况照常安装。各版验收结束后删除这个目录。
    - 上述构建产物流程以 Vite 项目为例；其他 Node 项目使用适用的脚本，纯静态网页无需安装和构建，回答与文件可按内容比较，不把未执行的检查写成通过。
 7. **结论**：根据已记录的检查、验收定义和内容一致性决定能否采用。失败、超时、验收文件变更或未封存改动会阻止直接采用；明确的页面行为验收没有运行也会阻止。仅基础页面加载检查未运行时保留警告，不算已经验证；依赖变更和缺少锁文件也会提示。
-8. **选择**：2–4 张卡片按结果展示回答、文件或实时页面；有页面时使用独立 iframe。盲选时只标 A–D，风格在开始时随机分配，选完揭晓风格、实际模型及可用的用量；公开对比一开始就显示。适用时也会显示「程序验收倾向」与「你的选择」是否一致。
+8. **选择**：2–6 张卡片按结果展示回答、文件或实时页面；有页面时使用独立 iframe。盲选时只标 A–F，风格在开始时随机分配，选完揭晓风格、实际模型及可用的用量；公开对比一开始就显示。适用时也会显示「程序验收倾向」与「你的选择」是否一致。
 9. **采用**（只对通过验收的版本开放）：
    - 计算采用后项目应有的完整内容：你当前的工作区 + 候选改动的文件。候选改过的文件如果你在基线后也改过，直接阻止，一个字节都不写。
    - 如果你在这期间改过其他文件，先在**当前项目的副本里预演**这个组合并跑完整验收；不通过就阻止，不写入。
@@ -340,6 +352,8 @@ DSH 宿主没有提供会话创建接口（`ctx.agents.create`）时，会退回
 | `maxActiveRuns` | `1` | 同时生成的比较轮数 |
 | `isolation` | `own-root` | `shared-root` 为实验性的旧方式 |
 | `home` | `~/.dsh/agent-compare` | 记录、补丁、截图和副本的位置 |
+
+`home` 决定记录、补丁、截图和副本放在哪个根目录。依次使用 `home` 配置、环境变量 `AGENT_COMPARE_HOME`、「更多设置 → 副本目录设置」保存的位置，最后才使用 `~/.dsh/agent-compare`；默认值按当前用户的主目录解析，不跟随 `DSH_HOME`。根目录只在启动时解析一次，改完要完全退出并重启 DSH 才生效；已有副本和记录不会自动迁移，仍留在旧目录。Windows 上建议用较短路径，例如 `F:\ac`；请使用自己有权管理权限的专用目录，否则沙箱可能无法给副本授权，导致 `WIN32_ACCESS_DENIED` 失败。副本空间面板会显示当前生效的根目录，改过之后可以对照副本的实际位置。
 
 <a id="repository-acceptance-agent-comparejson"></a>
 
@@ -477,57 +491,16 @@ node scripts/preview-ui.mjs
 
 ## 版本更新
 
-**3.6.5** · Node 项目找不到 npm、pnpm 或 Yarn 时，可以在 A|B 设置区一键安装插件私有的 Node.js 24.23.0，点之前就能看到版本和安装位置；系统里已有包管理器的项目照旧运行。比较面板改为与 DSH 一致的线条风格，主操作带淡蓝底色。感谢 @Ares-hl 的贡献。
+**4.0.0** · 同一需求最多比较 6 版。先用推荐设置开始，按需调整用量，再分别检查回复和网页。新增独立滚动、11 种界面语言、失败指引和副本目录设置。
 
-**3.6.1** · 比较没能开始时，A|B 设置条会说明原因，草稿不再没有任何提示地留在输入框。内置示例和带本地打包依赖的项目会提前装好依赖，页面已经报错时验收不再白等。模型服务持续出错时直接说明，并显示自动重试。原项目被删除或移走后，它留下的副本可以在副本空间释放，历史记录会标出这些比较。
+**3.7.1** · 支持 DSH 0.3.0-rc.1。新会话里直接发起 A|B，切走后也能从侧栏找回。副本空间现在可以查看和复制实际根目录。根目录没有网页时，只有一个子目录含有 `index.html` 就能直接预览，样式和脚本按页面所在目录加载。
 
-**3.5.1** · 比较服务返回空响应或错误页时，界面会给出适合当前语言的恢复提示。快速切换比较方式时，迟到的模型列表和错误提示不会覆盖最新选择。历史记录直接显示已保存、已撤销和需要处理等结果。
-
-**3.4.1** · 可以用原文件夹名或完整项目路径找回比较。输入框上方的长路径收起为一行，点开即可查看和复制。如果手选的消息被改写或移除，发送前会提示重选。长消息同时保留开头和结尾。切换候选文件时只显示当前选中的内容，回答和代码块支持在比较弹窗内复制。
-
-**3.3.1** · 程序化查询比较状态时可读取尚未生成结果的候选。输入框忙碌时，使用教程会保留草稿并提示重试。
-
-**3.3.0** · 新增风格小样、候选阶段表情、逐行改动审阅和按日期分组的历史。
-
-**3.2.1** · 网页文字验收会等候最多 5 秒，让点击后的反馈有时间显示。积压的比较结果按更新时间先后写回原对话，每个对话步骤最多 5 条。
-
-**3.2.0** · 手机设置改为分层展示，桌面可切换实时网页对齐。八种语言的指南都可从演示直接转到安装与第一次比较。
-
-<details>
-<summary>展开 3.1.1 与较早版本的变化</summary>
-
-**3.1.1：** 中文兼容地址同步完整指南；发布前检查 npm 从实际安装包选取的说明正文，避免官网只出现章节目录。此补丁不改变比较和采用行为。
-
-
-**3.1.0 新增：**
-- **实时查看步骤，结束后也能回看。** 每版一开始工作，卡片上就有「过程」按钮，按顺序展示模型与宿主提供的思考、工具调用和中间回复；运行中，最新三步还会在鲸鱼下方实时滚动。长记录保留最初 40 条与最近 280 条，省略或截断会明确标注；盲选时点明风格的词显示为 ▒▒。
-- **回复直接显示。** 只回答的版本只显示回答；做了网页或文件的版本，回复和成品同等显示：并排时回复在页面上方，专注某一版时回复在左、页面在右。一版结束，回复立刻出现，不必等页面。
-- **网页直接显示。** 静态网页由插件自己提供，不再依赖单独的进程（桌面版曾在它响应前将其终止）；预览就绪即可操作，HTML 文件结果也可在沙盒页面中查看，并一键切换源码。
-- **更快看到成品。** 一版的处理回合结束且没有后续排队消息后就开始确认完成，无需等待其他插件放开整条会话；在记录的测试宿主中约需 0.35–0.6 秒，旧后台的桌面案例为 41–44 秒。符合条件的 npm 项目可在生成期间冻结预装，清单未变的版本获得独立副本；其余版本按各自条件正常安装；检查命令并行执行，页面一启动就能操作。在固定候选的录制环境中，四版 Vite 页面从发送到全部可用约 24–30 秒；这些数字不代表所有模型和机器的耗时。
-- **等待也有趣。** 每版显示 DeepSeek 的蓝色鲸鱼标志：开始是浅蓝的轮廓，随进度注入蓝色的水，越接近完成越满，两道光沿轮廓奔跑；头上不时冒出想法气泡（在做什么、灵感，或者邀你戳一戳）；每走一步喷一下水，鲸鱼会朝鼠标转身，连戳会跳起、转圈、晕头、溅水花，每次都有新台词。运行中的比较有两颗彗星绕着边框奔跑（较旧内核也有兼容路径，开启减弱动态效果时保持静止），背景是缓慢流动、彼此交融的蓝色光。
-- **A–D 四种蓝。** 版本标签改为四种不同的蓝色。
-- **更新后提醒重启。** DSH 会立刻换上插件的新界面，但后台仍是启动时加载的版本；两者不一致时，AgentCompare 会提醒你完全退出并重新打开 DSH，而不是悄悄缺少过程和回复。
-- **有了中文名。** 正式中文名「鲸挑细选」，昵称「大肥鱼赛马」。
-- **同时包含 2.1.0（未单独发布）的改进：** 支持直接比较问候与问答回复，无需每次生成网页；更亮更通透的液态玻璃、更轻的按钮、会滑动的控件；浅色和深色下，所测 21 个界面状态逐字核对，所有文字对比度不低于 4.5:1。
-
-**2.0.0 新增：**
-- **全新蓝色液态玻璃界面。** 极光与星尘背景、玻璃面板、会滑动的玻璃选择器、液体进度球；选中时光粒迸发，揭晓时光束扫过。深色模式、减弱动效与高对比模式都已适配。
-- **说出为什么选。** 选完点几个理由（布局、配色与质感、交互手感……）或补一句话；主对话接着修改时会保留这些优点。
-- **快速组合。** 一键设好版本数和风格：经典对照、三种视觉、三种取舍、四向探索。
-- **2–4 版，按风格比较。** 八种预设或一句话自定义；也可让不同模型使用同一风格。
-- **盲选或公开对比。** 逐版体验，暂时排除后可恢复，用 1–4 专注、0 回到全部。
-- **回答、文件、网页都可看。** Markdown 排版，复制回答、代码、文件内容和保存路径；明确标记你的选择。
-- **留在主对话。** 比较、选择、采用与撤销写入当前对话记忆；继续交流时可接着修改。
-- **Desktop + Web，中英双语。** 沿用已配置模型；有改动时先审查，再确认采用，并保留撤销与恢复入口。
-
-1.3.0 起，普通文件夹、项目子目录、非 Vite 的 Node 项目、静态网页都能比较，回答和文件也能比较。范围与限制见[更新记录](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CHANGELOG.md#200)。
-
-</details>
+[历次更新记录](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CHANGELOG.md)
 
 <details>
 <summary>名字的由来</summary>
 
-**鲸挑细选**，取「精挑细选」的谐音：一个需求，让 2–4 条 DeepSeek 蓝鲸同时开工，跑完再挑最好的那版。昵称 **「大肥鱼赛马」**：网友管 DeepSeek 的蓝鲸叫「大肥鱼」，这里就是几条大肥鱼在同一条赛道上比，谁做得好，你说了算。
+**鲸挑细选**，取「精挑细选」的谐音：一个需求，让 2–6 条 DeepSeek 蓝鲸同时开工，跑完再挑最好的那版。昵称 **「大肥鱼赛马」**：网友管 DeepSeek 的蓝鲸叫「大肥鱼」，这里就是几条大肥鱼在同一条赛道上比，谁做得好，你说了算。
 
 </details>
 
@@ -536,6 +509,8 @@ node scripts/preview-ui.mjs
 ## 许可证
 
 MIT
+
+感谢提出问题、复现实测、贡献设计、翻译和代码的每一位参与者。 [查看贡献者与贡献类型 · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
 
 <!-- project-growth:start -->
 

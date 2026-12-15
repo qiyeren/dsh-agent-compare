@@ -11,7 +11,7 @@ import { fixtureRepo, prepareFixtureProcess, tmp } from './fixture.ts'
 afterEach(() => vi.restoreAllMocks())
 const T = 180_000
 
-async function setup(editA?: (dir: string) => Promise<void>) {
+async function setup(editA?: (dir: string) => Promise<void>, tokenBudget?: number) {
   const repo = await fixtureRepo(), store = new RunStore(await tmp('ac-verification-retry'))
   const actual = processes.runProjectProcess
   let attempts = 0, stall: 'installing' | 'verifying' | undefined, entered!: () => void
@@ -33,11 +33,14 @@ async function setup(editA?: (dir: string) => Promise<void>) {
   })
   const generate = vi.fn(async (request: Parameters<AgentRunner['run']>[0]) => {
     await writeFile(path.join(request.cwd, 'index.html'), `<h1>result ${request.label}</h1>\n`)
-    if (request.label === 'A') await editA?.(request.cwd)
+    if (request.label === 'A') {
+      await editA?.(request.cwd)
+      if (tokenBudget) request.onUsage?.(tokenBudget)
+    }
     return { stopReason: 'completed', usage: { kind: 'unknown' as const, reason: 'not reported' } }
   })
   const comparer = new Comparer({ store, runner: { isolation: 'own-root', run: generate }, version: 'test', prepareProjectProcess: prepareFixtureProcess, browserChecks: false })
-  const started = await comparer.start({ repo, task: 'improve the fixture', assignment: 'fixed' })
+  const started = await comparer.start({ repo, task: 'improve the fixture', assignment: 'fixed', tokenBudget })
   const done = (await comparer.wait(started.runId))!
   expect(done.candidates[0]).toMatchObject({ stage: 'failed', install: { frozen: true, failure: { kind: 'network', code: 'ECONNRESET' } } })
   expect(done.candidates[1]!.stage).toBe('ready')
@@ -114,8 +117,9 @@ describe('explicit retries of sealed verification', () => {
   }, T)
 
   it('retries frozen installation and all checks without regeneration, preserves evidence and adopts the same bytes', async () => {
-    const f = await setup()
+    const f = await setup(undefined, 5000)
     try {
+      expect(f.done.candidates[0]!.generation?.ended).toBe('token-budget')
       const a = f.done.candidates[0]!, before = { commit: a.candidateCommit, tree: a.candidateTree, patch: a.patchSha256, acceptance: f.done.acceptance.sha256 }
       const bUrl = f.done.candidates[1]!.preview!.url
       expect(publicView(f.done).candidates[0]!.canRetryVerification).toBe(true)
@@ -129,6 +133,9 @@ describe('explicit retries of sealed verification', () => {
       const done = (await f.comparer.wait(f.runId))!, retried = done.candidates[0]!
       expect(done.state).toBe('judging')
       expect(retried).toMatchObject({ stage: 'ready', install: { frozen: true, outcome: 'passed' }, verdict: { eligible: true }, usage: { kind: 'unknown' } })
+      expect(retried.generation?.ended).toBe('token-budget')
+      expect(done.budget.tokenBudget).toBe(5000)
+      expect(publicView(done).candidates[0]?.tokenStatus).toBe('reached')
       expect(retried.install!.runtime).toMatchObject({ hostNode: process.version, platform: `${process.platform}-${process.arch}`, packageManager: 'npm' })
       expect(retried.install!.runtime!.packageManagerVersion).toMatch(/^\d+\.\d+\.\d+/)
       expect(retried.candidateCommit).toBe(before.commit)

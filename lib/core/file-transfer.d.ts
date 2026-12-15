@@ -33,21 +33,17 @@ export declare class FileTransferError extends Error {
     constructor(message: string, paths?: string[]);
 }
 export declare function newFileTransferRef(): FileTransferRef;
-/** Hash a stable ordinary file without following a substituted symbolic link. */
 export declare function fileFingerprint(file: string): Promise<FileFingerprint>;
 export declare function sameFile(a: FileFingerprint, b: FileFingerprint, identity?: boolean): boolean;
 export declare function transferPreimages(repo: string, paths: readonly string[]): Promise<Record<string, FileFingerprint>>;
 export declare function loadFileTransfer(repo: string, ref: FileTransferRef): Promise<FileTransfer>;
-/** Prepare all replacement bytes and prove no-replace links work before moving any project file. */
 export declare function prepareFileTransfer(repo: string, tree: string, operations: readonly {
     path: string;
     status: string;
 }[], ref: FileTransferRef, expected?: Record<string, FileFingerprint>): Promise<FileTransfer>;
 export declare function affectedTransferPaths(transfer: FileTransfer): string[];
-/** Capture the actual old inode first; publish a hard link that can never replace an existing path. */
 export declare function publishTransferEntry(transfer: FileTransfer, index: number): Promise<void>;
 export declare function finishFileTransfer(transfer: FileTransfer): Promise<void>;
-/** Never delete or replace a path created or edited by another writer. All captured bytes remain retained. */
 export declare function restoreFileTransfer(repo: string, ref: FileTransferRef): Promise<{
     restored: string[];
     conflicts: string[];

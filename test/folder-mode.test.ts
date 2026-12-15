@@ -43,6 +43,26 @@ const sameDir = (a: string, b: string): boolean => path.relative(a, b) === ''
 const T = 300_000
 
 describe('a folder outside Git', () => {
+  it('previews a single nested index.html and leaves ambiguous candidates as files', async () => {
+    const page = async (dir: string, name: string) => {
+      await mkdir(path.join(dir, name))
+      await writeFile(path.join(dir, name, 'index.html'), '<script src="./app.js"></script>')
+      await writeFile(path.join(dir, name, 'app.js'), 'document.title = "Calendar"')
+    }
+    const { comparer, done } = await compare(await tmp('ac-folder-nested'), {
+      A: async dir => { await page(dir, 'test 1'); return 'one page' },
+      B: async dir => { await page(dir, 'one'); await page(dir, 'two'); return 'two pages' },
+    }, 'Create a calendar in a subfolder')
+    try {
+      const [a, b] = publicView(done).candidates
+      expect(b).toMatchObject({ result: 'files' })
+      expect(b.previewUrl).toBeUndefined()
+      expect(a).toMatchObject({ previewKind: 'static' })
+      expect(await (await fetchPreview(a.previewUrl!)).text()).toContain('./app.js')
+      expect(await (await fetchPreview(new URL('./app.js', a.previewUrl).href)).text()).toContain('Calendar')
+    } finally { await comparer.dispose() }
+  }, T)
+
   it('preserves generated file bytes when the user has automatic checkout line endings enabled', async () => {
     const root = await tmp('ac-folder-bytes')
     const personal = path.join(root, 'home')

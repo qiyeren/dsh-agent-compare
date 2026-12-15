@@ -5,5 +5,4 @@ export interface AcceptanceConfig {
     readonly browser?: BrowserCheck;
 }
 export declare function parseBrowserCheck(value: unknown): BrowserCheck;
-/** Validate the baseline definition before any candidate starts. */
 export declare function parseAcceptanceConfig(value: unknown, availableScripts: Readonly<Record<string, string>>): AcceptanceConfig;

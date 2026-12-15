@@ -155,10 +155,15 @@ export async function startStaticPreview(dir: string, entry: string, opts: { tim
   return startStaticHelperPreview(dir, entry, opts)
 }
 
+/** Keep the original document base for relative resources, without changing the server root. */
+function staticPagePath(entry: string): string {
+  return entry.includes('/') ? '/' + entry.split('/').map(encodeURIComponent).join('/') : '/'
+}
+
 /** The same files served by the helper process: the fallback when this process cannot listen. */
 export function startStaticHelperPreview(dir: string, entry: string, opts: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<Preview> {
   if (!entry || path.isAbsolute(entry) || entry.split(/[\\/]/).includes('..')) return Promise.reject(new PreviewError('静态页面入口无效', ''))
-  return startHelperPreview(dir, opts, async (port, host) => ({
+  return startHelperPreview(dir, { ...opts, pagePath: staticPagePath(entry) }, async (port, host) => ({
     argv: [process.execPath, PREVIEW_RUNNER, 'static', '--port', String(port), '--cwd', dir, '--entry', entry, '--browser-host', host],
     env: helperEnvironment(),
   }))
@@ -241,7 +246,7 @@ function serveStaticHere(dir: string, entry: string): Promise<Preview> {
       log.push(`serving http://127.0.0.1:${address.port}/ in process\n`)
       let stopping: Promise<void> | undefined
       resolve({
-        url: `http://${host}:${address.port}/`, port: address.port, pid: process.pid, log, inProcess: true,
+        url: `http://${host}:${address.port}${staticPagePath(entry)}`, port: address.port, pid: process.pid, log, inProcess: true,
         get running() { return server.listening },
         stop: () => stopping ??= new Promise<void>(done => { for (const socket of sockets) socket.destroy(); server.close(() => done()) }),
       })
@@ -275,7 +280,7 @@ function helperEnvironment(): NodeJS.ProcessEnv {
   return { ELECTRON_RUN_AS_NODE: '1', ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}) }
 }
 
-async function startHelperPreview(dir: string, opts: { timeoutMs?: number; signal?: AbortSignal },
+async function startHelperPreview(dir: string, opts: { timeoutMs?: number; signal?: AbortSignal; pagePath?: string },
   launch: (port: number, host: string) => Promise<{ argv: string[]; env: NodeJS.ProcessEnv; observeStderr?: (chunk: string) => void }>): Promise<Preview> {
   if (!existsSync(PREVIEW_RUNNER)) throw new PreviewError('预览辅助进程缺失，请重新安装插件', '')
   const timeoutMs = opts.timeoutMs ?? 60_000
@@ -291,7 +296,7 @@ async function startHelperPreview(dir: string, opts: { timeoutMs?: number; signa
     const exit = new Promise<void>((resolve) => child.once('close', () => { closed = true; resolve() }))
     child.stdout?.setEncoding('utf8').on('data', (d: string) => log.push(d))
     child.stderr?.setEncoding('utf8').on('data', (d: string) => { log.push(d); launched.observeStderr?.(d) })
-    const url = `http://${host}:${port}/`
+    const url = `http://${host}:${port}${opts.pagePath ?? '/'}`
     const outcome = await waitReady(child, () => url, timeoutMs, opts.signal, ANSWERING)
     if (outcome === 'ready' && child.pid !== undefined) {
       const pid = child.pid

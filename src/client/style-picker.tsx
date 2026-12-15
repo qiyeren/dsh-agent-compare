@@ -7,12 +7,11 @@ import React, { useEffect, useRef, useId, useState } from 'react'
 import { currentLocale, t } from './i18n.js'
 import { BALANCED_STYLE, CUSTOM_STYLE, DEFAULT_STYLE_IDS, MAX_CUSTOM_STYLE, STYLE_CATALOG, STYLE_GROUPS, styleById } from './style-catalog.js'
 import { MARK_BODY } from './agent-view.js'
-import type { StyleStat } from './model.js'
+import { LABELS as LETTERS, type StyleStat } from './model.js'
 
 export interface StyleChoice { id: string; note?: string }
 export const MIN_VERSIONS = 2
-export const MAX_VERSIONS = 4
-const LETTERS = ['A', 'B', 'C', 'D'] as const
+export const MAX_VERSIONS = LETTERS.length
 
 /** The interface name of a style, as it appears in this language. */
 export function styleName(choice: StyleChoice): string {
@@ -24,7 +23,7 @@ export function styleName(choice: StyleChoice): string {
 /** Localise known style labels without translating a user's custom description. */
 export function revealedStyleName(style: { id: string; title: string }): string {
   const known = styleById(style.id)
-  if (known) return currentLocale() === 'en' ? t(known.name) : style.title
+  if (known) return currentLocale() === 'zh-CN' ? style.title : t(known.name)
   if (style.id === CUSTOM_STYLE && style.title.startsWith('自定义 · ')) return `${t("自定义")} · ${style.title.slice('自定义 · '.length)}`
   return t(style.title)
 }
@@ -39,15 +38,15 @@ export function stylesFor(count: number, current: readonly StyleChoice[] | undef
   return kept
 }
 
-export function Segmented<T extends string | number>({ label, value, options, onChange, disabled }: { label: string; value: T; options: ReadonlyArray<{ value: T; text: string; title?: string; icon?: React.ReactNode }>; onChange(value: T): void; disabled?: boolean }): React.ReactElement {
+export function Segmented<T extends string | number>({ label, value, options, onChange, disabled }: { label: string; value: T; options: ReadonlyArray<{ value: T; text: string; compact?: string; title?: string; icon?: React.ReactNode }>; onChange(value: T): void; disabled?: boolean }): React.ReactElement {
   return <div className="ac-seg" role="group" aria-label={label}>
-    {options.map(option => <button key={String(option.value)} type="button" className={value === option.value ? 'on' : ''} aria-pressed={value === option.value} disabled={disabled} data-text={option.text} {...(option.title ? { title: option.title } : {})} onClick={() => { if (value !== option.value) onChange(option.value) }}>{option.icon}{option.text}</button>)}
+    {options.map(option => <button key={String(option.value)} type="button" className={value === option.value ? 'on' : ''} aria-pressed={value === option.value} disabled={disabled} data-text={option.text} aria-label={option.compact ? option.text : undefined} {...(option.title ? { title: option.title } : {})} onClick={() => { if (value !== option.value) onChange(option.value) }}>{option.icon}{option.compact ? <><span className="ac-version-full">{option.text}</span><span className="ac-version-number" aria-hidden="true">{option.compact}</span></> : option.text}</button>)}
   </div>
 }
 
 export function VersionsControl({ value, onChange, disabled }: { value: number; onChange(value: number): void; disabled?: boolean }): React.ReactElement {
   return <Segmented label={t("版本数")} value={value} disabled={disabled} onChange={onChange}
-    options={[2, 3, 4].map(n => ({ value: n, icon: <span className="ac-mini-pod" aria-hidden="true">{Array.from({ length:n }, (_, i) => <svg key={i} viewBox="143.6 6.6 26.4 23.4"><path d={MARK_BODY}/></svg>)}</span>, text: t("{0} 版", { 0: n }), title: t("生成 {0} 个候选。实际用量取决于任务和模型。", { 0: n }) }))} />
+    options={Array.from({ length: MAX_VERSIONS - MIN_VERSIONS + 1 }, (_, i) => MIN_VERSIONS + i).map(n => ({ value: n, compact: String(n), icon: <span className="ac-mini-pod" aria-hidden="true">{Array.from({ length:n }, (_, i) => <svg key={i} viewBox="143.6 6.6 26.4 23.4"><path d={MARK_BODY}/></svg>)}</span>, text: t("{0} 版", { 0: n }), title: t("生成 {0} 个候选。实际用量取决于任务和模型。", { 0: n }) }))} />
 }
 
 function Eye({ blind }: { blind: boolean }): React.ReactElement {

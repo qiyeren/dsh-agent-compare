@@ -3,7 +3,6 @@ export interface HostCapabilities {
     missing: string[];
     warnings: string[];
 }
-/** Required execution seams fail closed; attached sessions can work without restoration. */
 export declare function hostCapabilities(services: {
     isolation: 'own-root' | 'shared-root';
     agents?: {

@@ -149,18 +149,36 @@ export interface ProfiledProject {
   readonly info: ProjectInfo
   /** The server script of `node-web`. */
   readonly script?: 'dev' | 'start'
-  /** The page `static` serves at `/`. */
+  /** The page `static` opens, relative to the project directory. */
   readonly entry?: string
   /** Why a package.json could not be used (its install and scripts are skipped). */
   readonly note?: string
 }
 
-/** The page a static site opens with: `index.html`, else the first top-level HTML file. */
+/** Prefer top-level pages. Only fall back to a nested index.html when it is unambiguous. */
 export async function staticEntry(dir: string): Promise<string | undefined> {
   if (existsSync(path.join(dir, 'index.html'))) return 'index.html'
-  let names: string[]
-  try { names = await readdir(dir) } catch { return undefined }
-  return names.filter(name => /\.html?$/i.test(name)).sort((a, b) => a.localeCompare(b))[0]
+  const pending = ['']
+  let entry: string | undefined
+  while (pending.length) {
+    const parent = pending.pop()!
+    const children = await readdir(path.join(dir, parent), { withFileTypes: true }).catch(() => undefined)
+    if (!children) return undefined // An incomplete search cannot prove uniqueness.
+    if (!parent) {
+      const top = children.map(child => child.name).filter(name => /\.html?$/i.test(name)).sort((a, b) => a.localeCompare(b))[0]
+      if (top) return top
+    }
+    for (const child of children) {
+      // Never follow links or look for pages in repository metadata and dependencies.
+      if (child.isDirectory() && !child.name.startsWith('.') && child.name !== 'node_modules') {
+        pending.push(path.posix.join(parent, child.name))
+      } else if (child.isFile() && child.name === 'index.html') {
+        if (entry) return undefined
+        entry = path.posix.join(parent, child.name)
+      }
+    }
+  }
+  return entry
 }
 
 export async function profileProject(dir: string): Promise<ProfiledProject> {

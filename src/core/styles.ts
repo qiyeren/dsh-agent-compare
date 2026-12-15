@@ -87,14 +87,16 @@ export interface StyleChoice {
 }
 
 /** Default styles for each number of candidates: different directions first, then look. */
-export const DEFAULT_STYLES: Readonly<Record<2 | 3 | 4, readonly StyleId[]>> = {
+export const DEFAULT_STYLES: Readonly<Record<2 | 3 | 4 | 5 | 6, readonly StyleId[]>> = {
   2: ['conservative', 'bold'],
   3: ['conservative', 'bold', 'minimal'],
   4: ['conservative', 'bold', 'minimal', 'vibrant'],
+  5: ['conservative', 'bold', 'minimal', 'vibrant', 'polished'],
+  6: ['conservative', 'bold', 'minimal', 'vibrant', 'polished', 'friendly'],
 }
 
 export function defaultStyleChoices(count: number): StyleChoice[] {
-  const ids = DEFAULT_STYLES[(count === 3 || count === 4 ? count : 2) as 2 | 3 | 4]
+  const ids = DEFAULT_STYLES[count as keyof typeof DEFAULT_STYLES] ?? DEFAULT_STYLES[2]
   return ids.map(id => ({ id }))
 }
 

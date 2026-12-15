@@ -3,17 +3,18 @@ import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { RunStore } from '../core/run-store.ts'
 import { defaultStyleChoices, parseStyleChoice, strategyFor, type StyleChoice } from '../core/styles.ts'
-import { MAX_CANDIDATES, MIN_CANDIDATES, type AgentRoute, type Strategy } from '../core/types.ts'
+import { MAX_CANDIDATES, MIN_CANDIDATES, validTokenBudget, type AgentRoute, type Strategy } from '../core/types.ts'
 
 export interface AbPreferences {
   readonly enabled: boolean
   readonly mode: 'same-model' | 'cross-model'
   readonly generationMinutes: number
+  readonly tokenBudget?: number
   readonly exampleKind?: 'quick' | 'full'
   readonly windowsProcessCompat?: 'auto' | 'off'
-  /** One slot per possible version (2–4); only the first `versions` are used in cross-model mode. */
+  /** One slot per possible version (2–6); only the first `versions` are used in cross-model mode. */
   readonly models: readonly AgentRoute[]
-  /** Number of versions, 2–4. Absent: 2. */
+  /** Number of versions, 2–6. Absent: 2. */
   readonly versions?: number
   /** Same-model mode: one style per version. Absent: the defaults for `versions`. */
   readonly styles?: readonly StyleChoice[]
@@ -64,6 +65,7 @@ export function parsePreferences(value: unknown): AbPreferences {
   const p = value as Record<string, unknown>
   if (typeof p.enabled !== 'boolean' || !['same-model', 'cross-model'].includes(String(p.mode))) throw new Error('比较方式无效')
   if (typeof p.generationMinutes !== 'number' || !Number.isFinite(p.generationMinutes) || p.generationMinutes < 5 || p.generationMinutes > 120) throw new Error('每版生成上限需要在 5 到 120 分钟之间')
+  if (p.tokenBudget !== undefined && !validTokenBudget(p.tokenBudget)) throw new Error('每版 token 阈值无效')
   if (p.exampleKind !== undefined && p.exampleKind !== 'quick' && p.exampleKind !== 'full') throw new Error('示例类型无效')
   if (p.windowsProcessCompat !== undefined && p.windowsProcessCompat !== 'auto' && p.windowsProcessCompat !== 'off') throw new Error('Windows 进程兼容设置无效')
   if (p.contextMode !== undefined && p.contextMode !== 'none' && p.contextMode !== 'recent' && p.contextMode !== 'selected') throw new Error('主对话上下文设置无效')
@@ -88,6 +90,7 @@ export function parsePreferences(value: unknown): AbPreferences {
   return {
     enabled: p.enabled, mode: p.mode as AbPreferences['mode'], generationMinutes: p.generationMinutes, models,
     ...(p.versions === undefined ? {} : { versions }),
+    ...(p.tokenBudget === undefined ? {} : { tokenBudget: p.tokenBudget }),
     ...(styles === undefined ? {} : { styles }),
     ...(crossStyle === undefined ? {} : { crossStyle }),
     ...(p.blind === undefined ? {} : { blind: p.blind as boolean }),
@@ -100,6 +103,7 @@ export interface ComparisonPlan {
   readonly mode: 'same-model' | 'cross-model'
   readonly candidates: number
   readonly strategies: Strategy[]
+  readonly tokenBudget?: number
   readonly routes: AgentRoute[]
   readonly blind: boolean
 }
@@ -114,17 +118,18 @@ export function comparisonPlan(saved: AbPreferences, current: AgentRoute, overri
   const versions = override.models?.length ?? override.versions ?? saved.versions ?? MIN_CANDIDATES
   if (!Number.isSafeInteger(versions) || versions < MIN_CANDIDATES || versions > MAX_CANDIDATES) throw new Error(`版本数需要在 ${MIN_CANDIDATES} 到 ${MAX_CANDIDATES} 之间`)
   const blind = saved.blind !== false
+  const budget = saved.tokenBudget === undefined ? {} : { tokenBudget: saved.tokenBudget }
   if (mode === 'cross-model') {
     const routes = [...(override.models ?? saved.models.slice(0, versions))]
     if (routes.length !== versions || routes.some(route => !route.model || !route.provider)) throw new Error(`请在比较设置中为 ${versions} 个版本各选一个完整的模型配置`)
     const keys = routes.map(route => `${route.provider}/${route.model}`)
     if (new Set(keys).size !== keys.length) throw new Error('多个模型模式需要选择互不相同的模型')
-    return { mode, candidates: versions, routes, strategies: [strategyFor(saved.crossStyle ?? { id: 'balanced' })], blind }
+    return { ...budget, mode, candidates: versions, routes, strategies: [strategyFor(saved.crossStyle ?? { id: 'balanced' })], blind }
   }
   if (!current.model) throw new Error('当前对话尚未选择模型，请先在输入框右下角选择模型。')
   // Saved styles describe the saved number of versions; a different count takes its own defaults.
   const styles = saved.styles?.length === versions ? saved.styles : defaultStyleChoices(versions)
-  return { mode, candidates: versions, routes: styles.map(() => current), strategies: styles.map(strategyFor), blind }
+  return { ...budget, mode, candidates: versions, routes: styles.map(() => current), strategies: styles.map(strategyFor), blind }
 }
 
 export class PreferencesStore {

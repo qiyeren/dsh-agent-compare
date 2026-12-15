@@ -1,3 +1,4 @@
+import { STUDIO } from './styles/studio.js'
 import { TOKENS, UI_TOKENS } from './styles/tokens.js'
 import { SURFACES, UI_SURFACES } from './styles/surfaces.js'
 import { BASE, CANDIDATES, READABILITY, LAYOUT, UI_COMPONENTS } from './styles/components.js'
@@ -12,4 +13,5 @@ export const CSS = [
   UI_SURFACES,
   UI_COMPONENTS,
   UI_MOTION,
+  STUDIO,
 ].join('')

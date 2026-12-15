@@ -103,6 +103,10 @@ describe('explicit comparison copy release', () => {
       expect(refused.allowed).toBe(false)
       expect(refused.reasons.join()).toContain('Git 指针不属于')
       await rewrite(original)
+      const exhausted = await planCopyCleanup((await store.load(done.runId))!, undefined, { deadlineMs: -1 }, { copiesRoot: store.copies(done.runId) })
+      expect(exhausted.allowed).toBe(false)
+      expect(exhausted.reasons.join()).toContain('空间扫描超过本次上限')
+      expect(existsSync(a!.dir!) && existsSync(b!.dir!)).toBe(true)
       const plan = await comparer.copyCleanupPlan(done.runId)
       // The record keeps the resolved repository path (Windows runners report TEMP in 8.3 form).
       expect(plan).toMatchObject({ allowed: true, sourceMissing: done.baseline.repoRoot })

@@ -75,6 +75,51 @@ const completes = (child: { events: Ev[] }) => {
 }
 
 describe('isolated candidate session', () => {
+  it('observes cumulative assistant counters while active and requests one child stop', async () => {
+    const controller = new AbortController()
+    const totals: Array<number | undefined> = []
+    const { agents, disposed } = fakeAgents(child => {
+      child.events.push({ type: 'turn/start' }, { type: 'assistant/message', data: { usage: { totalTokens: 120 } } }, { type: 'assistant/message', data: { usage: { totalTokens: 130 } } })
+    })
+    const runner = new IsolatedSessionRunner(agents, async () => (m: unknown) => m)
+    const res = await runner.run({ label: 'F', cwd: '/copy', prompt: 'x', route: {}, signal: controller.signal, hostContext: parent,
+      onUsage(total) { totals.push(total); if (total !== undefined && total >= 250) controller.abort() },
+    })
+    expect(totals).toEqual([250])
+    expect(disposed).toHaveLength(1)
+    expect(res).toMatchObject({ stopReason: 'aborted', usage: { kind: 'reported', totalTokens: 250 } })
+  })
+
+  it('can stop on settled retry usage before the next assistant message', async () => {
+    const controller = new AbortController()
+    const { agents } = fakeAgents(child => {
+      child.events.push({ type: 'turn/start' }, { type: 'assistant/attempt', data: { stream: [
+        { type: 'chunk', chunk: { type: 'usage', usage: { inputTokens: 80, cacheReadTokens: 10, cacheWriteTokens: 0, outputTokens: 10 } } },
+      ] } })
+      setTimeout(() => child.events.push({ type: 'turn/end', data: { reason: { kind: 'completed' } } }), 10)
+    })
+    const runner = new IsolatedSessionRunner(agents, async () => (m: unknown) => m)
+    const result = await runner.run({ label: 'A', cwd: '/copy', prompt: 'x', route: {}, signal: controller.signal, hostContext: parent,
+      onUsage(total) { if (total === 100) controller.abort() },
+    })
+    expect(result).toMatchObject({ stopReason: 'aborted', usage: { kind: 'reported', totalTokens: 100 } })
+  })
+
+  it('keeps incomplete counters unknown and never interrupts a finished turn', async () => {
+    for (const finished of [false, true]) {
+      const totals: Array<number | undefined> = []
+      const { agents } = fakeAgents(child => {
+        if (finished) { completes(child); return }
+        child.events.push({ type: 'turn/start' }, { type: 'assistant/message', data: { usage: { outputTokens: 40 } } })
+        setTimeout(() => child.events.push({ type: 'turn/end', data: { reason: { kind: 'completed' } } }), 10)
+      })
+      const runner = new IsolatedSessionRunner(agents, async () => (m: unknown) => m)
+      const res = await runner.run({ label: 'E', cwd: '/copy', prompt: 'x', route: {}, signal: new AbortController().signal, hostContext: parent, onUsage(total) { totals.push(total) } })
+      expect(totals).toEqual(finished ? [] : [undefined])
+      expect(res.stopReason).toBe('completed')
+    }
+  })
+
   it('creates the session with the copy as its cwd and pins the sandbox and approval policy', async () => {
     const { agents, created, disposed } = fakeAgents(completes)
     const runner = new IsolatedSessionRunner(agents, async () => (m: unknown) => m)

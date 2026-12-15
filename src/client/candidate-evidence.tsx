@@ -25,6 +25,7 @@ export const LIVE_POLL = new Set(['running', 'adopting'])
 export const REVEALED = new Set(['revealed', 'adopting', 'adopted', 'recovery'])
 export function fmt(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000))
+  if (s >= 3600) return Math.floor(s / 3600) + 'h' + String(Math.floor(s / 60) % 60).padStart(2, '0') + 'm' + String(s % 60).padStart(2, '0') + 's'
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m${String(s % 60).padStart(2, '0')}s`
 }
 export function elapsed(c: Cand): number {

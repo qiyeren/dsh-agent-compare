@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
-import { blindEvidence } from './blind-view.ts'
+import { blindEvidence, noChangeMessage } from './blind-view.ts'
 import { checksScore } from './checks.ts'
 import { fileTransferDirectory } from './file-transfer.ts'
 import { COMMAND_MISSING } from './project-process.ts'
@@ -9,8 +9,22 @@ import { RUN_COORDINATION } from './types.ts'
 import type { Acceptance, AgentRoute, Candidate, CandidateLabel, CandidateStage, CheckResult, PreviewInfo, RunRecord, Strategy, Usage, Verdict } from './types.ts'
 
 const REVEALED_STATES = new Set(['revealed', 'adopting', 'adopted', 'recovery'])
-/** Shared by every sealing failure that found no change in the copy. */
-export const NO_CHANGES = '没有改动任何文件'
+
+/** An inspectable copy is not proof of edits. Sealing checks its ownership again. */
+export function canSalvage(r: RunRecord, c: Candidate): boolean {
+  return (r.state === 'judging' || r.state === 'interrupted') && r.copiesReleasedAt === undefined
+    && (c.stage === 'failed' || c.stage === 'interrupted') && !c.stopUnconfirmed
+    && (c.error?.stage === 'generating' || c.error?.stage === 'sealing') && !noChangeMessage(c.error)
+    && !!c.ownerToken && !!c.dir && existsSync(c.dir)
+}
+
+function failureRetention(c: Candidate): PublicCandidate['failureRetention'] {
+  if (c.stopUnconfirmed) return 'stop-unconfirmed'
+  if (c.stage !== 'failed' && c.stage !== 'interrupted') return undefined
+  if (noChangeMessage(c.error)) return 'unchanged'
+  if (c.candidateCommit && c.candidateTree && c.patchSha256 && c.patchFile && c.touchedFiles?.length) return 'sealed'
+  return undefined
+}
 
 /** Shared by action admission and the public affordance. Ownership and the live slot are checked at admission. */
 export function synthesisUnavailable(r: RunRecord): string | undefined {
@@ -96,6 +110,7 @@ export function verdictOf(c: Candidate, acceptance: Acceptance, siblings: readon
   if ((c.acceptanceTouched ?? []).length > 0) reasons.push(`改动了验收相关文件：${c.acceptanceTouched!.slice(0, 5).join('、')}`)
   if ((c.drift ?? []).length > 0) reasons.push(`验收过程中副本出现未封存的改动：${c.drift!.slice(0, 5).join('、')}。如为生成的构建产物，请先将输出目录加入 .gitignore，再开始新的比较；已跟踪的源码仍会检查。`)
   if (c.checkedTree === undefined || c.checkedTree !== c.candidateTree) reasons.push('验收的内容不是封存的版本')
+  if (c.generation?.ended === 'token-budget') warnings.push('已达每版 token 阈值，仅验收停止时已写的内容。')
   if (c.generation?.ended === 'budget') warnings.push('生成被时间预算截断，Agent 没有说完成；以上结论针对截断时已写的文件')
   if (c.generation?.ended === 'agent-stopped') warnings.push(`Agent 没有正常结束（${c.generation.stopReason ?? '未知'}）；以上结论针对它已写的文件`)
   if (c.dependencyChange) warnings.push('改动了依赖（已按锁文件安装）')
@@ -134,7 +149,9 @@ export interface PublicCandidate {
   readonly hasMobileScreenshot: boolean
   readonly generation?: Candidate['generation']
   readonly progress?: Candidate['progress']
-  /** Failed while generating, and its copy is still there: what it wrote can still be verified. */
+  readonly tokenStatus?: 'near' | 'reached' | 'unknown'
+  readonly failureRetention?: 'unchanged' | 'sealed' | 'stop-unconfirmed'
+  /** The original copy can be inspected and any edits verified. */
   readonly salvageable: boolean
   /** Finished, not being served, and its copy still exists: the preview can be started again. */
   readonly canReopenPreview: boolean
@@ -143,6 +160,17 @@ export interface PublicCandidate {
   readonly route?: AgentRoute
   readonly actualRoute?: AgentRoute
   readonly summary?: string
+}
+
+/** Blind mode may indicate a threshold crossing, never the model's token count. */
+function tokenStatusOf(candidate: Candidate, limit: number | undefined): PublicCandidate['tokenStatus'] {
+  if (limit === undefined) return
+  if (candidate.generation?.ended === 'token-budget') return 'reached'
+  const running = candidate.stage === 'generating'
+  const total = running ? candidate.progress?.tokens : candidate.usage?.kind === 'reported' ? candidate.usage.totalTokens : undefined
+  if (total === undefined) return candidate.progress?.incompleteUsage || candidate.usage !== undefined ? 'unknown' : undefined
+  if (total >= limit) return 'reached'
+  if (running && total >= limit * 0.8) return 'near'
 }
 
 export type PublicRun = Omit<RunRecord, 'candidates' | 'baseline' | 'acceptance' | 'adoption'> & {
@@ -190,6 +218,8 @@ export function publicView(r: RunRecord): PublicRun {
       },
     }),
     candidates: candidates.map((candidate) => {
+      const tokenStatus = tokenStatusOf(candidate, r.budget?.tokenBudget)
+      const retention = failureRetention(candidate)
       const c = revealed ? candidate : { ...candidate, ...blindEvidence(candidate) }
       const shownText = !revealed && candidate.label === 'S' ? synthesisTextMask(candidates) : (text: string): string => revealed ? text : maskStyle(text, candidate.strategy)
       return {
@@ -198,10 +228,8 @@ export function publicView(r: RunRecord): PublicRun {
       timings: c.timings,
       hasScreenshot: c.screenshot !== undefined,
       hasMobileScreenshot: c.mobileScreenshot !== undefined,
-      // A copy sealed with no change has nothing to verify: offering it would only repeat the same failure.
-      salvageable: (r.state === 'judging' || r.state === 'interrupted') && (c.stage === 'failed' || c.stage === 'interrupted')
-        && (c.error?.stage === 'generating' || c.error?.stage === 'sealing') && !candidate.error?.message.includes(NO_CHANGES)
-        && c.dir !== undefined && existsSync(c.dir),
+      ...(retention ? { failureRetention: retention } : {}),
+      salvageable: canSalvage(r, candidate),
       canReopenPreview: c.stage === 'ready' && c.preview === undefined && c.result === undefined && c.dir !== undefined && existsSync(c.dir),
       ...(candidate.result === undefined || c.stage !== 'ready' ? {} : { result: candidate.result }),
       ...(candidate.previewNote === undefined ? {} : { previewNote: candidate.previewNote }),
@@ -214,6 +242,7 @@ export function publicView(r: RunRecord): PublicRun {
       ...(c.install === undefined ? {} : { install: c.install }),
       ...(c.verificationHistory === undefined ? {} : { verificationHistory: c.verificationHistory }),
       ...(c.generation === undefined ? {} : { generation: c.generation }),
+      ...(tokenStatus === undefined ? {} : { tokenStatus }),
       ...(c.progress === undefined || c.stage !== 'generating' ? {} : { progress: c.progress }),
       ...(c.preview === undefined ? {} : { previewUrl: c.preview.url, previewKind: c.preview.kind }),
       ...(c.checks === undefined ? {} : { checks: c.checks }),

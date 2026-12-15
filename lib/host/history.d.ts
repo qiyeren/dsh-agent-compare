@@ -14,7 +14,6 @@ export interface HistoryMeta {
 export declare class HistoryQueryError extends Error {
     constructor(message: string);
 }
-/** Pages retained records without changing them; inline readers default to their own session. */
 export declare function historyPage(store: RunStore, input: Record<string, unknown>): Promise<{
     runs: RunRecord[];
     legacy: LegacySummary[];

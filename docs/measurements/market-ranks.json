@@ -2,13 +2,13 @@
   "schema": "agentcompare.market-ranks/v1",
   "dshMarket": {
     "source": "https://dshmarket.com/categories/workflow/",
-    "asOf": "2026-11-28",
+    "asOf": "2026-12-14",
     "position": 1
   },
   "dshSo": {
     "source": "https://www.dsh.so/artifact/dsh-agent-compare/",
-    "asOf": "2026-11-29",
-    "weeklyDownloadsPosition": 7,
-    "weeklyStarGrowthPosition": 30
+    "asOf": "2026-12-13",
+    "weeklyDownloadsPosition": 16,
+    "totalDownloadsPosition": 19
   }
 }

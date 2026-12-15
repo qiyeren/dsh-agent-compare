@@ -1,4 +1,4 @@
-import { canRetryVerification, favoured, NO_CHANGES, synthesisUnavailable, verdictOf } from './run-view.ts'
+import { canRetryVerification, canSalvage, favoured, synthesisUnavailable, verdictOf } from './run-view.ts'
 import { synthesisInstructions } from './synthesis-input.ts'
 export { publicView, verdictOf, type PublicCandidate, type PublicRun } from './run-view.ts'
 import { attestOrphanedCopy, planCopyCleanup, sourceMissing, type CopyCleanupPlan } from './copy-resources.ts'
@@ -21,11 +21,12 @@ import { WindowsCompatObserver, type WindowsProcessCompatMode } from './windows-
 import { BusyError, newRunId, RunStore, StaleRecordError } from './run-store.ts'
 import type { FileLease } from './file-lock.ts'
 import { isRunId } from './record-validation.ts'
-import { BALANCED, candidatePrompt, DEFAULT_STRATEGIES } from './strategies.ts'
+import { BALANCED, candidatePrompt } from './strategies.ts'
+import { defaultStyleChoices, strategyFor } from './styles.ts'
 import { readTrace, traceFile, writeTrace, type Trace } from './trace.ts'
 import { copyTree, manifestDigests, removeTree, sameManifests, stageManifests, warmable } from './deps-warm.ts'
-import { MODEL_FAILURE, textPrefix } from './text.ts'
-import { CANDIDATE_LABELS, ORIGINAL_CANDIDATE_LABELS, MAX_SYNTHESIS_PREFERENCE, MAX_CANDIDATES, MAX_PICK_NOTE, MIN_CANDIDATES, PICK_REASONS, RUN_COORDINATION, RUN_SCHEMA, type PickReason, type Acceptance, type AgentRoute, type Candidate, type CandidateLabel, type CandidateStage, type CheckResult, type ChecksSpec, type FolderTarget, type PreviewInfo, type RunRecord, type Strategy, type Usage, type Verdict } from './types.ts'
+import { EMPTY_HOST_STOP, EMPTY_TOKEN_STOP, MODEL_FAILURE, textPrefix } from './text.ts'
+import { CANDIDATE_LABELS, ORIGINAL_CANDIDATE_LABELS, MAX_SYNTHESIS_PREFERENCE, MAX_CANDIDATES, MAX_PICK_NOTE, MIN_CANDIDATES, validTokenBudget, PICK_REASONS, RUN_COORDINATION, RUN_SCHEMA, type PickReason, type Acceptance, type AgentRoute, type Candidate, type CandidateLabel, type CandidateStage, type CheckResult, type ChecksSpec, type FolderTarget, type PreviewInfo, type RunRecord, type Strategy, type Usage, type Verdict } from './types.ts'
 
 export interface AgentRunRequest {
   readonly label: CandidateLabel
@@ -37,6 +38,8 @@ export interface AgentRunRequest {
   readonly hostContext?: unknown
   /** Called while the agent works, whenever its observed activity changes. */
   readonly onProgress?: (p: AgentProgress) => void
+  /** Observe one cumulative total per assistant message. An incomplete report stays unknown. */
+  readonly onUsage?: (tokens: number | undefined) => void
 }
 
 export interface AgentProgress {
@@ -79,7 +82,7 @@ export interface StartInput {
   readonly task: string
   /** `same-model` (default): one route, a style per candidate. `cross-model`: a route per candidate, one shared style. */
   readonly mode?: 'same-model' | 'cross-model'
-  /** Number of candidates, 2–4. Default: the number of strategies (same-model) or routes (cross-model), else 2. */
+  /** Number of candidates, 2–6. Default: the number of strategies (same-model) or routes (cross-model), else 2. */
   readonly candidates?: number
   /** same-model: one strategy per candidate. cross-model: the shared strategy is `strategies[0]` (default balanced). */
   readonly strategies?: readonly Strategy[]
@@ -92,6 +95,8 @@ export interface StartInput {
   readonly follows?: string
   readonly origin?: RunRecord['origin']
   readonly generationMs?: number
+  /** Each version independently stops on a complete host report at this threshold. */
+  readonly tokenBudget?: number
   readonly windowsProcessCompat?: WindowsProcessCompatMode
   /** Main-conversation excerpt for both candidates; recorded with the run. */
   readonly conversationContext?: RunRecord['conversationContext']
@@ -158,7 +163,7 @@ export function candidatePlan(input: Pick<StartInput, 'mode' | 'candidates' | 's
     return { mode, routes, strategies: routes.map(() => shared) }
   }
   const route = input.routes?.[0] ?? {}
-  const strategies = [...(input.strategies ?? DEFAULT_STRATEGIES)]
+  const strategies = [...(input.strategies ?? defaultStyleChoices(count).map(strategyFor))]
   if (strategies.length !== count) throw new Error(`需要为 ${count} 个版本各选一种风格`)
   return { mode, routes: strategies.map(() => route), strategies }
 }
@@ -216,6 +221,10 @@ export class Comparer {
     if (this.opts.prepareProjectProcess === undefined) throw new Error('项目命令没有可用的写入边界；请由宿主提供进程沙箱后开始比较')
     const task = input.task
     if (task.trim() === '') throw new Error('任务描述为空')
+    if (input.tokenBudget !== undefined) {
+      if (!validTokenBudget(input.tokenBudget)) throw new Error('每版 token 阈值无效')
+      if (this.opts.runner.isolation !== 'own-root') throw new Error('当前宿主不支持用量控制，请关闭每版 token 阈值后重试。')
+    }
     if (input.windowsProcessCompat !== undefined && !['auto', 'off'].includes(input.windowsProcessCompat)) throw new Error('Windows 进程兼容设置无效')
     const active = [...this.live.values()].filter((l) => l.record.state === 'running').length
     if (active + this.startReservations.size >= (this.opts.maxActiveRuns ?? 1)) throw new BusyError('已有一轮比较正在准备或生成，请等它结束或停止后再开始新的一轮')
@@ -276,7 +285,7 @@ export class Comparer {
       mode,
       ...(blind ? {} : { blind: false as const }),
       isolation: this.opts.runner.isolation,
-      budget: { generationMs: input.generationMs ?? this.opts.generationMs ?? DEFAULT_GENERATION_MS },
+      budget: { generationMs: input.generationMs ?? this.opts.generationMs ?? DEFAULT_GENERATION_MS, ...(input.tokenBudget === undefined ? {} : { tokenBudget: input.tokenBudget }) },
       state: 'running',
       candidates: order.map((source, i) => mk(ORIGINAL_CANDIDATE_LABELS[i]!, source)),
       rev: 0,
@@ -521,7 +530,33 @@ export class Comparer {
       await enter('generating')
       signal.throwIfAborted()
       const budget = AbortSignal.timeout(record.budget.generationMs)
+      // A threshold only stops this version's generation. Verification and user cancellation
+      // have their own lifetime. Missing counters never become zero or trigger a stop.
+      const limit = record.budget.tokenBudget
+      const met = new AbortController()
+      const generationSignal = AbortSignal.any([signal, budget, met.signal])
       let lastSave = 0
+      let warned = false
+      const observeUsage = (total: number | undefined): void => {
+        if (limit === undefined || generationSignal.aborted || c.stage !== 'generating') return
+        const progress = c.progress ?? { steps: 0, lastActivityAt: Date.now() }
+        if (total === undefined || !Number.isSafeInteger(total) || total < 0) {
+          if (progress.incompleteUsage) return
+          c.progress = { ...progress, incompleteUsage: true }
+          delete c.progress.tokens
+        } else {
+          if (total < limit * 0.8 || (warned && total < limit)) return
+          c.progress = { ...progress, tokens: total }
+          delete c.progress.incompleteUsage
+          warned = true
+          if (total >= limit) {
+            c.generation = { ended: 'token-budget' }
+            met.abort()
+          }
+        }
+        lastSave = Date.now()
+        void this.persist(record).catch(() => {})
+      }
       // Steps are written in order, each write replacing the last; a reader sees the latest whole trace.
       const traceTarget = traceFile(this.store.artifacts(record.runId), c.label)
       let traceWrites: Promise<void> = Promise.resolve()
@@ -533,10 +568,17 @@ export class Comparer {
           record.target ? { kind: 'folder' } : { kind: 'repository', ...(record.baseline.projectPath ? { projectPath: record.baseline.projectPath } : {}), answers: nothingToRun(record) },
           { candidates: record.candidates.length, blind: record.blind !== false, ...(supplement !== undefined ? { synthesis: true } : {}) }) + (supplement === undefined ? '' : `\n\n${supplement}`),
         route: c.route,
-        signal: AbortSignal.any([signal, budget]),
+        signal: generationSignal,
+        ...(limit === undefined ? {} : { onUsage: observeUsage }),
         hostContext: lr.hostContext,
         onProgress: (p) => {
-          c.progress = { steps: p.steps, lastActivityAt: Date.now(), ...(p.lastAction === undefined ? {} : { lastAction: p.lastAction.slice(0, 160) }), ...(p.tokens === undefined ? {} : { tokens: p.tokens }) }
+          if (c.stage !== 'generating' || generationSignal.aborted) return
+          c.progress = {
+            steps: p.steps, lastActivityAt: Date.now(),
+            ...(c.progress?.incompleteUsage && p.tokens === undefined ? { incompleteUsage: true as const } : {}),
+            ...(p.lastAction === undefined ? {} : { lastAction: p.lastAction.slice(0, 160) }),
+            ...(p.tokens === undefined ? {} : { tokens: p.tokens }),
+          }
           if (p.trace) saveTrace(p.trace)
           if (Date.now() - lastSave > 3000) {
             lastSave = Date.now()
@@ -544,6 +586,7 @@ export class Comparer {
           }
         },
       })
+      const stoppedByTime = budget.aborted
       c.stopReason = result.stopReason
       c.usage = result.usage
       if (result.childId !== undefined) c.childId = result.childId
@@ -562,10 +605,10 @@ export class Comparer {
       signal.throwIfAborted()
       // How generation ended is a fact to show, not a verdict: whatever the
       // agent wrote is sealed and verified by the same acceptance either way.
-      c.generation = budget.aborted
+      c.generation = met.signal.aborted ? { ended: 'token-budget' } : stoppedByTime
         ? { ended: 'budget' }
         : result.stopReason === 'completed' ? { ended: 'completed' } : { ended: 'agent-stopped', stopReason: result.stopReason }
-      await this.sealAndVerify(lr, c, signal, enter, budget.aborted ? undefined : result.failure)
+      await this.sealAndVerify(lr, c, signal, enter, stoppedByTime || met.signal.aborted ? undefined : result.failure)
     } catch (error) {
       const stage = c.stage === 'stopping' ? (Object.entries(c.timings).find(([, t]) => t?.endedAt === undefined)?.[0] as CandidateStage | undefined) ?? 'queued' : c.stage
       // `signal` is the user's stop; the generation budget is separate and ends as a failure.
@@ -601,7 +644,8 @@ export class Comparer {
     // A reply that changed nothing is a result of its own: the task was a
     // greeting or a question. Inside a project that could be built, only a
     // reply the agent finished counts; one cut short may be an unfinished change.
-    const answer = change.touched.length === 0 && (c.summary ?? '').trim() !== '' && (nothingToRun(record) || c.generation?.ended === 'completed')
+    const answer = change.touched.length === 0 && (c.summary ?? '').trim() !== '' && c.generation?.ended !== 'token-budget'
+      && (nothingToRun(record) || c.generation?.ended === 'completed')
     if (change.touched.length === 0 && !answer) {
       // A model service that kept failing after DSH's retries is the reason,
       // not sealing: say so with what the service returned.
@@ -610,6 +654,7 @@ export class Comparer {
       }
       // The agent's own account is the only clue to why (e.g. sandbox denials); show its start.
       const why = (c.summary ?? '').replace(/```[\s\S]*?```/g, '').trim().slice(0, 600)
+      if (c.generation?.ended === 'token-budget') throw new StageFailure('generating', EMPTY_TOKEN_STOP)
       const ended = c.generation?.ended === 'budget'
         ? `超出生成时间预算（${Math.round(record.budget.generationMs / 60_000)} 分钟）时还没有改动任何文件。`
         : c.generation?.ended === 'agent-stopped' ? `Agent 没有正常结束（${c.generation.stopReason}），也没有改动任何文件。` : 'Agent 没有改动任何文件。'
@@ -736,8 +781,7 @@ export class Comparer {
     const r = await this.mustLoad(runId)
     if (r.state !== 'judging' && r.state !== 'interrupted') throw new Error(`现在不能验收（${r.state}）`)
     const c = r.candidates.find((x) => x.label === label)
-    if (c === undefined || c.stopUnconfirmed || (c.stage !== 'failed' && c.stage !== 'interrupted') || (c.error?.stage !== 'generating' && c.error?.stage !== 'sealing')) throw new Error('只有在生成阶段中止且已停止的候选可以验收已写的改动')
-    if (c.dir === undefined || c.ownerToken === undefined || !existsSync(c.dir)) throw new Error('这个候选的副本已经不在了')
+    if (c === undefined || !canSalvage(r, c)) throw new Error('只有在生成阶段中止或封存失败、已确认停止且副本可能有改动时才能验收')
     const lr: LiveRun = this.live.get(runId) ?? { record: r, hostContext: undefined, controller: new AbortController(), perCandidate: new Map(), previews: new Map(), done: Promise.resolve() }
     this.live.set(runId, lr)
     const record = lr.record
@@ -825,7 +869,7 @@ export class Comparer {
 
   /** No installation: serve an HTML page as files when there is one, otherwise keep the files as the result. */
   private async serveFiles(acceptance: Acceptance, projectDir: string, dir: string, project: ProfiledProject, shotBase: string, signal: AbortSignal, driftOf: () => Promise<string[]>, checkedTree: string, enter?: (s: CandidateStage) => Promise<void>, note?: string): Promise<{ checks: CheckResult[]; checkedTree: string; drift: string[]; preview?: { info: PreviewInfo; handle: Preview }; screenshot?: string; mobileScreenshot?: string; result?: 'files'; previewNote?: string }> {
-    const entry = project.entry ?? await staticEntry(projectDir)
+    const entry = project.profile === 'files' ? undefined : project.entry ?? await staticEntry(projectDir)
     if (entry === undefined) {
       return { checks: [], checkedTree, drift: await driftOf(), result: 'files', ...(note ? { previewNote: note } : {}) }
     }
@@ -971,7 +1015,11 @@ export class Comparer {
     try {
       if (acceptance.checks.browser !== undefined && this.opts.browserChecks !== false) {
         await mkdir(path.dirname(shotBase), { recursive: true })
-        const b = await runBrowserCheck(preview.info.url, acceptance.checks.browser, `${shotBase}.png`)
+        const check = acceptance.checks.browser
+        // The default static check must open the same page as the panel, including its resource base.
+        const page = preview.info.kind === 'static' && (check.path ?? '/') === '/'
+          ? { ...check, path: new URL(preview.info.url).pathname } : check
+        const b = await runBrowserCheck(preview.info.url, page, `${shotBase}.png`)
         checks.push(b)
         screenshot = b.screenshot
         mobileScreenshot = b.mobileScreenshot
@@ -1720,7 +1768,7 @@ export class Comparer {
         // A version stopped while it was still generating may not have written
         // anything yet. Say so, so nothing offers to verify an empty copy.
         const untouched = c.stage === 'generating' && await this.copyUnchanged(r, c).catch(() => false)
-        c.error = { stage: c.stage, message: untouched ? `宿主在这一步进行时停止了；副本里${NO_CHANGES}。` : '宿主在这一步进行时停止了' }
+        c.error = { stage: c.stage, message: untouched ? EMPTY_HOST_STOP : '宿主在这一步进行时停止了' }
         c.stage = 'interrupted'
         changed = true
       }

@@ -1,0 +1,166 @@
+{
+  "projectName": "dsh-agent-compare",
+  "projectOwner": "lijiaqi-AI-Product-Manager",
+  "repoType": "github",
+  "repoHost": "https://github.com",
+  "files": [
+    "CONTRIBUTORS.md"
+  ],
+  "imageSize": 72,
+  "contributorsPerLine": 5,
+  "commit": false,
+  "contributors": [
+    {
+      "login": "lijiaqi-AI-Product-Manager",
+      "name": "Li Jiaqi",
+      "avatar_url": "https://avatars.githubusercontent.com/u/254705836?v=4",
+      "profile": "https://github.com/lijiaqi-AI-Product-Manager",
+      "contributions": [
+        "code",
+        "doc",
+        "test",
+        "maintenance"
+      ]
+    },
+    {
+      "login": "zerocodefast",
+      "name": "zerocodefast",
+      "avatar_url": "https://avatars.githubusercontent.com/u/291624129?v=4",
+      "profile": "https://github.com/zerocodefast",
+      "contributions": [
+        "ideas"
+      ]
+    },
+    {
+      "login": "lukedog2006",
+      "name": "lukedog2006",
+      "avatar_url": "https://avatars.githubusercontent.com/u/176552934?v=4",
+      "profile": "https://github.com/lukedog2006",
+      "contributions": [
+        "bug"
+      ]
+    },
+    {
+      "login": "Fangwenky",
+      "name": "Fangwenky",
+      "avatar_url": "https://avatars.githubusercontent.com/u/211325165?v=4",
+      "profile": "https://github.com/Fangwenky",
+      "contributions": [
+        "code",
+        "test"
+      ]
+    },
+    {
+      "login": "hengxin",
+      "name": "hengxin",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1913003?v=4",
+      "profile": "https://github.com/hengxin",
+      "contributions": [
+        "bug",
+        "code",
+        "test"
+      ]
+    },
+    {
+      "login": "Burakceliks",
+      "name": "Burakceliks",
+      "avatar_url": "https://avatars.githubusercontent.com/u/131697961?v=4",
+      "profile": "https://github.com/Burakceliks",
+      "contributions": [
+        "translation",
+        "doc"
+      ]
+    },
+    {
+      "login": "Ares-hl",
+      "name": "Ares-hl",
+      "avatar_url": "https://avatars.githubusercontent.com/u/304051253?v=4",
+      "profile": "https://github.com/Ares-hl",
+      "contributions": [
+        "ideas",
+        "design",
+        "code",
+        "doc",
+        "test"
+      ]
+    },
+    {
+      "login": "yyhiko10-boop",
+      "name": "yyhiko10-boop",
+      "avatar_url": "https://avatars.githubusercontent.com/u/269629209?v=4",
+      "profile": "https://github.com/yyhiko10-boop",
+      "contributions": [
+        "bug",
+        "code",
+        "test"
+      ]
+    },
+    {
+      "login": "g1311064218-dot",
+      "name": "g1311064218-dot",
+      "avatar_url": "https://avatars.githubusercontent.com/u/365409631?v=4",
+      "profile": "https://github.com/g1311064218-dot",
+      "contributions": [
+        "bug",
+        "a11y",
+        "ideas",
+        "userTesting"
+      ]
+    },
+    {
+      "login": "guxiyuan0-dot",
+      "name": "guxiyuan0-dot",
+      "avatar_url": "https://avatars.githubusercontent.com/u/345085010?v=4",
+      "profile": "https://github.com/guxiyuan0-dot",
+      "contributions": [
+        "bug",
+        "userTesting",
+        "code",
+        "test"
+      ]
+    },
+    {
+      "login": "Kicyn-create",
+      "name": "Kicyn-create",
+      "avatar_url": "https://avatars.githubusercontent.com/u/322798254?v=4",
+      "profile": "https://github.com/Kicyn-create",
+      "contributions": [
+        "ideas"
+      ]
+    },
+    {
+      "login": "cris-hsl",
+      "name": "cris-hsl",
+      "avatar_url": "https://avatars.githubusercontent.com/u/280343569?v=4",
+      "profile": "https://github.com/cris-hsl",
+      "contributions": [
+        "bug",
+        "userTesting"
+      ]
+    },
+    {
+      "login": "918521263yang-droid",
+      "name": "918521263yang-droid",
+      "avatar_url": "https://avatars.githubusercontent.com/u/363193342?v=4",
+      "profile": "https://github.com/918521263yang-droid",
+      "contributions": [
+        "ideas",
+        "userTesting",
+        "doc",
+        "code",
+        "test"
+      ]
+    },
+    {
+      "login": "Haooo-10086",
+      "name": "Haooo-10086",
+      "avatar_url": "https://avatars.githubusercontent.com/u/322882535?v=4",
+      "profile": "https://github.com/Haooo-10086",
+      "contributions": [
+        "bug",
+        "code",
+        "test"
+      ]
+    }
+  ]
+}

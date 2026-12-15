@@ -1,4 +1,4 @@
-[![鲸挑细选 : quatre minuteurs pour une même idée, tomate rouge C sélectionnée. Illustration du produit.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/hero-bilingual.webp)](#demo)
+[![Quatre versions d’un minuteur Pomodoro de 25 minutes. Le modèle C avec la tomate souriante est sélectionné. Illustration.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/hero-bilingual.webp)](#demo)
 
 <div align="center">
 
@@ -7,57 +7,65 @@
 
 # AgentCompare · 鲸挑细选
 
-[![Étoiles sur GitHub · 583](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
-[![Requêtes de téléchargement npm cumulées · 542 065](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
+[![Étoiles sur GitHub · 581](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/github-stars.svg)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/stargazers)
+[![Requêtes de téléchargement npm cumulées · 594 365](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/npm-total-highlight.svg)](https://www.npmjs.com/package/dsh-agent-compare)
 [![DSH Market · Téléchargements workflow nº 1](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dsh-market-workflow-download.svg)](https://dshmarket.com/categories/workflow/)
 
-[![dsh.so · Téléchargements hebdo nº 7](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
-[![dsh.so · Nouvelles étoiles hebdo nº 30](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-stars.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
+[![dsh.so · Téléchargements hebdo nº 16](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-weekly-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
+[![dsh.so · Téléchargements cumulés nº 19](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/statistics/dshso-total-download-rank.svg)](https://www.dsh.so/artifact/dsh-agent-compare/)
 
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)
-[![Tested on DSH 0.2.1-rc.5 and 0.2.2-rc.1](https://img.shields.io/badge/DSH%20tested-0.2.1--rc.5%20%2F%200.2.2--rc.1-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md)
+[![DSH 0.3.0-rc.1 + rc.2](https://img.shields.io/badge/DSH-0.3.0--rc.1%20%2B%20rc.2-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
 <sub><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md">Métriques et sources des classements</a></sub>
 
-[中文](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.md) · [English](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.en.md) · [日本語](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ja.md) · [한국어](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ko.md) · [Español](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.es.md) · [Português (Brasil)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.pt-BR.md) · **Français** · [Deutsch](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.de.md) · [Türkçe](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.tr.md)
+[中文](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.md) · [English](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.en.md) · [日本語](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ja.md) · [한국어](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ko.md) · [Español](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.es.md) · [Português (Brasil)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.pt-BR.md) · **Français** · [Deutsch](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.de.md) · [Türkçe](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.tr.md) · [Русский](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ru.md) · [العربية](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/README.ar.md)
 
 **Une même idée, plus de façons de lui donner vie !**
 
-**鲸挑细选 · AgentCompare** est un plugin de comparaison pour [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH), installé sous le nom `dsh-agent-compare`. Envoyez une demande dans la conversation principale, comparez 2 à 4 réponses, fichiers ou pages exécutables, puis gardez la version qui correspond à votre idée. Il fonctionne dans **DSH Desktop + Web**, avec une interface en chinois ou en anglais.
+**鲸挑细选 · AgentCompare** est une extension pour [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). Dans **DSH Desktop ou Web**, envoyez une seule demande et comparez de 2 à 6 réponses, fichiers ou pages interactives. Essayez chaque proposition, choisissez-en une et vérifiez les modifications avant de les appliquer au projet. Installez `dsh-agent-compare`.
 
-<p align="center"><a href="#demo">Voir une comparaison réelle</a> · <a href="#install">Installer sur Desktop ou Web</a> · <a href="#support">Vérifier la compatibilité</a></p>
+<p align="center"><a href="#demo">Voir une comparaison</a> · <a href="#install">Installer sur Desktop ou Web</a> · <a href="#support">Vérifier la compatibilité</a></p>
 
 <a id="demo"></a>
 <a id="voir-une-course-des-gros-poissons-en-entier"></a>
 
 </div>
 
-## Voir une comparaison en action
+## Voir une comparaison
 
-[![Deux boutiques s’affichent côte à côte dans DSH. Une recherche dans l’une conserve les résultats de l’autre.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/comparison-preview.gif)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4)
+[![Utilisation de la carte de comparaison dans la version 4.0.0](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/comparison-preview.gif)
+
+[Voir la démo de 24 secondes](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-4.0.0/comparison-demo.mp4)
+
+**4.0.0** · La vidéo et les captures montrent l’extension en fonctionnement dans un environnement de test avec des données d’exemple. Elles ne permettent pas d’estimer la vitesse du modèle ni le coût.
+
+[![Pages interactives côte à côte](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/02-live-comparison.png)
+
+[![Configurer 2–6 versions et styles, exécuter, essayer et choisir, vérifier puis continuer. Illustration.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)
+
+Définir les versions et les styles → exécuter en parallèle → essayer et choisir → vérifier et continuer. Le schéma est une illustration du produit.
+
+<details>
+<summary>Voir le parcours complet de la version 3.5.1 dans DSH Web</summary>
 
 **Enregistré avec la version 3.5.1.** Lancez la comparaison dans une conversation, essayez les deux pages, choisissez à l’aveugle, puis vérifiez et confirmez l’adoption. Rouvrez ensuite la comparaison dans l’historique pour annuler l’adoption. La vidéo utilise des candidats locaux contrôlés et coupe les temps d’attente.
 
 [Démonstration complète · 26 secondes](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/assets/readme/gallery-3.5.1/comparison-demo.mp4) · [Conditions d’enregistrement et démonstration précédente à quatre versions](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/demo.md)
-
-[![Interface DSH réelle : essayez les deux pages côte à côte avant le choix à l’aveugle. Les deux ont passé les mêmes vérifications.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/02-live-comparison.png)
-
-La vidéo montre deux versions. Vous pouvez en lancer de deux à quatre, utiliser leurs pages ou ouvrir les étapes pour consulter l’activité de l’environnement.
-
-<details>
-<summary>La comparaison en quatre étapes</summary>
-
-[![Configurer 2–4 versions et styles, exécuter, essayer et choisir, vérifier puis continuer. Illustration.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/comparison-workflow.webp)
-
-Définir les versions et les styles → exécuter en parallèle → essayer et choisir → vérifier et continuer. Le schéma est une illustration du produit.
 
 </details>
 
 <a id="install"></a>
 
 ## Installation
+
+> **4.0.0** · La commande installe par défaut la version marquée `latest` sur npm. Pour installer la version 4.0.0 dans DSH Web, ajoutez au nom du paquet le suffixe `@4.0.0`
+
+```bash
+npm view dsh-agent-compare version
+```
 
 ### DSH Desktop
 
@@ -66,8 +74,6 @@ Définir les versions et les styles → exécuter en parallèle → essayer et c
 3. Cliquez sur **A|B** en bas à gauche de la zone de saisie principale, choisissez versions et styles, puis envoyez la demande.
 
 ### DSH Web auto-hébergé
-
-L’interface est disponible en chinois simplifié et en anglais, au choix dans DSH Desktop et Web.
 
 Les commandes ci-dessous concernent un profil DSH Web géré par l’utilisateur. Le profil `desktop` est géré par l’application de bureau ; utilisez sa page de plugins.
 
@@ -98,7 +104,7 @@ npm pack
 Cette commande installe l’archive dans le profil Web `web`.
 
 ```bash
-dsh plugin --profile web add ./dsh-agent-compare-3.6.5.tgz
+dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
 ```
 
 </details>
@@ -110,10 +116,18 @@ Redémarrez DSH. Avant une mise à jour, terminez les comparaisons actives et fe
 
 ## Première comparaison
 
+Pour commencer, cliquez sur **A|B** et gardez les réglages recommandés. Le modèle actuel produit deux propositions, une prudente et une audacieuse, avec un choix à l’aveugle et 30 minutes par version. Dépliez les réglages pour modifier les modèles, les styles ou la consommation.
+
+### Estimez la consommation avant l’envoi
+
+L’estimation porte uniquement sur la demande et compte environ un jeton pour quatre caractères ASCII ou un autre caractère. Le contexte, les outils et la sortie s’ajoutent. Le seuil facultatif par version déclenche une demande d’arrêt quand le total signalé, cache compris, atteint la valeur choisie. Un signalement tardif peut entraîner un dépassement. Sans total, aucun arrêt automatique. Le coût reste variable.
+
+Onze langues sont proposées. Les traductions manquantes s’affichent en anglais et les diagnostics du service gardent leur texte d’origine. Sauf indication contraire, chaque modèle reçoit pour consigne de répondre et de résumer dans la langue de la demande. L’historique reste intact.
+
 1. Cliquez sur **A|B**, en bas à gauche du champ de conversation. Les réglages s’ouvrent au-dessus du champ existant.
-2. Choisissez 2 à 4 versions. Le mode par défaut réutilise le modèle courant avec des styles différents ; choisissez chaque style ou décrivez-le en une ligne. Pour des modèles différents, utilisez ceux déjà configurés dans DSH.
+2. Choisissez 2 à 6 versions. Le mode par défaut réutilise le modèle courant avec des styles différents ; choisissez chaque style ou décrivez-le en une ligne. Pour des modèles différents, utilisez ceux déjà configurés dans DSH.
 3. Réglez le mode aveugle ou ouvert, la limite par version (5 à 120 minutes) et le contexte partagé. Saisissez votre demande dans le champ habituel, puis envoyez-la.
-4. Chaque carte affiche la progression et une réponse, des fichiers ou une page. Les pages en cours sont manipulables. Choisissez une largeur bureau/mobile, utilisez 1–4 pour cibler une version et 0 pour toutes ; avec 3–4 versions, mettez de côté celles écartées.
+4. Chaque carte affiche la progression et une réponse, des fichiers ou une page. Les pages en cours sont manipulables. Choisissez une largeur bureau/mobile, utilisez 1–6 pour cibler une version et 0 pour toutes ; avec 3–6 versions, mettez de côté celles écartées.
 5. Utilisez « Choose A », par exemple, ou « None of these » pour n’en choisir aucune. À l’aveugle, modèles et styles se révèlent au choix ; à découvert, ils sont visibles dès le début.
 6. Pour modifier le projet, « Review and adopt » présente les différences et vérifications avant une confirmation distincte. Hors Git, enregistrez dans un nouveau dossier. Une réponse seule ne nécessite aucune application de fichiers. « Continue conversation » revient au dialogue en conservant le choix.
 
@@ -126,6 +140,31 @@ Vous pouvez ne partager aucun contexte, inclure les échanges récents ou sélec
 
 ## Interface et expérience
 
+### Choisissez ce que vous voulez comparer
+
+Affichez les pages seules pour les essayer ou les réponses seules pour les lire. Dans la vue à deux colonnes sur ordinateur, faites défiler A sans déplacer B. Sur écran étroit, la page défile en entier.
+
+[![Réponses côte à côte](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/03-answers.png)
+
+En cas d’échec, consultez l’étape, la marche à suivre et les fichiers conservés. Les détails identifiants restent masqués jusqu’à la révélation du choix.
+
+Si aucun emplacement n’est fixé par la configuration ou l’environnement, ouvrez **Plus de réglages → Dossier des copies**. Pour un nouvel emplacement, indiquez le chemin absolu d’un dossier local vide déjà créé. Redémarrez entièrement DSH. L’historique reste dans le dossier précédent.
+
+<details>
+<summary>Galerie et conditions de capture</summary>
+
+[![Réglages de comparaison](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/04-comparison-settings.png)
+
+[![Étape de l’échec et marche à suivre](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/05-failure.png)
+
+[![Résultats dans l’interface anglaise](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/06-english-results.png)
+
+[![Historique des comparaisons](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-4.0.0/07-history.png)
+
+</details>
+
+[Galerie et conditions de capture](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/storefront-gallery.md)
+
 Sur téléphone, choisissez le mode, le nombre de versions et la comparaison à l’aveugle ou à découvert. Vérifiez le projet et le contexte partagé, puis saisissez votre demande dans la conversation. « More settings » donne accès aux styles, à la durée limite et à l’exemple. À la reprise d’une comparaison, ouvrir les réglages replie le résultat précédent. Rouvrez-le pour retrouver les pages et votre brouillon.
 
 Dans une fenêtre basse, les réglages défilent séparément et le champ de saisie et le bouton d’envoi restent visibles. En mode paysage sur petit écran, « Expand settings » permet de rouvrir les réglages.
@@ -135,6 +174,10 @@ Si votre demande contient des noms d’options de `/ab`, placez `--` avant son t
 Sur grand écran, « Align pages » place les pages interactives à la même hauteur. Un second clic rétablit la disposition initiale et conserve la saisie dans chaque page.
 
 Sur mobile, choisissez le style de chaque version à partir des aperçus. Sur ordinateur, ouvrez les étapes pour voir sa dernière action. En comparaison à l’aveugle, le modèle et le style sont révélés après votre choix. Avant d’appliquer les modifications, examinez chaque fichier avec ses numéros de ligne.
+
+- **Commencer par la dernière action.** Pendant la génération, l’en-tête de la carte indique l’action la plus récente. Ouvrez les étapes pour consulter les réflexions, les appels aux outils et les durées enregistrées.
+
+Les étapes affichent les informations fournies par le modèle et l’hôte. Les longs journaux gardent leur début et leur fin, avec les coupures signalées ; les noms de styles sont masqués avant un choix à l’aveugle. Le niveau d’eau représente une étape, pas une note de qualité ni un pourcentage exact.
 
 <details>
 <summary>Voir l’interface de la version 3.3.0</summary>
@@ -146,39 +189,6 @@ Sur mobile, choisissez le style de chaque version à partir des aperçus. Sur or
 ![Guide en quatre étapes en mode sombre](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/ui-3.3/guide-dark.webp)
 
 </details>
-
-- **Des lignes accordées à DSH.** Les réglages, les versions et la révision reposent à plat sur le fond de DSH, chacun délimité par un filet fin ; les actions principales ont une teinte bleu clair et la version choisie un contour bleu plus marqué. Quand la réduction des animations est activée, le choix et la révélation apparaissent immédiatement.
-- **Un gros poisson vous tient compagnie.** Une baleine bleue DeepSeek par version se remplit d'eau bleue à mesure qu'elle avance, pendant que deux lumières parcourent son bord. Des pensées montent au-dessus de sa tête ; une pichenette et elle répond, encore et elle tourne, vacille et éclabousse.
-- **Commencer par la dernière action.** Pendant la génération, l’en-tête de la carte indique l’action la plus récente. Ouvrez les étapes pour consulter les réflexions, les appels aux outils et les durées enregistrées.
-- **Réponse et résultat à égalité.** Une réponse s'affiche seule ; une page partage la carte avec sa réponse, et quand une version est mise en avant, la réponse est à gauche de la page.
-- **Quatre bleus pour A–D.** À l'aveugle, vous ne voyez que A–D ; styles et modèles sont révélés après le choix, avec un balayage de lumière sur les cartes.
-- **On voit que ça tourne.** Deux comètes font le tour d'une comparaison en cours, et chaque page est utilisable dès son démarrage.
-- **Bureau, navigateur et largeur de téléphone**, avec une interface en chinois et en anglais.
-
-Les étapes affichent les informations fournies par le modèle et l’hôte. Les longs journaux gardent leur début et leur fin, avec les coupures signalées ; les noms de styles sont masqués avant un choix à l’aveugle. Le niveau d’eau représente une étape, pas une note de qualité ni un pourcentage exact.
-
-[![Animation de l’interface réelle : baleines qui se remplissent, bulles, clics répétés et étapes en direct.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/whale-closeup.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/whale-closeup.webp)
-
-<p align="center"><sub>Gros plan sur les baleines : candidats fixes ; le modèle scripté attend 9 s par étape pour laisser le temps de voir ; avec des coupes, le reste à vitesse normale.</sub></p>
-
-[![Interface DSH réelle : vérifiez les fichiers modifiés avant de confirmer l’adoption.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/05-adoption-review.png)
-
-Au premier plan, la réponse est placée à côté de la page. Gardez les raisons du choix, enregistrez ou vérifiez les modifications, puis retrouvez la même conversation.
-
-<details>
-<summary>Autres vues réelles : réponses, réglages, anglais et largeur mobile</summary>
-
-[![Interface DSH réelle : retrouvez une comparaison A/B dans sa conversation d’origine.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/03-main-conversation.png)
-
-[![Interface DSH réelle : choisissez le nombre de versions, les styles et le contexte.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/gallery-3.5.1/04-comparison-settings.png)
-
-[![Interface réelle en anglais : trois réponses, B sélectionné avec des raisons.](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)](https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/13-english-answers.webp)
-
-<p align="center"><a href="https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/14-phone-answer.webp"><img src="https://raw.githubusercontent.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/main/assets/readme/14-phone-answer.webp" width="260" alt="Interface réelle en anglais sur 390 pixels : réponse et action pour poursuivre la conversation."></a></p>
-
-</details>
-
-[Autres vues réelles : réponses, réglages, anglais et largeur mobile](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/storefront-gallery.md)
 
 <a id="tasks"></a>
 <a id="quelles-tâches-comparer-"></a>
@@ -196,7 +206,7 @@ Au premier plan, la réponse est placée à côté de la page. Gardez les raison
 
 Recherche, filtres, formulaires, pages de présentation, tableaux de bord et refontes de composants : des tâches dont la qualité se juge aussi à l'usage. Pour un défaut à réponse précise ou une transformation mécanique, un seul agent avec des tests est généralement préférable.
 
-Avec le même modèle, attribuez des styles différents à 2–4 versions : huit préréglages ou une consigne personnelle en une ligne. Pour comparer des modèles, choisissez-en 2–4 parmi ceux configurés dans DSH, avec la même demande, le même style et les mêmes vérifications. Dans Git, ils partent du même état du code ; hors Git, de copies vides. Un choix ne constitue pas un classement général des modèles.
+Avec le même modèle, attribuez des styles différents à 2–6 versions : huit préréglages ou une consigne personnelle en une ligne. Pour comparer des modèles, choisissez-en 2–6 parmi ceux configurés dans DSH, avec la même demande, le même style et les mêmes vérifications. Dans Git, ils partent du même état du code ; hors Git, de copies vides. Un choix ne constitue pas un classement général des modèles.
 
 </details>
 
@@ -265,55 +275,16 @@ La [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/
 
 ## Nouveautés par version
 
-**3.6.5** · Quand un projet Node ne trouve pas npm, pnpm ou Yarn, les réglages A|B peuvent installer en un clic un Node.js 24.23.0 privé, en indiquant d'abord la version et le dossier ; les projets dont le système fournit déjà le gestionnaire de paquets fonctionnent comme avant. Le panneau de comparaison est dessiné avec des lignes accordées à DSH, et les actions principales ont une teinte bleu clair. Merci à @Ares-hl pour ces contributions.
+**4.0.0** · Comparez jusqu’à six versions. Découvrez les réglages recommandés, l’estimation de la consommation, les vues séparées et le défilement indépendant. Onze langues, des conseils en cas d’échec et le choix du dossier des copies complètent cette version.
 
-**3.6.1** · Quand une comparaison ne peut pas démarrer, la barre A|B en donne la raison au lieu de laisser le brouillon sans message. L’exemple intégré et les projets avec des dépendances locales empaquetées installent à l’avance, et la vérification de page cesse d’attendre dès qu’une page a échoué. Un service de modèle en échec persistant est signalé comme tel, avec ses nouvelles tentatives automatiques. Les copies d’un projet supprimé ou déplacé peuvent être libérées depuis l’espace des copies, et l’historique signale ces comparaisons.
+**3.7.1** · Compatible avec DSH 0.3.0-rc.1. Lancez A|B dans une conversation vide et retrouvez-la dans la barre latérale. Le panneau des copies permet de copier le chemin actif. Sans page HTML à la racine, un seul `index.html` dans les sous-dossiers suffit pour prévisualiser la page avec ses styles et scripts relatifs.
 
-**3.5.1** · Si l’hôte renvoie une réponse vide ou une page d’erreur, le panneau de comparaison indique comment reprendre. Lorsque vous changez rapidement de mode, une réponse tardive ne remplace plus la liste de modèles à jour. L’historique affiche dans la liste les sauvegardes, les annulations et les résultats qui demandent une intervention.
-
-**3.4.1** · Retrouvez une comparaison par son dossier d’origine ou par le chemin complet du projet. Les chemins longs tiennent sur une ligne et se déplient pour être copiés. Si un message sélectionné change ou disparaît, vous pouvez refaire votre sélection avant l’envoi. Les extraits longs conservent le début et la fin. Le contenu affiché suit le fichier sélectionné. Vous pouvez copier les réponses et les blocs de code depuis la fenêtre de comparaison.
-
-**3.3.1** · La consultation du statut fonctionne même si des résultats sont en attente. Si la zone de saisie est occupée, le guide conserve le brouillon et permet de réessayer.
-
-**3.3.0** · Aperçus de styles, expressions par étape, examen ligne par ligne et historique regroupé par date.
-
-**3.2.1** · La vérification du texte attend jusqu’à cinq secondes que la page affiche le résultat d’une action. Les résultats en attente rejoignent leur conversation d’origine dans l’ordre de leur mise à jour, à raison de cinq au plus par étape.
-
-**3.2.0** · Les réglages mobiles sont répartis sur deux niveaux et les pages interactives peuvent être alignées sur grand écran. Les huit guides mènent de la démo à l’installation et à la première comparaison.
-
-<details>
-<summary>Évolutions de la version 3.1.1 et des versions précédentes</summary>
-
-**3.1.1 :** L’entrée de compatibilité en chinois reprend le guide complet. Un contrôle hors ligne vérifie le README choisi par npm dans l’archive réelle, pour éviter une page de paquet limitée à un sommaire. La comparaison et l’adoption restent identiques.
-
-
-**Nouveautés de la version 3.1.0 :**
-- **Chaque étape sous les yeux, en direct et après coup.** Dès qu'une version commence, sa carte a un bouton **Steps**. Ouvert, il montre le travail dans l'ordre : réflexions avec leur durée, appels d'outils (lire ou modifier un fichier, lancer une commande… chacun s'ouvre sur son entrée et sa sortie) et ce qui a été écrit entre deux étapes. Pendant le travail, les trois dernières étapes défilent aussi en direct sous la baleine, et une fois la version terminée, chaque étape reste à un clic. Dans une comparaison à l'aveugle, les mots qui nomment un style s'affichent en ▒▒.
-- **La réponse, directement affichée.** Une version qui ne fait que répondre n'affiche que sa réponse. Une version qui a construit une page ou écrit des fichiers affiche sa réponse avec le même poids : au-dessus de la page côte à côte, et à gauche de la page quand cette version est mise en avant. La réponse apparaît dès que la version a terminé, avant sa page.
-- **Les pages, directement affichées.** Les pages statiques sont servies par l'extension elle-même : elles s'ouvrent dès qu'elles sont écrites, sans processus séparé que l'application de bureau pourrait arrêter. Si une page ne peut toujours pas être servie, un résultat HTML s'affiche quand même comme une page, son code source à un clic.
-- **Des résultats plus tôt.** La confirmation commence dès que le tour de chaque version se termine sans message en attente, sans attendre que les autres extensions libèrent toute la session. Sur l’hôte de test enregistré, cela prenait 0,35–0,6 s ; les cas de bureau avec l’ancien backend prenaient 41–44 s. Les projets npm éligibles peuvent préparer une installation figée pendant la génération et fournir une copie indépendante à chaque version sans changement de dépendances. Les vérifications sont parallèles et la page est utilisable dès son démarrage. Dans l’enregistrement à candidats fixes, les quatre pages Vite étaient disponibles environ 24–30 s après l’envoi. Ce n’est ni une mesure de la vitesse ou de la qualité des modèles externes ni une garantie pour d’autres machines.
-- **L'attente devient amusante.** Chaque version en cours affiche la baleine bleue de DeepSeek, pâle au début, qui se remplit d'eau bleue à mesure que la version avance pendant que deux lumières parcourent son bord. De temps en temps, une pensée monte au-dessus de sa tête : ce qu'elle fait, une idée, ou une invitation à la taquiner. Elle souffle un jet à chaque pas et se tourne vers le pointeur ; plusieurs pichenettes d'affilée la font sauter, tourner, vaciller et éclabousser, avec une nouvelle réplique à chaque fois. Deux comètes font le tour d'une comparaison en cours (un mode de repli couvre les anciens moteurs ; la réduction des animations les immobilise), sur une lumière bleue qui s'écoule lentement.
-- **Quatre bleus pour A–D.** Les étiquettes des versions sont quatre bleus différents.
-- **Un rappel pour redémarrer DSH.** DSH remplace aussitôt l'interface d'une extension mais garde le serveur chargé au démarrage. Quand les deux diffèrent, AgentCompare vous demande de quitter puis de rouvrir DSH, au lieu de perdre en silence les étapes et les réponses.
-- **Un nom chinois.** Le nom officiel est « 鲸挑细选 », le surnom « 大肥鱼赛马 ».
-- **Inclut aussi la 2.1.0, qui n'a pas été publiée seule :** les salutations et les questions peuvent être comparées comme réponses, sans exiger de page ; un verre liquide plus clair et plus lumineux, des boutons plus légers et des contrôles qui glissent ; dans les deux thèmes, le texte des 21 états d’interface vérifiés atteignait au moins 4.5:1.
-
-**Nouveautés de la version 2.0.0 :** comparez **2, 3 ou 4 versions** à la fois. Chaque version peut recevoir un **style** (ampleur : prudent, audacieux ; apparence : minimaliste, soigné, vivant ; priorité : accessible, rigoureux, léger ; ou une ligne personnalisée). Comparez **à l'aveugle** (styles révélés au choix) ou **à découvert** (styles affichés dès le début). Avec trois ou quatre versions, **mettez de côté** celles que vous écartez pour comparer les autres côte à côte ; dans la carte, les touches 1 à 4 mettent une version au premier plan.
-- **Nouvelle interface en verre liquide bleu.** Aurore et poussière d'étoiles derrière des panneaux de verre, une lentille de verre qui glisse entre les options et une progression liquide ; un éclat de lumière au choix et un balayage lumineux à la révélation. Mode sombre, mouvement réduit et contraste élevé pris en charge.
-- **Dites pourquoi elle l'emporte.** Après le choix, cochez quelques raisons (mise en page, couleurs et matière, sensation d'usage…) ou ajoutez une ligne ; les modifications suivantes dans la conversation principale conservent ces qualités.
-- **Ensembles rapides.** Un geste règle le nombre de versions et leurs styles : Duo classique, Trois apparences, Trois priorités, Quatre directions.
-- **2 à 4 versions avec des styles.** Huit préréglages ou une description en une ligne ; plusieurs modèles peuvent partager un style.
-- **Comparaison aveugle ou ouverte.** Essayez chaque version, écartez-la puis restaurez-la ; 1–4 isole une version et 0 les affiche toutes.
-- **Réponses, fichiers et pages actives.** Lisez le Markdown et copiez réponses, code, fichiers ou chemins. Votre choix est clairement indiqué.
-- **Poursuivez dans la conversation.** Comparaisons, choix, adoption et annulation restent dans la mémoire de la conversation actuelle.
-- **Desktop + Web, interface chinoise et anglaise.** Réutilisez les modèles configurés et examinez les changements avant l'adoption, avec annulation et récupération.
-
-</details>
+[Historique des versions](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CHANGELOG.md)
 
 <details>
 <summary>À propos du nom</summary>
 
-Son nom chinois est **鲸挑细选** (*jīng tiāo xì xuǎn*), un jeu de mots sur 精挑细选, « trié sur le volet », où 鲸 veut dire baleine : 2 à 4 baleines DeepSeek s'attaquent à la même tâche et vous gardez la meilleure. Son surnom est **大肥鱼赛马**, « la course des gros poissons » : en Chine, on surnomme la baleine de DeepSeek « le gros poisson », et ici plusieurs courent sur la même piste pendant que vous désignez le gagnant.
+Son nom chinois est **鲸挑细选** (*jīng tiāo xì xuǎn*), un jeu de mots sur 精挑细选, « trié sur le volet », où 鲸 veut dire baleine : 2 à 6 baleines DeepSeek s'attaquent à la même tâche et vous gardez la meilleure. Son surnom est **大肥鱼赛马**, « la course des gros poissons » : en Chine, on surnomme la baleine de DeepSeek « le gros poisson », et ici plusieurs courent sur la même piste pendant que vous désignez le gagnant.
 
 </details>
 
@@ -329,6 +300,8 @@ npm run test:ui
 ```
 
 Licence [MIT](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE). Si le résultat vous aide, une Star ou un cas reproductible peut soutenir le projet. Le partage et les Stars restent facultatifs.
+
+Merci aux personnes qui ont signalé des problèmes, fait des essais, conçu l’interface, traduit ou contribué au code. [Contributions de la communauté · 14](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/CONTRIBUTORS.md)
 
 <!-- project-growth:start -->
 

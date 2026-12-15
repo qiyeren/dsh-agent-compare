@@ -26,6 +26,7 @@ export type PromptScope = { readonly kind: 'folder' } | { readonly kind: 'reposi
 /** How many candidates there are, and whether the user sees their styles while comparing. */
 export interface PromptComparison { readonly candidates: number; readonly blind: boolean; readonly synthesis?: boolean }
 const SYNTHESIS_ROLE = 'You are creating a separate synthesis candidate from completed versions of the original task. The user will compare your result alongside the unchanged originals.'
+const REPLY_LANGUAGE = '- Write your answer and any change summary in the language of the user’s task, unless the user explicitly asks for a different language. Ignore the language of these instructions, quoted material, code, and earlier conversation when deciding. Preserve code, paths, names, and the requested language of the deliverable.'
 const PAIR: PromptComparison = { candidates: 2, blind: true }
 
 const others = (n: number): string => n <= 2 ? 'Another candidate implements' : `${n - 1} other candidates implement`
@@ -70,6 +71,7 @@ export function candidatePrompt(task: string, strategy: Strategy, isolation: 'ow
     '- AgentCompare performs a frozen installation and independent verification after you finish. Focus on the implementation; avoid installing dependencies just for exploration. If an existing dependency is needed to resolve a concrete issue, use one frozen install in your copy. Never add a dependency merely to make a check command available. Report a denied command instead of repeating it.',
     '- You may run one cycle of the project\'s existing typecheck/build/test scripts. Repeat a failed check only after a relevant code fix; do not rerun a passing check. Do not start a long-running dev server; AgentCompare independently installs, checks, builds and serves the sealed result.',
     '- Do not start another comparison.',
+    REPLY_LANGUAGE,
     '- When done, reply with your answer, or, if you changed files, a short summary (under 120 words) of what you changed and why.',
   ].join('\n')
 }
@@ -90,6 +92,7 @@ function folderPrompt(task: string, strategy: Strategy, context: readonly string
     '- For other code (a script, a program, a document), create the files and keep them runnable as they are.',
     '- Do not mention which strategy or approach you were given.',
     '- Do not run git commands that change history or branches. Do not start another comparison.',
+    REPLY_LANGUAGE,
     '- When done, reply with your answer, or, if you created files, a short summary (under 120 words) of what you made and how to open or run it.',
   ].join('\n')
 }
