@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { launchUiBrowser } from './ui-browser.mjs'
 import { createUiHarness } from './preview-ui.mjs'
 import { checkSynthesisUi } from './check-synthesis-ui.mjs'
+import { createSharePack, renderSharePackHtml } from '../lib/core/decision-workbench.js'
 
 // Real client components and browser interaction, using labelled sample runs.
 const harness = await createUiHarness({ port: 0, demoPort: 0 })
@@ -1865,8 +1866,96 @@ try {
     }
   }
 
+  // Decision workbench: evidence, differences, recipe, assembly and anonymous export.
+  {
+    const wbCalls = []
+    const wbData = {
+      evidence: { checks: ['unit', 'browser'], rows: [
+        { label: 'A', cells: [{ name: 'unit', outcome: 'passed', durationMs: 12, steps: { passed: 1, total: 1 } }, { name: 'browser', outcome: 'unknown', steps: { passed: 0, total: 0 } }], hasScreenshot: false },
+        { label: 'B', cells: [{ name: 'unit', outcome: 'passed', durationMs: 21 }, { name: 'browser', outcome: 'failed', durationMs: 90, steps: { passed: 2, total: 4 }, reason: 'expectVisible failed' }], hasScreenshot: true },
+      ] },
+      differences: { groups: [{ labels: ['A', 'B'], basis: 'shared-files' }], sharedFiles: ['src/App.tsx'], differingFiles: [{ path: 'src/theme.css', labels: ['B'] }], agreements: [{ name: 'unit', outcome: 'passed' }], disagreements: [{ name: 'browser', values: [{ label: 'A', outcome: 'unknown' }, { label: 'B', outcome: 'failed' }] }] },
+      ledger: { sample: { runs: 3, decided: 2, adopted: 1, unknownUsage: 1 }, confidence: 'low', totals: { reportedTokens: 4200, durationMs: 91000, workerFailures: 1, adoptions: 1, rework: 1 }, byRoute: [{ route: 'deepseek/demo', offered: 4, choices: 2, adoptions: 1, failures: 1, tokens: 4200 }] },
+      recipes: [{ id: 'cooking-1', name: '保留的配方', task: '保留已保存的比较任务', mode: 'same-model', versions: 2, generationMs: 1800000, routes: [{ provider: 'deepseek', model: 'deepseek-chat' }], createdAt: 1 }],
+    }
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await open('running', '&frame=1')
+      check(await page.locator('.ac-wb').count() === 0 || !(await page.getByRole('button', { name: /决策工作台/ }).isVisible()), 'unrevealed runs must not expose the decision workbench')
+      await open('revealed')
+      await page.evaluate(data => {
+        const real = window.fetch.bind(window)
+        window.__wbCalls = []
+        window.fetch = async (input, init) => {
+          const method = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, document.baseURI).pathname.split('/').pop()
+          if (!['workbench', 'saveRecipe', 'deleteRecipe', 'rerunRecipe', 'nextRound', 'assemble', 'sharePack'].includes(method)) return real(input, init)
+          const body = JSON.parse(init?.body ?? '{}')
+          window.__wbCalls.push({ method, body })
+          let value = {}
+          if (method === 'workbench') value = data
+          else if (method === 'saveRecipe') value = { ...body, id: 'saved-recipe', createdAt: 2 }
+          else if (method === 'deleteRecipe') value = { removed: true }
+          else if (method === 'rerunRecipe') value = { runId: '0a1b2c3d', candidates: [] }
+          else if (method === 'assemble') value = { runId: '0a1b2c3d', candidates: [{ label: 'S', stage: 'queued' }] }
+          else if (method === 'sharePack') value = { pack: { candidates: [{ id: 1 }, { id: 2 }] }, filename: 'blind-review.html', html: '<!doctype html><title>blind review</title>' }
+          return Response.json({ ok: true, value })
+        }
+      }, wbData)
+      const called = async (method, predicate = () => true) => (await page.evaluate(() => window.__wbCalls)).some(call => call.method === method && predicate(call.body))
+      const toggle = page.getByRole('button', { name: /决策工作台/ })
+      await toggle.waitFor(); check(await toggle.getAttribute('aria-expanded') === 'false', 'workbench starts collapsed')
+      await toggle.click(); const evidence = page.getByRole('region', { name: '验收证据矩阵' }); await evidence.waitFor()
+      check(await called('workbench', body => body.runId === '0a1b2c3d'), 'opening workbench reads the revealed run')
+      check(await evidence.locator('td[data-outcome=passed]').count() === 2 && await evidence.locator('td[data-outcome=unknown]').count() === 1 && await evidence.locator('td[data-outcome=failed]').count() === 1, 'evidence matrix distinguishes passed, unknown and failed')
+      const differences = page.getByRole('region', { name: '差异地图' }); check((await differences.innerText()).includes('A + B') && (await differences.innerText()).includes('B 失败') && (await differences.innerText()).includes('src/theme.css'), 'difference map shows file families, shared files and real check disagreements')
+      const ledger = page.getByRole('region', { name: '本地选型账本' }); check((await ledger.innerText()).includes('低（样本不足') && (await ledger.innerText()).includes('4,200'), 'ledger shows low confidence and reported-token subtotal')
+      await page.getByRole('button', { name: /定位 B 证据/ }).click(); check(await page.locator('.ac-card[data-label=B]').evaluate(el => el === document.activeElement), 'a difference entry can jump focus to that candidate evidence')
+      await page.getByLabel('配方名称').fill('可复跑配方'); await page.getByRole('button', { name: '保存当前设置为配方' }).click()
+      await page.waitForFunction(() => document.querySelector('.ac-wb-note')?.textContent.includes('可复跑配方'))
+      check(await called('saveRecipe', body => body.name === '可复跑配方'), 'saving a recipe sends its local name, not secrets')
+      await page.getByRole('button', { name: '按配方重新比较' }).first().click(); await page.waitForFunction(() => document.querySelector('.ac-wb-note')?.textContent.includes('新比较已启动'))
+      check(await called('rerunRecipe', body => body.id === 'cooking-1'), 'a saved recipe can request a new comparison')
+      await page.getByRole('button', { name: '删除' }).first().click(); await page.waitForFunction(() => document.querySelector('.ac-wb-note') === null)
+      check(await called('deleteRecipe', body => body.id === 'cooking-1'), 'a recipe can be deleted')
+      const assembly = page.getByRole('region', { name: '综合装配台' })
+      await assembly.locator('input[type=checkbox]').first().check(); await assembly.getByLabel(/从 B 移植的文件/).fill('src/theme.css, src/widgets/')
+      await assembly.getByRole('button', { name: '生成综合版 S 并独立验收' }).click(); await page.waitForFunction(() => document.querySelector('.ac-wb-note')?.textContent.includes('综合版 S'))
+      const assembleCall = (await page.evaluate(() => window.__wbCalls)).find(call => call.method === 'assemble'); check(assembleCall?.body.base === 'A' && assembleCall.body.parts[0].label === 'B' && assembleCall.body.parts[0].paths.join('|') === 'src/theme.css|src/widgets/', 'assembly sends base, labeled sources and relative paths explicitly')
+      const downloadPromise = page.waitForEvent('download'); await page.getByRole('button', { name: '导出匿名盲评包（HTML）' }).click(); const download = await downloadPromise
+      check(download.suggestedFilename() === 'blind-review.html' && await page.locator('.ac-wb-note').innerText().then(text => text.includes('2 个候选')), 'anonymous review pack downloads the host-provided offline file')
+      await page.setViewportSize({ width: 390, height: 844 })
+      check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'decision workbench must not create page-level horizontal overflow on a phone')
+      check(await page.getByLabel('下一轮增量要求').isVisible() && await page.getByRole('button', { name: '开始下一轮擂台' }).isDisabled(), 'next round explains the adoption prerequisite and stays disabled until met')
+      await page.setViewportSize({ width: 1440, height: 900 })
+      check(errors.length === 0, 'decision workbench browser interactions must have no errors')
+    } finally {}
+  }
+
+  // Generated offline blind-review page: sandboxed CSP, escaped data, local pairwise review and JSON export.
+  {
+    const pack = createSharePack({ runId: '0a1b2c3d', task: 'Offline <b>review</b>', mode: 'same-model', candidates: [
+      { label: 'A', stage: 'ready', reply: '<img src=x onerror=alert(1)> first option', touchedFiles: ['src/a.ts'], checks: [{ name: 'unit', outcome: 'passed' }] },
+      { label: 'B', stage: 'ready', reply: 'second option', touchedFiles: ['src/b.ts'], checks: [{ name: 'unit', outcome: 'failed' }] },
+      { label: 'C', stage: 'ready', reply: 'third option with token=secret-value', touchedFiles: ['src/c.ts'], checks: [{ name: 'unit', outcome: 'passed' }] },
+    ] }, { exportedAt: 1234 })
+    const html = renderSharePackHtml(pack)
+    await page.route(`${harness.url}/__offline-review`, route => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }))
+    try {
+      await page.goto(`${harness.url}/__offline-review`)
+      check(await page.locator('h1').innerText() === 'AgentCompare · 匿名离线盲评包', 'offline review page renders from its embedded HTML')
+      check(await page.locator('img[src=x]').count() === 0 && (await page.locator('.card').first().innerText()).includes('<img src=x onerror=alert(1)>'), 'offline pack escapes candidate HTML as literal text')
+      check(!(await page.locator('body').innerText()).includes('secret-value'), 'offline pack redacts token-like text from candidates')
+      const firstPair = page.locator('#review input[name="pair-0-1"][value=left]'); await firstPair.check()
+      check((await page.locator('#review-status').innerText()).includes('1 组两两评价'), 'offline review records pairwise preferences locally')
+      await page.reload(); check(await page.locator('#review input[name="pair-0-1"][value=left]').isChecked(), 'offline review restores saved pairwise choices after reload')
+      await page.locator('#comment').fill('方案1证据更可复核')
+      const exportDownload = page.waitForEvent('download'); await page.getByRole('button', { name: '导出我的评价 JSON' }).click(); const exported = await exportDownload
+      const data = JSON.parse(await readFile(await exported.path(), 'utf8')); check(data.schema === 'agent-compare.share-review/v1' && data.packExportedAt === 1234 && data.pairs['pair-0-1'] === 'left' && data.comment === '方案1证据更可复核', 'offline review exports structured local evaluation JSON')
+    } finally { await page.unroute(`${harness.url}/__offline-review`) }
+  }
+
   check(errors.length === 0, `unexpected browser errors: ${errors.join('; ')}`)
-  console.log(JSON.stringify({ assertions, screenshots: output, browser: browser.version(), engine, channel, embeddedCookies, directCookieIsolation: true, expectedBrowserDenials, react: await page.evaluate(() => React.version), node: process.version }))
+  console.log(JSON.stringify({ assertions, screenshots: output, browser: browser.version(), engine, channel, embeddedCookies, directCookieIsolation: true, expectedBrowserDenials, react: await page.evaluate(() => globalThis.React?.version ?? 'offline page (no React loaded)'), node: process.version }))
 } catch (error) {
   await page?.screenshot({ path: path.join(output, 'interface-failure.png') }).catch(() => {})
   await page?.context().tracing.stop({ path: path.join(output, 'interface-failure-trace.zip') }).catch(() => {})

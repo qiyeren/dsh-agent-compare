@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config'
 
 // Fast checks never install a project or start a Vite server. New test files
 // outside these families remain in integration and always run in the full suite.
-const unitFiles = ['test/{action-access,action-dispatch,client-api,client-bundle,choice-reasons,conversation,conversation-context,current-state,capabilities,host,i18n,install-failure,linux-browser-deps,markdown,memory-retry,package-manager,preferences,project-profiles,request,routes,session-resolution,start-tool,status-access,store-home,synthesis-host,tool-result,blind-view,history,history-cache,record-validation,styles,timing,trace,windows-compat}.test.ts']
+const unitFiles = ['test/{action-access,action-dispatch,client-api,client-bundle,choice-reasons,conversation,conversation-context,current-state,capabilities,host,i18n,install-failure,linux-browser-deps,markdown,memory-retry,package-manager,preferences,project-profiles,request,routes,session-resolution,start-tool,status-access,store-home,synthesis-host,tool-result,blind-view,history,history-cache,record-validation,styles,timing,trace,windows-compat,decision-workbench,recipes}.test.ts']
 
 export default defineConfig({
   test: {

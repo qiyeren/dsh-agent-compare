@@ -2,6 +2,11 @@
 
 ## Unreleased (fork)
 
+- Add a local decision workbench to every revealed comparison. It shows a frozen-acceptance evidence matrix (passed, failed and unknown are distinct), a file-and-check difference map, retry of retained verification failures, a small-sample-aware local selection ledger, and comparison recipes stored on this machine. Recipes restore task, routes, version count and budgets against the current conversation directory; the same-model route must still be the current model.
+- Add a manual next-round entry point: after explicitly adopting the current winner into the workspace, start incremental challengers from that baseline with a new requirement and a prototype or fuller time budget. Individual versions can still be stopped manually. Nothing is adopted, advanced or eliminated automatically.
+- Add a prompt-assisted assembly bench: choose a base version and list other candidates' files or modules. It submits an explicit provenance and conflict brief to the existing independently verified synthesis S pipeline; it is not a deterministic Git cherry-pick, and never writes to the checkout or adopts automatically.
+- Export an anonymous, self-contained offline review HTML from revealed runs. It renumbers candidates, removes local paths/private previews/common credentials from text, includes checks and relative file names, omits screenshots, and records pairwise preferences locally with JSON export. Sanitization is conservative text filtering, not a guarantee against semantic disclosure; review before sharing.
+
 - Create one optional synthesis (S) in the original comparison, with an optional preference. It uses a fresh copy and the same acceptance definition; it does not choose a winner, replace any of the originals (A–F), or write into the project. Review and adopt explicitly as before.
 - Move interface language, comparison records and the guide from the conversation tab row into an AgentCompare section in Settings. The section uses host settings tokens and follows the active session; without an open session, history remains available while actions that need a composer are disabled with an explanation.
 

@@ -32,6 +32,7 @@ import { STYLE_CATALOG } from './style-catalog.js'
 import { Banner, ChangeSummary, DiffViewer, FailureMark, ReviewPaths } from './review.js'
 import { StaleBackendNotice } from './version.js'
 import { canRequestSynthesis, SynthesisControl } from './synthesis.js'
+import { DecisionWorkbench } from './workbench.js'
 export const name = 'agent-compare-client'
 export const inject = ['slots', 'remote', 'remote.commands']
 interface SlotsLike {
@@ -1425,6 +1426,7 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
           if (layout === 'S') grid.current?.querySelector<HTMLElement>('.ac-card[data-label="S"]')?.focus()
           else { shortcutTarget.current = 'S'; setLayout('S') }
         }} />
+      <DecisionWorkbench key={`workbench:${runId}`} run={run} {...(sessionId ? { sessionId, onOpenRun: (nextRunId: string) => setOpen(sessionId, nextRunId) } : {})} onRefresh={() => { void refresh(true) }} />
       {!!run.leftovers?.length && <section className="ac-banner warn" role="status" aria-label={t("资源清理状态")}><div><b>{run.state === 'adopted' ? t("采用已完成，仍有资源等待清理") : t("仍有资源等待清理")}</b><p>{t("可以重试清理。清理只处理本次比较拥有的资源。")}</p><ul>{run.leftovers.map((detail, index) => <li key={index}>{detail}</li>)}</ul><button className="ac-btn" disabled={blocked} onClick={() => act('cleanup')}>{t("重试清理")}</button></div></section>}
       {preflight && preflight.mode !== 'worktree' && <section className="ac-review" aria-label={t("保存综合版前确认")}><div>
         <b>{preflight.mode === 'folder' ? t("保存综合版 S 到新文件夹？") : t("将综合版 S 另存为分支？")}</b>

@@ -41,6 +41,8 @@ import { currentNodeAsset, installNodeRuntime, MANAGED_NODE_VERSION, managedNode
 import { conversationResolver, SessionAccessError, type SessionController } from './session.ts'
 import { readComparisonStatus } from './status.ts'
 import { synthesizeForCaller } from './synthesis.ts'
+import { RecipeStore, recipeForRun } from './recipes.ts'
+import { buildEvidence, buildDifferenceMap, buildLedger, recipeFromRun, createSharePack, renderSharePackHtml } from '../core/decision-workbench.ts'
 import { withCurrentComparisonState, type ComparisonAssembly } from './current-state.ts'
 import { assertComparisonActionRoutes, dispatchComparisonAction } from './action-access.ts'
 import { startToolComparison, type StartToolArgs } from './start-tool.ts'
@@ -524,6 +526,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   const location = await locations.startup()
   if (location.fallback) ctx.logger.warn('agent-compare: copy location unavailable, using default store')
   const store = new RunStore(location.home)
+  const recipes = new RecipeStore(store.home)
   ctx.effect(() => ctx.on('system-prompt/assemble', (_assembly: ComparisonAssembly, context: { agent?: AgentLike; scope?: unknown; signal?: AbortSignal }, next: () => Promise<ComparisonAssembly>) => withCurrentComparisonState(context, next, {
     latest: async sessionId => (await store.list()).filter(record => record.sessionId === sessionId).sort((a, b) => b.updatedAt - a.updatedAt || b.rev - a.rev)[0],
     warn: message => ctx.logger.warn(message),
@@ -869,6 +872,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
       const follows = typeof b.follows === 'string' && /^[0-9a-f]{8}$/.test(b.follows) ? b.follows : undefined
       if (b.generationMinutes !== undefined && (typeof b.generationMinutes !== 'number' || !Number.isFinite(b.generationMinutes) || b.generationMinutes < 5 || b.generationMinutes > 120)) throw new HttpError(400, '每版生成上限需要在 5 到 120 分钟之间')
       const minutes = b.generationMinutes as number | undefined
+      const tokenBudget = typeof b.tokenBudget === 'number' && Number.isSafeInteger(b.tokenBudget) && b.tokenBudget > 0 ? b.tokenBudget : undefined
       const saved = await preferences.load(agent.session.id)
       const windowsProcessCompat = b.windowsProcessCompat ?? saved.windowsProcessCompat ?? 'auto'
       if (windowsProcessCompat !== 'auto' && windowsProcessCompat !== 'off') throw new HttpError(400, 'Windows 进程兼容设置无效')
@@ -888,6 +892,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
         origin: { kind: 'panel' },
         windowsProcessCompat,
         ...(minutes === undefined ? {} : { generationMs: minutes * 60_000 }),
+        ...(tokenBudget === undefined ? {} : { tokenBudget }),
       })
       return present(r)
     },
@@ -999,6 +1004,97 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
       const text = await readFile(c.patchFile, 'utf8')
       return { sha256: c.patchSha256, truncated: text.length > 400_000, text: text.slice(0, 400_000) }
     },
+    /** Local decision workbench: derived only from stored evidence after identities are revealed. */
+    async workbench(b) {
+      const record = await comparer.get(runIdOf(b))
+      if (!record) throw new HttpError(404, '没有这次比较')
+      if (!identitiesShown(record)) throw new HttpError(403, '选择之后才能查看差异地图、选型账本与分享包')
+      const run = publicView(record) as any
+      const all = (await store.listAll()).current.filter(identitiesShown).map(item => publicView(item) as any)
+      return { evidence: buildEvidence(run), differences: buildDifferenceMap(run), ledger: buildLedger(all), recipes: await recipes.list(), generatedAt: Date.now() }
+    },
+    async saveRecipe(b) {
+      const record = await comparer.get(runIdOf(b))
+      if (!record) throw new HttpError(404, '没有这次比较')
+      const name = typeof b.name === 'string' && b.name.trim() ? b.name.trim().slice(0, 80) : record.task.trim().slice(0, 28)
+      const generated = recipeFromRun(record, name, Date.now())
+      return recipes.save({ ...(generated as object), ...(typeof b.id === 'string' && /^[a-z0-9-]{1,80}$/.test(b.id) ? { id: b.id } : {}) })
+    },
+    async deleteRecipe(b) { return recipes.remove(b.id) },
+    async rerunRecipe(b, signal) {
+      const agent = await agentFor(b, signal)
+      const recipe = (await recipes.list()).find(item => item.id === b.id)
+      if (!recipe) throw new HttpError(404, '没有这个比较配方')
+      const current = currentRoute(agent)
+      const allowed = recipeForRun(recipe, current)
+      if (allowed.blocked) throw new HttpError(409, allowed.blocked)
+      const saved = await preferences.load(agent.session.id)
+      const plan = comparisonPlan(saved, current, recipe.mode === 'cross-model' ? { mode: 'cross-model', models: recipe.routes as AgentRoute[], versions: recipe.versions } : { mode: 'same-model', versions: recipe.versions })
+      const repo = await repoFor(agent, signal)
+      const { tokenBudget: _savedBudget, ...recipePlan } = plan
+      const started = await comparer.start({
+        repo, task: recipe.task, ...recipePlan, ...(recipe.tokenBudget === undefined ? {} : { tokenBudget: recipe.tokenBudget }),
+        hostContext: agent, sessionId: agent.session.id, origin: { kind: 'panel' }, generationMs: recipe.generationMs,
+        windowsProcessCompat: saved.windowsProcessCompat ?? 'auto',
+      })
+      return present(started)
+    },
+    async nextRound(b, signal) {
+      const agent = await agentFor(b, signal)
+      const record = await comparer.get(runIdOf(b))
+      if (!record || !identitiesShown(record)) throw new HttpError(409, '揭晓并采用当前优胜版后才能开始下一轮擂台')
+      const winner = record.choice?.pick
+      if (!winner || winner === 'none' || record.adoption?.state !== 'adopted' || record.adoption.label !== winner || record.adoption.mode !== 'worktree') throw new HttpError(409, '请先将当前优胜版采用到工作区，作为下一轮的共同起点；工作台不会替你自动采用或淘汰版本')
+      if (record.baseline.repoRoot !== await repoFor(agent, signal)) throw new HttpError(409, '当前对话目录已变化，下一轮必须在原项目工作区继续')
+      const followup = typeof b.followup === 'string' ? b.followup.trim() : ''
+      if (!followup || followup.length > 4000) throw new HttpError(400, '请填写 1 到 4000 个字符的下一轮增量要求')
+      const minutes = typeof b.generationMinutes === 'number' && Number.isFinite(b.generationMinutes) && b.generationMinutes >= 5 && b.generationMinutes <= 120 ? b.generationMinutes : record.budget.generationMs / 60_000
+      const saved = await preferences.load(agent.session.id)
+      const originals = record.candidates.filter(item => item.label !== 'S')
+      const routes = originals.map(item => item.route)
+      if (record.mode === 'cross-model' && routes.some(route => !route.model)) throw new HttpError(409, '原比较缺少完整路由，无法开始下一轮')
+      const plan = comparisonPlan(saved, currentRoute(agent), record.mode === 'cross-model' ? { mode: 'cross-model', models: routes, versions: originals.length } : { mode: 'same-model', versions: originals.length })
+      const { tokenBudget: _nextSavedBudget, ...nextPlan } = plan
+      const started = await comparer.start({
+        repo: record.baseline.repoRoot, task: record.task + '\n\n下一轮擂台增量要求（以已采用到工作区的上一轮优胜版为起点）：\n' + followup,
+        ...nextPlan, hostContext: agent, sessionId: agent.session.id, follows: record.runId, origin: { kind: 'panel' }, generationMs: minutes * 60_000,
+        ...(record.budget.tokenBudget === undefined ? {} : { tokenBudget: record.budget.tokenBudget }), windowsProcessCompat: saved.windowsProcessCompat ?? 'auto',
+      })
+      return present(started)
+    },
+    /** Prompt-assisted assembly using the existing independently verified S pipeline. */
+    async assemble(b, signal) {
+      const agent = await agentFor(b, signal)
+      const runId = runIdOf(b), record = await comparer.get(runId)
+      if (!record) throw new HttpError(404, '没有这次比较')
+      const base = label(b.base)
+      if (!base || base === 'S' || !record.candidates.some(item => item.label === base && item.stage === 'ready')) throw new HttpError(400, '请选择一份已完成的原方案作为底座')
+      const parts = Array.isArray(b.parts) ? b.parts : []
+      if (parts.length > 12) throw new HttpError(400, '一次最多指定 12 个移植来源')
+      const wanted: string[] = []
+      for (const part of parts) {
+        if (part === null || typeof part !== 'object') throw new HttpError(400, '移植来源无效')
+        const source = label((part as Record<string, unknown>).label)
+        if (!source || source === 'S' || source === base || !record.candidates.some(item => item.label === source && item.stage === 'ready')) throw new HttpError(400, '移植来源必须是另一份已完成的原方案')
+        const paths = Array.isArray((part as Record<string, unknown>).paths) ? ((part as Record<string, unknown>).paths as unknown[]) : []
+        const clean = paths.map(item => {
+          if (typeof item !== 'string' || !item.trim() || item.length > 300 || /(^|[/\\])[.][.]?([/\\]|$)/.test(item) || /^([A-Za-z]:|[/\\])/.test(item)) throw new HttpError(400, '移植文件必须是方案内的相对路径')
+          return item.trim().replaceAll('\\', '/')
+        }).slice(0, 20)
+        wanted.push(source + '：' + (clean.length ? '仅移植 ' + clean.join('、') : '移植你认为合适的模块或交互') + '。')
+      }
+      const notes = typeof b.notes === 'string' ? b.notes.trim().slice(0, 500) : ''
+      const preference = '装配台请求：以方案 ' + base + ' 为底座，尽量保留底座的文件结构、模块边界与交互。' + (wanted.length ? '\n候选来源与其他候选隔离：\n' + wanted.join('\n') : '\n仅做保守整合，不引入未指明的改动。') + '\n这是说明式移植，不是直接 cherry-pick；每项来源应注明出处。遇到冲突、缺失或无法移植时明确说明并保留底座行为。' + (notes ? '\n补充要求：' + notes : '')
+      return present(await synthesizeForCaller(comparer, agent, runId, preference, currentRoute, signal))
+    },
+    async sharePack(b) {
+      const record = await comparer.get(runIdOf(b))
+      if (!record) throw new HttpError(404, '没有这次比较')
+      if (!identitiesShown(record)) throw new HttpError(403, '选择并揭晓后才能导出匿名盲评包，避免泄露风格与模型身份')
+      const pack = createSharePack(publicView(record) as any, { exportedAt: Date.now() })
+      return { pack, html: renderSharePackHtml(pack), filename: 'agent-compare-' + record.runId + '-blind-review.html' }
+    },
+
   }
 
   assertComparisonActionRoutes(api)
@@ -1063,4 +1159,3 @@ function json(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
   res.end(JSON.stringify(body))
 }
-
