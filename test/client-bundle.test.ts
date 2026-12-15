@@ -56,7 +56,8 @@ describe('client bundle', () => {
     const names: string[] = []
     const specs: Array<Record<string, unknown>> = []
     exports.apply({ slots: { inject: (name: string, cb: () => () => void) => { names.push(name); return cb() }, register: (spec: Record<string, unknown>) => { specs.push(spec); return () => {} } } })
-    expect(names).toEqual(['conversation.session.header.utilities', 'conversation.hero.options', 'conversation.input.left', 'conversation.input.dock', 'conversation.chat.commandview', 'tool.call.toolview', 'shell.overlay'])
+    expect(names).toEqual(['settings.section', 'conversation.input.left', 'conversation.input.dock', 'conversation.chat.commandview', 'tool.call.toolview', 'shell.overlay'])
+    expect(specs.find(spec => spec.name === 'settings.section')).toMatchObject({ id: 'agent-compare', order: 18, label: 'AgentCompare', registrant: 'dsh-agent-compare' })
     // Keyed slots render our views only for our command and our tool.
     expect(specs.find((s) => s.name === 'conversation.chat.commandview')?.key).toBe('ab')
     expect(specs.find((s) => s.name === 'tool.call.toolview')?.key).toBe('agent_compare_start')

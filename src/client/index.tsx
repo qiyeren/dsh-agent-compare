@@ -1,7 +1,7 @@
 import { LocationControl } from './location.js'
 /**
  * Comparison controls and two live candidates belong in the conversation.
- * The header opens history and guidance. Labels stay A/B until a choice.
+ * The settings page opens history and guidance. Labels stay A/B until a choice.
  *
  * HTTP goes through the page base (`document.baseURI`): in the desktop shell
  * the page is `dsh-app://app/` and the shell forwards plugin paths to the Host
@@ -37,6 +37,7 @@ export const inject = ['slots', 'remote', 'remote.commands']
 interface SlotsLike {
   inject(name: string, cb: () => () => void): () => void
   register(spec: Record<string, unknown>, component: React.ComponentType<any>): () => void
+  scope?(name: 'session'): { current?: { getSnapshot?(): unknown; subscribe?(listener: () => void): (() => void) | { dispose(): void } } } | undefined
 }
 interface ClientCtx { slots: SlotsLike; effect?(fn: () => () => void): void }
 async function call<T>(method: string, body: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
@@ -91,6 +92,51 @@ interface InputShell {
 interface SessionScope { get?(name: string): unknown; bail?(scope: SessionScope, event: string, request: unknown): unknown }
 interface RemoteCommands { execute(sessionId: string, line: string, attachments: readonly unknown[]): Promise<{ ok: boolean; error?: { message?: string }; value?: { result: { kind: 'success' | 'error'; text?: string } } }> }
 let clientCtx: { get?(name: string): unknown; remote?: { commands?: RemoteCommands }; events?: { dispatch(mode: 'emit', args: unknown[]): Iterable<(...args: unknown[]) => unknown> } } | undefined
+let clientSlots: SlotsLike | undefined
+let closeHostSettings: (() => void) | undefined
+// The settings page belongs to the whole app. Follow the host's live session
+// scope when it is available, and fall back to the last composer we rendered.
+let rememberedSession: string | undefined
+const activeSessionListeners = new Set<() => void>()
+function sessionIdFrom(value: unknown): string | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const binding = value as { key?: unknown; props?: { sessionId?: unknown } }
+  if (typeof binding.key === 'string' && binding.key) return binding.key
+  if (typeof binding.props?.sessionId === 'string' && binding.props.sessionId) return binding.props.sessionId
+  return undefined
+}
+function rememberSession(sessionId: string | undefined): void {
+  if (!sessionId || sessionId === rememberedSession) return
+  rememberedSession = sessionId
+  for (const listener of activeSessionListeners) listener()
+}
+function sessionObservable() {
+  try { return clientSlots?.scope?.('session')?.current } catch { return undefined }
+}
+function activeSessionId(): string | undefined {
+  let live: string | undefined
+  try { live = sessionIdFrom(sessionObservable()?.getSnapshot?.()) } catch { /* fall through */ }
+  if (!live) {
+    try {
+      const service = clientCtx?.get?.('uiSession') as { adapter?: { current?: { getSnapshot?(): unknown } } } | undefined
+      live = sessionIdFrom(service?.adapter?.current?.getSnapshot?.())
+    } catch { /* an older host keeps the composer fallback */ }
+  }
+  return live ?? rememberedSession
+}
+function subscribeActiveSession(listener: () => void): () => void {
+  activeSessionListeners.add(listener)
+  let unsubscribe: (() => void) | undefined
+  try {
+    const off = sessionObservable()?.subscribe?.(listener)
+    if (typeof off === 'function') unsubscribe = off
+    else if (off && typeof off.dispose === 'function') unsubscribe = () => off.dispose()
+  } catch { /* the fallback notifies when a composer reports its session */ }
+  return () => { activeSessionListeners.delete(listener); unsubscribe?.() }
+}
+function useActiveSessionId(): string | undefined {
+  return useSyncExternalStore(subscribeActiveSession, activeSessionId, () => undefined)
+}
 function sessionScope(sessionId: string): SessionScope | undefined {
   try {
     const sessions = clientCtx?.get?.('sessions') as { scope?(id: string): SessionScope | undefined } | undefined
@@ -117,6 +163,9 @@ function clientSupportMessage(sessionId: string): string | undefined {
   return support.ok ? undefined : t("当前 DSH 输入接口不兼容：") + support.missing.join('、') + t("。请升级或回退至已验证的 DSH 版本；草稿和比较记录保留。")
 }
 function returnToComposer(sessionId: string): void {
+  // The dialog belongs to the app overlay, so leaving it from settings must
+  // also dismiss the host settings surface before focusing the conversation.
+  closeHostSettings?.()
   if (openSession) { focusComposerOnClose = sessionId; setOpen(undefined) }
   else inputShell(sessionId)?.focus?.()
 }
@@ -184,22 +233,22 @@ function saveMode(sessionId: string, next: AbPreferences): void {
   publishMode(mode)
   void pending.catch(() => {})
 }
-function useAbMode(sessionId: string): AbMode {
-  const mode = modeFor(sessionId)
+function useAbMode(sessionId: string | undefined): AbMode {
+  const mode = modeFor(sessionId ?? '')
   const subscribe = useCallback((update: () => void) => {
     mode.listeners.add(update)
-    const state = inputShell(sessionId)?.state
+    const state = sessionId ? inputShell(sessionId)?.state : undefined
     const unsubscribe = typeof state?.subscribe === 'function' ? state.subscribe(update) : undefined
     return () => { mode.listeners.delete(update); unsubscribe?.() }
   }, [mode, sessionId])
   const snapshot = useCallback(() => {
-    const state = inputSnapshot(sessionId)
+    const state = sessionId ? inputSnapshot(sessionId) : undefined
     return JSON.stringify([mode.version, state?.draftRev, state?.phase, state?.claim?.name])
   }, [mode, sessionId])
   // Separate host slots use separate React roots. Recheck after subscribing so
   // a settings read between render and subscription cannot leave one root stale.
   useSyncExternalStore(subscribe, snapshot, snapshot)
-  useEffect(() => { if (!mode.loaded && !mode.loading) void loadMode(sessionId) }, [mode, sessionId])
+  useEffect(() => { if (sessionId && !mode.loaded && !mode.loading) void loadMode(sessionId) }, [mode, sessionId])
   return mode
 }
 async function startComparison(sessionId: string, task: string, example = false): Promise<{ kind: 'success' | 'error'; text?: string }> {
@@ -685,6 +734,7 @@ function phoneComposer(): boolean {
 
 /** Keep blank-session and background-tool results outside the host's folded tool turns. */
 function ComposerDock({ sessionId, session }: { sessionId: string; session?: { blank?: boolean } }): React.ReactElement {
+  useEffect(() => { rememberSession(sessionId) }, [sessionId])
   // The host may reuse a slot component across sessions; its local state must not follow it.
   return <ComposerDockState key={sessionId} sessionId={sessionId} {...(session ? { session } : {})} />
 }
@@ -1462,6 +1512,7 @@ function ToolView(props: { sessionId?: string; callId?: string; phase?: string; 
 }
 /** The composer owns comparison mode; history never replaces its entry point. */
 function AbModeButton({ sessionId }: { sessionId: string }): React.ReactElement {
+  useEffect(() => { rememberSession(sessionId) }, [sessionId])
   const mode = useAbMode(sessionId)
   const state = inputSnapshot(sessionId)
   const enabled = mode.preferences.enabled || state?.claim?.name === 'ab'
@@ -1480,7 +1531,7 @@ function comparisonLocation(run: Run): string | undefined {
 }
 
 function History({ sessionId, data, open, busy, failed, scope, query, onScope, onSearch, onPage, onlyUnavailable, problemSupported, onUnavailable }: {
-  sessionId:string; data?: ListResult; open: (r: Run) => void; busy: boolean; failed?: string
+  sessionId?:string; data?: ListResult; open: (r: Run) => void; busy: boolean; failed?: string
   scope: 'all' | 'session'; query: string; onScope: (scope: 'all' | 'session') => void; onSearch: (query: string) => void; onPage: (offset: number) => void
   onlyUnavailable: boolean; problemSupported: boolean; onUnavailable: (only: boolean) => void
 }): React.ReactElement {
@@ -1497,7 +1548,7 @@ function History({ sessionId, data, open, busy, failed, scope, query, onScope, o
     <section ref={region} className="ac-history" aria-label={t("比较记录列表")} aria-busy={busy} tabIndex={-1}>
       {meta && <div className="ac-history-totals"><span><b>{meta.total}</b>{comparisonNoun}</span>{!!meta.unavailable && <span><b>{meta.unavailable}</b>{t("需处理")}</span>}</div>}
       <div className="ac-history-controls">
-        <label>{t("记录范围")}<select aria-label={t("记录范围")} value={scope} disabled={outdated} onChange={event => onScope(event.target.value as 'all' | 'session')}><option value="all">{t("全部对话")}</option><option value="session">{t("当前对话")}</option></select></label>
+        <label>{t("记录范围")}<select aria-label={t("记录范围")} value={sessionId ? scope : 'all'} disabled={outdated} onChange={event => onScope(event.target.value as 'all' | 'session')}><option value="all">{t("全部对话")}</option>{sessionId && <option value="session">{t("当前对话")}</option>}</select></label>
         <form className="ac-history-search" role="search" onSubmit={event => { event.preventDefault(); onSearch(draft) }}>
           <label>{t("查找记录")}<input type="search" aria-label={t("搜索比较记录")} placeholder={t("需求、项目或运行编号")} maxLength={200} value={draft} disabled={outdated} onChange={event => setDraft(event.target.value)} /></label>
           <button className="ac-btn" type="submit" disabled={outdated}>{t("搜索")}</button>
@@ -1509,7 +1560,7 @@ function History({ sessionId, data, open, busy, failed, scope, query, onScope, o
       {outdated && <div className="ac-feedback" role="alert">{t("服务端尚未更新。请重启 DSH 后使用全部对话、搜索与翻页；以下仍是旧服务端返回的记录。")}</div>}
       {!!meta?.unavailable && <div className="ac-feedback" role="alert">{t("有 ")}{meta.unavailable}{t(" 条记录无法安全载入。这些记录保持只读，原始文件已保留；可打开“只看需处理”查看原因。")}</div>}
       {busy && !rows.length && <div className="ac-history-skeleton" aria-hidden="true">{Array.from({length:6},(_,i)=><i key={i}/>)}</div>}
-      {!busy && !failed && rows.length === 0 && <div className="ac-empty">{!query && !onlyUnavailable && scope==='all' && <span className="ac-sleeping"><WhaleFace stage="cancelled"/></span>}{query ? t("没有匹配的记录。换个关键词，或清空搜索查看已有比较。") : onlyUnavailable ? t("没有需处理的记录。取消筛选可以查看其它比较。") : scope === 'session' ? t("当前对话还没有比较。切换到“全部对话”可以查看以前的结果。") : t("还没有比较记录。点输入框左下角的 A|B，在主对话里开始第一次真实比较。")}{!query && !onlyUnavailable && <button type="button" className="ac-btn" onClick={()=>returnToComposer(sessionId)}>{t("去输入框试一次")}</button>}</div>}
+      {!busy && !failed && rows.length === 0 && <div className="ac-empty">{!query && !onlyUnavailable && scope==='all' && <span className="ac-sleeping"><WhaleFace stage="cancelled"/></span>}{query ? t("没有匹配的记录。换个关键词，或清空搜索查看已有比较。") : onlyUnavailable ? t("没有需处理的记录。取消筛选可以查看其它比较。") : scope === 'session' ? t("当前对话还没有比较。切换到“全部对话”可以查看以前的结果。") : t("还没有比较记录。点输入框左下角的 A|B，在主对话里开始第一次真实比较。")}{!query && !onlyUnavailable && sessionId && <button type="button" className="ac-btn" onClick={()=>returnToComposer(sessionId)}>{t("去输入框试一次")}</button>}</div>}
       {rows.map((r,i) => {
         const date=dateLabel(r.createdAt)
         const root = 'legacy' in r ? undefined : comparisonLocation(r)
@@ -1539,7 +1590,7 @@ function History({ sessionId, data, open, busy, failed, scope, query, onScope, o
     </section>
   )
 }
-function Guide({ sessionId }: { sessionId: string }): React.ReactElement {
+function Guide({ sessionId }: { sessionId?: string }): React.ReactElement {
   const mode = useAbMode(sessionId)
   const visibleSession = useRef<string | undefined>(undefined)
   useLayoutEffect(() => {
@@ -1549,6 +1600,7 @@ function Guide({ sessionId }: { sessionId: string }): React.ReactElement {
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const example = async (): Promise<void> => {
+    if (!sessionId) return
     setBusy(true); setError(undefined)
     try {
       const result = await executeComparison(sessionId, '', true)
@@ -1562,6 +1614,7 @@ function Guide({ sessionId }: { sessionId: string }): React.ReactElement {
     }
   }
   const openComposer = async (): Promise<void> => {
+    if (!sessionId) return
     if (!mode.loaded) {
       await loadMode(sessionId)
       if (visibleSession.current !== sessionId) return
@@ -1590,10 +1643,11 @@ function Guide({ sessionId }: { sessionId: string }): React.ReactElement {
     <section className="ac-guide-tasks"><h3>{t("适合什么任务")}</h3><div>{[[t("回答"),t("比较几种解释或文案。")],[t("文件"),t("检查交付文件与源码。")],[t("网页"),t("并排操作候选页面。")]].map(([name,text])=><article key={name}><b>{name}</b><p>{text}</p></article>)}</div></section>
     <details className="ac-details ac-guide-styles"><summary>{t("浏览八种风格")}</summary><div>{STYLE_CATALOG.map(style=><span key={style.id}><StyleSwatch id={style.id}/>{t(style.name)}</span>)}</div></details>
     <details className="ac-details ac-guide-faq"><summary>{t("盲选会隐藏哪些信息？")}</summary><p>{t("风格、模型、用量、改动规模和安装日志在选择后显示。")}</p></details>
-    <div className="ac-case"><div><b>{t("试跑真实的示例商店")}</b><span>{t("新建独立仓库，不修改当前项目。基础示例实现搜索与清空；完整示例再加入组合筛选和手机适配。使用当前比较与时长设置，各版分别消耗用量；任务、结果和选择保留在主对话。")}</span><label className="ac-budget">{t("示例范围 ")}<select aria-label={t("内置示例范围")} disabled={busy || !mode.loaded} value={mode.preferences.exampleKind ?? 'quick'} onChange={e => saveMode(sessionId, { ...mode.preferences, exampleKind: e.target.value as 'quick' | 'full' })}><option value="quick">{t("基础 · 搜索与清空")}</option><option value="full">{t("完整 · 组合筛选与手机适配")}</option></select></label></div><button className="ac-btn primary" disabled={busy || !mode.loaded} onClick={() => { void example() }}>{busy ? t("正在创建…") : t("试跑内置示例")}</button></div>
+    <div className="ac-case"><div><b>{t("试跑真实的示例商店")}</b><span>{t("新建独立仓库，不修改当前项目。基础示例实现搜索与清空；完整示例再加入组合筛选和手机适配。使用当前比较与时长设置，各版分别消耗用量；任务、结果和选择保留在主对话。")}</span><label className="ac-budget">{t("示例范围 ")}<select aria-label={t("内置示例范围")} disabled={!sessionId || busy || !mode.loaded} value={mode.preferences.exampleKind ?? 'quick'} onChange={e => { if (sessionId) saveMode(sessionId, { ...mode.preferences, exampleKind: e.target.value as 'quick' | 'full' }) }}><option value="quick">{t("基础 · 搜索与清空")}</option><option value="full">{t("完整 · 组合筛选与手机适配")}</option></select></label></div><button className="ac-btn primary" disabled={!sessionId || busy || !mode.loaded} onClick={() => { void example() }}>{busy ? t("正在创建…") : t("试跑内置示例")}</button></div>
+    {!sessionId && <div className="ac-feedback" role="status">{t("当前没有打开的对话。打开或新建一个对话后，就可以试跑示例或回到输入框开启比较。")}</div>}
     {error && <div className="ac-feedback" role="alert"><Diagnostic text={error} /></div>}
     {(mode.preferences.exampleKind ?? 'quick') === 'quick' && <ExampleTimingEvidence />}
-    <button type="button" className="ac-btn" disabled={busy || mode.loading} onClick={() => { void openComposer() }}>{t("回到输入框，开启 A|B")}</button><div className="ac-note">{t("可以在普通文件夹中比较回答和文件。网页预览取决于项目类型，请在预览中试用你关心的交互。")}</div>
+    <button type="button" className="ac-btn" disabled={!sessionId || busy || mode.loading} onClick={() => { void openComposer() }}>{t("回到输入框，开启 A|B")}</button><div className="ac-note">{t("可以在普通文件夹中比较回答和文件。网页预览取决于项目类型，请在预览中试用你关心的交互。")}</div>
   </div>
 }
 /** History, guidance, and expanded inspection share the same persisted records. */
@@ -1620,7 +1674,7 @@ function Sheet({ sessionId, runId, tab, trigger }: { sessionId: string; runId?: 
     const active = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal
     setHistoryBusy(true); setErr(undefined); setList(undefined)
     try {
-      const data = await call<ListResult>('list', { sessionId, scope: historyScope, search: historyQuery, offset: historyOffset, onlyUnavailable }, active)
+      const data = await call<ListResult>('list', { ...(sessionId ? { sessionId } : {}), scope: historyScope, search: historyQuery, offset: historyOffset, onlyUnavailable }, active)
       if (!active.aborted && request === historyRequest.current) { setList(data); setProblemSupported(typeof data.history?.onlyUnavailable === 'boolean') }
     } catch (e) { if (!active.aborted && request === historyRequest.current) setErr((e as Error).message) }
     finally { if (!active.aborted && request === historyRequest.current) setHistoryBusy(false) }
@@ -1670,7 +1724,7 @@ function Sheet({ sessionId, runId, tab, trigger }: { sessionId: string; runId?: 
       focusComposerOnClose = undefined
       if (composer) inputShell(composer)?.focus?.()
       else if (previous?.isConnected && previous !== document.body && previous !== document.documentElement) previous.focus()
-      else (document.querySelector<HTMLElement>('[data-ac-history]') ?? document.querySelector<HTMLElement>('.ac-mode-btn:not(:disabled)'))?.focus()
+      else (document.querySelector<HTMLElement>('[data-ac-settings-history]') ?? document.querySelector<HTMLElement>('.ac-mode-btn:not(:disabled)'))?.focus()
     }
   }, [])
   const current = list?.runs.find((r) => r.runId === selected)
@@ -1682,6 +1736,7 @@ function Sheet({ sessionId, runId, tab, trigger }: { sessionId: string; runId?: 
     <div {...interfaceDirection()} className="ac-root">
       <Styles /><div className="ac-mask" onClick={() => setOpen(undefined)} />
       <dialog ref={sheet} className="ac-sheet" role="dialog" aria-modal="true" aria-label="AgentCompare" tabIndex={-1}
+        onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(undefined) } }}
         onCancel={event => { event.preventDefault(); setOpen(undefined) }}
         onPointerDown={event => {
           const r = event.currentTarget.getBoundingClientRect()
@@ -1702,46 +1757,56 @@ function Sheet({ sessionId, runId, tab, trigger }: { sessionId: string; runId?: 
         {err && <div className="ac-error" role="alert"><Diagnostic text={err} /><button className="ac-text-btn" onClick={() => { void refreshList() }}>{t("重试")}</button></div>}
         <div className="ac-body">{selected ? <>
           <div className="ac-run-heading"><button className="ac-text-btn" onClick={() => navigate('history')}>{t("← 比较记录")}</button><span className="ac-task" title={current?.task}>{current?.task ?? t("比较结果")}</span><span className="ac-meta">{selected}</span></div>
-          <RunView key={selected} runId={selected} sessionId={sessionId} {...(current ? { initial: current } : {})} onDone={() => navigate('history')} />
-        </> : view === 'guide' ? <Guide sessionId={sessionId} /> : <History sessionId={sessionId} data={list} open={r => setOpen(sessionId, r.runId, undefined, trigger)} busy={historyBusy} failed={err} scope={historyScope} query={historyQuery} onScope={scope => { setHistoryScope(scope); setHistoryOffset(0) }} onSearch={query => { const trimmed = query.trim(); if (trimmed === historyQuery && historyOffset === 0) void refreshList(); else { setHistoryQuery(trimmed); setHistoryOffset(0) } }} onPage={setHistoryOffset} onlyUnavailable={onlyUnavailable} problemSupported={problemSupported} onUnavailable={only => { setOnlyUnavailable(only); setHistoryOffset(0) }} />}</div>
+          <RunView key={selected} runId={selected} {...(sessionId || current?.sessionId ? { sessionId: sessionId || current?.sessionId } : {})} {...(current ? { initial: current } : {})} onDone={() => navigate('history')} />
+        </> : view === 'guide' ? <Guide {...(sessionId ? { sessionId } : {})} /> : <History {...(sessionId ? { sessionId } : {})} data={list} open={r => setOpen(sessionId || r.sessionId || '', r.runId, undefined, trigger)} busy={historyBusy} failed={err} scope={sessionId ? historyScope : 'all'} query={historyQuery} onScope={scope => { setHistoryScope(scope); setHistoryOffset(0) }} onSearch={query => { const trimmed = query.trim(); if (trimmed === historyQuery && historyOffset === 0) void refreshList(); else { setHistoryQuery(trimmed); setHistoryOffset(0) } }} onPage={setHistoryOffset} onlyUnavailable={onlyUnavailable} problemSupported={problemSupported} onUnavailable={only => { setOnlyUnavailable(only); setHistoryOffset(0) }} />}</div>
       </dialog>
     </div>
   )
 }
-function HeaderButton({ sessionId }: { sessionId: string }): React.ReactElement {
+const SettingsChevron = (): React.ReactElement => (
+  <svg className="ac-settings-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+)
+/** Low-frequency AgentCompare controls belong in settings, not the conversation tab row. */
+function AgentCompareSettings({ close }: { close?: () => void }): React.ReactElement {
+  const sessionId = useActiveSessionId()
+  useEffect(() => {
+    if (!close) return
+    closeHostSettings = close
+    return () => { if (closeHostSettings === close) closeHostSettings = undefined }
+  }, [close])
   return (
-    <div {...interfaceDirection()} className="ac-root ac-header-tools" role="group" aria-label={t("AgentCompare 导航")}>
+    <div {...interfaceDirection()} className="ac-root ac-settings-page">
       <Styles />
-      <LanguageControl compact />
-      <button data-ac-history="true" className="ac-header-btn" title={t("AgentCompare：比较记录")} aria-label={t("打开 AgentCompare 比较记录")} onClick={event => setOpen(sessionId, undefined, undefined, event.currentTarget)}><span className="ac-header-label">{t("比较记录")}</span><svg className="ac-header-glyph" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 3v4h4M2.2 6A6 6 0 1 1 2 10M8 4v4l2.5 1.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
-      <button className="ac-header-btn" title={t("AgentCompare：使用教程")} aria-label={t("打开 AgentCompare 使用教程")} onClick={event => setOpen(sessionId, undefined, 'guide', event.currentTarget)}><span className="ac-header-label">{t("使用教程")}</span><svg className="ac-header-glyph" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.4" /><path d="M6.5 6a1.5 1.5 0 1 1 2 1.4c-.5.2-.5.6-.5 1.1M8 11h.01" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg></button>
+      <header className="ac-settings-lead">
+        <span className="ac-eyebrow">AgentCompare</span>
+        <h2>{t("跑过再选")}</h2>
+        <p>{t("体验真实结果，做出开发决策。")}</p>
+      </header>
+      <section className="ac-settings-group" aria-label={t("偏好设置")}>
+        <h3 className="ac-settings-group-title">{t("偏好设置")}</h3>
+        <div className="ac-settings-card">
+          <div className="ac-settings-item">
+            <div className="ac-settings-copy"><b>{t("界面语言")}</b><p>{t("语言设置只影响界面，不修改应用或记录。")}</p></div>
+            <LanguageControl />
+          </div>
+        </div>
+      </section>
+      <section className="ac-settings-group" aria-label={t("记录与帮助")}>
+        <h3 className="ac-settings-group-title">{t("记录与帮助")}</h3>
+        <div className="ac-settings-card">
+          <button type="button" className="ac-settings-link" data-ac-settings-history="true" aria-label={t("打开 AgentCompare 比较记录")} aria-haspopup="dialog" onClick={event => setOpen(sessionId ?? '', undefined, undefined, event.currentTarget)}>
+            <span className="ac-settings-copy"><b>{t("比较记录")}</b><small>{t("查看以前的比较，重新打开结果、选择与采用记录。")}</small></span>
+            <SettingsChevron />
+          </button>
+          <div className="ac-settings-divider" role="presentation" />
+          <button type="button" className="ac-settings-link" data-ac-settings-guide="true" aria-label={t("打开 AgentCompare 使用教程")} aria-haspopup="dialog" onClick={event => setOpen(sessionId ?? '', undefined, 'guide', event.currentTarget)}>
+            <span className="ac-settings-copy"><b>{t("使用教程")}</b><small>{t("了解怎样开启比较、体验各版并决定是否采用。")}</small></span>
+            <SettingsChevron />
+          </button>
+        </div>
+      </section>
     </div>
   )
-}
-/** The host does not mount header utilities while its blank-session Hero is shown. */
-function HeroHeader({ sessionId }: { sessionId: string }): React.ReactElement {
-  const ref = useRef<HTMLDivElement>(null)
-  const [anchored, setAnchored] = useState(false)
-  useEffect(() => {
-    const corner = document.querySelector<HTMLElement>('[data-conversation-header-corner]')
-    const element = ref.current
-    if (!corner || !element) return
-    setAnchored(true)
-    const align = (): void => {
-      const rect = corner.getBoundingClientRect()
-      if (!rect.width || !rect.height) return
-      element.style.setProperty('--ac-header-top', `${Math.max(4, rect.top + (rect.height - 26) / 2)}px`)
-      element.style.setProperty('--ac-header-right', `${Math.max(12, innerWidth - rect.left + 8)}px`)
-    }
-    align()
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(align)
-    observer?.observe(corner)
-    const header = corner.closest('header')
-    if (header) observer?.observe(header)
-    window.addEventListener('resize', align)
-    return () => { observer?.disconnect(); window.removeEventListener('resize', align) }
-  }, [])
-  return <div ref={ref} className="ac-header-tools-hero" hidden={!anchored}>{anchored && <HeaderButton sessionId={sessionId} />}</div>
 }
 function Overlay(): React.ReactElement | null {
   const open = useOpen()
@@ -1761,6 +1826,7 @@ function localized(Component: React.ComponentType<any>): React.ComponentType<any
 export function apply(ctx: ClientCtx): void {
   openSession = takeSheetAfterReload()
   clientCtx = ctx as unknown as typeof clientCtx
+  clientSlots = ctx.slots
   const disposers: Array<() => void> = []
   const safely = (label: string, fn: () => () => void): void => {
     try {
@@ -1770,12 +1836,9 @@ export function apply(ctx: ClientCtx): void {
     }
   }
   const withSession = (sessionId: string): { sessionId: string } => ({ sessionId })
-  safely('header button', () => ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
-    name: 'conversation.session.header.utilities', id: 'agent-compare', order: 30, registrant: 'dsh-agent-compare', inject: withSession,
-  }, localized(HeaderButton))))
-  safely('new conversation navigation', () => ctx.slots.inject('conversation.hero.options', () => ctx.slots.register({
-    name: 'conversation.hero.options', id: 'agent-compare-navigation', order: 30, registrant: 'dsh-agent-compare', inject: withSession,
-  }, localized(HeroHeader))))
+  safely('settings section', () => ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section', id: 'agent-compare', order: 18, label: 'AgentCompare', registrant: 'dsh-agent-compare', inject: () => ({}),
+  }, localized(AgentCompareSettings))))
   safely('composer A|B button', () => ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
     name: 'conversation.input.left', id: 'agent-compare', order: 50, registrant: 'dsh-agent-compare', inject: withSession,
   }, localized(AbModeButton))))

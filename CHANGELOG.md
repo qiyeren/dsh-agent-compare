@@ -3,6 +3,7 @@
 ## Unreleased (fork)
 
 - Create one optional synthesis (S) in the original comparison, with an optional preference. It uses a fresh copy and the same acceptance definition; it does not choose a winner, replace any of the originals (A–F), or write into the project. Review and adopt explicitly as before.
+- Move interface language, comparison records and the guide from the conversation tab row into an AgentCompare section in Settings. The section uses host settings tokens and follows the active session; without an open session, history remains available while actions that need a composer are disabled with an explanation.
 
 ## 4.0.0
 

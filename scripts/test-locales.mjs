@@ -17,10 +17,16 @@ try {
   browser = launched.browser
   page = await browser.newPage({ locale: 'en-GB', viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' })
   page.on('pageerror', error => errors.push(error.message))
-  const language = () => page.getByRole('combobox', { name: 'Interface language', exact: true }).first()
+  const openSettings = () => page.evaluate(() => window.__openSettings())
+  const closeSettings = () => page.evaluate(() => window.__closeSettings())
+  const language = async () => { await openSettings(); const select = page.locator('.ac-settings-page .ac-language select'); await select.waitFor({ state: 'visible' }); return select }
   const open = async (state, extra = '') => {
     await page.goto(`${harness.url}/?state=${state}${extra}`)
+    await page.waitForFunction(() => window.__registeredSlots?.().includes('settings.section'))
+    await page.evaluate(() => window.__openSettings())
     await page.getByRole('combobox', { name: 'Interface language', exact: true }).first().waitFor()
+    // Settings is a host modal: close it before using the conversation underneath.
+    if (['start', 'closed', 'compose', 'folder-start'].includes(state)) await closeSettings()
     if (state === 'compose' || state === 'folder-start') {
       const toggle = page.getByRole('button', { name: 'A|B comparison mode', exact: true })
       await toggle.waitFor()
@@ -44,11 +50,14 @@ try {
   }
 
   await open('blank')
-  check(await page.getByRole('button', { name: 'Open AgentCompare comparison records', exact: true }).isVisible(), 'new conversations must expose translated history navigation')
-  check(await language().inputValue() === 'auto', 'English must follow the preferred browser language without setup')
-  await language().selectOption('zh-CN')
-  check(await page.getByRole('button', { name: '打开 AgentCompare 比较记录', exact: true }).isVisible(), 'language changes must reach the blank-session header')
+  check(await page.getByRole('button', { name: 'Open AgentCompare comparison records', exact: true }).isVisible(), 'settings must expose translated history navigation in a new conversation')
+  check(await page.locator('#btn button, #hero-options button').count() === 0, 'the conversation header must contain no AgentCompare language, history or tutorial controls')
+  check(await (await language()).inputValue() === 'auto', 'English must follow the preferred browser language without setup')
+  await (await language()).selectOption('zh-CN')
+  check(await page.getByRole('button', { name: '打开 AgentCompare 比较记录', exact: true }).isVisible() && await page.getByRole('button', { name: '打开 AgentCompare 使用教程', exact: true }).isVisible(), 'language changes must reach the records and tutorial entries in settings')
   await page.reload()
+  await page.waitForFunction(() => window.__registeredSlots?.().includes('settings.section'))
+  await page.evaluate(() => window.__openSettings())
   await page.getByRole('combobox', { name: '界面语言', exact: true }).first().waitFor()
   check(await page.getByRole('combobox', { name: '界面语言', exact: true }).first().inputValue() === 'zh-CN', 'explicit language choice must survive reload')
   await page.getByRole('combobox', { name: '界面语言', exact: true }).first().selectOption('en')
@@ -67,13 +76,14 @@ try {
   await budgetSlider.press('Home')
   for (let step = 0; step < 3; step++) await budgetSlider.press('ArrowRight')
   const before = await page.evaluate(() => ({ references: JSON.stringify(window.__input().occurrences), edits: window.__edits.length, commands: window.__commands.length }))
-  await language().selectOption('zh-CN')
+  await (await language()).selectOption('zh-CN')
   check(await editor.inputValue() === task, 'switching language must preserve a multiline task verbatim')
   check(await page.getByLabel('每版生成上限').getAttribute('aria-valuetext') === '60 分钟', 'switching language must retain the selected time limit')
   check(await page.locator('.ac-models select').nth(1).inputValue() === 'deepseek/deepseek-reasoner', 'switching language must retain cross-model selections')
   await page.getByRole('combobox', { name: '界面语言', exact: true }).first().selectOption('en')
   const after = await page.evaluate(() => ({ references: JSON.stringify(window.__input().occurrences), edits: window.__edits.length, commands: window.__commands.length }))
   check(JSON.stringify(before) === JSON.stringify(after), 'language changes must not edit the composer, alter references or start comparisons')
+  await closeSettings()
   await page.getByRole('button', { name: '发送', exact: true }).click()
   await page.getByRole('region', { name: 'Candidate A', exact: true }).waitFor()
   check(await page.locator('.ac-inline iframe').count() === 2, 'English submissions must produce the same two live preview frames')
@@ -85,13 +95,14 @@ try {
   await page.locator('.ac-inline iframe').evaluateAll(frames => frames.forEach((frame, index) => { frame.dataset.languageIdentity = 'candidate-' + index }))
   const previewInput = page.frameLocator('.ac-inline iframe').first().getByRole('searchbox')
   await previewInput.fill('retained preview input')
-  await language().selectOption('zh-CN')
+  await (await language()).selectOption('zh-CN')
   await page.getByRole('button', { name: '审查并采用 A', exact: true }).waitFor()
   check(JSON.stringify(await page.locator('.ac-inline iframe').evaluateAll(frames => frames.map(frame => frame.src))) === JSON.stringify(frameUrls), 'switching language must not restart either preview')
   check(JSON.stringify(await page.locator('.ac-inline iframe').evaluateAll(frames => frames.map(frame => frame.dataset.languageIdentity))) === JSON.stringify(['candidate-0', 'candidate-1']), 'switching language must retain the actual iframe DOM nodes')
   check(await previewInput.inputValue() === 'retained preview input', 'switching language must retain state inside the live application')
   check(await page.evaluate(() => window.__commands.length) === before.commands + 1, 'switching a running record must not create a second comparison')
   await page.getByRole('combobox', { name: '界面语言', exact: true }).first().selectOption('en')
+  await closeSettings()
 
   for (const [state, expected] of [
     ['judging', 'Interact with real pages in this conversation'],
@@ -117,7 +128,7 @@ try {
   await synthInput.fill('Keep the shorter labels')
   check(await page.getByRole('button', { name: 'Generate synthesis S', exact: true }).isEnabled()
     && (await page.locator('.ac-synthesis-panel').innerText()).includes('This uses additional model capacity.'), 'English readers see the model cost and can submit an optional preference')
-  // The conversation header is inert while this modal is open. Use the dialog's own selector.
+  // The host settings surface is inert while this modal is open. Use the dialog's own selector.
   const synthesisDialog = page.getByRole('dialog', { name: 'AgentCompare', exact: true })
   await synthesisDialog.getByRole('combobox', { name: 'Interface language', exact: true }).selectOption('zh-CN')
   check(await synthesisDialog.getByRole('textbox', { name: /综合偏好/ }).inputValue() === 'Keep the shorter labels', 'changing language preserves the open synthesis draft without making a request')
@@ -239,7 +250,7 @@ try {
   check(await page.evaluate(() => document.querySelector('[role=dialog]').contains(document.activeElement)), 'English modal keyboard focus must stay inside the dialog')
   await page.keyboard.press('Escape')
   check(await page.getByRole('dialog').count() === 0, 'English Escape behavior must close the dialog')
-  check(await page.evaluate(() => document.activeElement.matches('[data-ac-history]')), 'English close must restore the translated history entry focus')
+  check(await page.evaluate(() => document.activeElement.matches('[data-ac-settings-history]')), 'English close must restore focus to the settings entry that opened the records')
 
   // Folders outside Git and results without a page read naturally in English.
   await open('folder-start')
@@ -313,8 +324,10 @@ try {
   await open('compose')
   await showAdvanced()
   for (const [locale, name] of localized) {
-    await page.locator('.ac-header-tools .ac-language select').selectOption(locale)
+    await openSettings()
+    await page.locator('.ac-settings-page .ac-language select').selectOption(locale)
     await page.getByRole('combobox', { name, exact: true }).first().waitFor()
+    await closeSettings()
     const panel = page.locator('.ac-composer-settings')
     // Switching writing direction can move a selected button without resizing its container.
     await page.evaluate(() => document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))))
@@ -334,7 +347,9 @@ try {
     await page.screenshot({ path: path.join(output, 'composer-' + locale + '-390.png') })
   }
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.locator('.ac-header-tools .ac-language select').selectOption('en')
+  await openSettings()
+  await page.locator('.ac-settings-page .ac-language select').selectOption('en')
+  await closeSettings()
   await open('recovery')
   for (const [locale, style] of [['ru', 'Сдержанный'], ['ar', 'متحفّظ'], ['en', 'Conservative']]) {
     await page.locator('dialog[open] .ac-language select').selectOption(locale)

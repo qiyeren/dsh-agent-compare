@@ -1010,5 +1010,10 @@ export const messages: Readonly<Record<string, string>> = {
   "正在下载 {0} / {1} MB…": "Downloading {0} / {1} MB…",
   "正在下载 {0} MB…": "Downloading {0} MB…",
   "还差一步：请先在设置区点「一键安装运行环境」。草稿会保留。": "One more step: choose Install runtime in settings first. Your draft is kept.",
-  "缺少运行环境时，先在设置区一键安装，再重新验收；不重新生成。": "If the runtime is missing, install it in settings, then retry verification. Nothing is generated again."
+  "缺少运行环境时，先在设置区一键安装，再重新验收；不重新生成。": "If the runtime is missing, install it in settings, then retry verification. Nothing is generated again.",
+  "偏好设置": "Preferences",
+  "记录与帮助": "Records and help",
+  "查看以前的比较，重新打开结果、选择与采用记录。": "Review earlier comparisons and reopen their results, choices and adoption records.",
+  "了解怎样开启比较、体验各版并决定是否采用。": "Learn how to start a comparison, try each version and decide what to adopt.",
+  "当前没有打开的对话。打开或新建一个对话后，就可以试跑示例或回到输入框开启比较。": "No conversation is open. Open or start one to try the example or return to the composer and enable comparison."
 }

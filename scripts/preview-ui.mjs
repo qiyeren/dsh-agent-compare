@@ -155,7 +155,8 @@ const page = (state, theme, error) => `<!doctype html><html lang="zh-CN"><head><
 ${theme === 'dark' ? ':root{--dsw-alias-bg-base:#1b1d22;--dsw-alias-bg-layer-1:#22252b;--dsw-alias-bg-layer-2:#2a2e35;--dsw-alias-label-primary:#eceef2;--dsw-alias-label-secondary:#b4b9c3;--dsw-alias-label-tertiary:#9ca3af;--dsw-alias-border-l2:rgba(255,255,255,.09);--dsw-alias-border-l3:rgba(255,255,255,.15);--dsw-alias-interactive-bg-hover:rgba(255,255,255,.06);--dsw-alias-bg-mask-1:rgba(0,0,0,.5)}' : ''}</style>
 <script src="/vendor/react-runtime.js"></script></head><body>
 <div class="titlebar">Client harness · sample data</div><header class="header"><b>Conversation</b><span id="btn"></span><span data-conversation-header-corner style="position:fixed;right:12px;top:5px;width:28px;height:28px"><button aria-label="宿主侧栏" style="width:28px;height:28px" onclick="window.__cornerClicks=(window.__cornerClicks??0)+1">☰</button></span></header><div id="hero-options"></div>
-<main class="harness-main"><div id="chat" class="harness-chat"></div><div class="harness-composer"><div id="settings"></div><div class="harness-input"><label for="draft" class="harness-label">需求</label><textarea id="draft" aria-label="需求"></textarea><div class="harness-tools"><div id="mode"></div><button class="harness-send" id="send">发送</button></div><p id="notice" role="status"></p></div></div></main><div id="overlay"></div>
+<style>#host-settings{position:fixed;z-index:900;left:50%;top:50%;transform:translate(-50%,-50%);width:min(824px,calc(100vw - 48px));height:min(800px,calc(100vh - 48px));overflow:auto;background:var(--dsw-alias-bg-base,#f7f8fa);color:var(--dsw-alias-label-primary,#111);border:1px solid var(--dsw-alias-settings-card-stroke,#8883);border-radius:16px;box-shadow:0 24px 80px rgba(0,0,0,.22);box-sizing:border-box;padding:24px}#host-settings[hidden]{display:none}</style>
+<main class="harness-main"><div id="chat" class="harness-chat"></div><div class="harness-composer"><div id="settings"></div><div class="harness-input"><label for="draft" class="harness-label">需求</label><textarea id="draft" aria-label="需求"></textarea><div class="harness-tools"><div id="mode"></div><button class="harness-send" id="send">发送</button></div><p id="notice" role="status"></p></div></div></main><div id="host-settings" aria-label="Settings preview" hidden><div id="ac-settings-host"></div></div><div id="overlay"></div>
 <script>
 window.__harnessErrors = [];
 window.addEventListener('error', event => window.__harnessErrors.push(event.message));
@@ -362,15 +363,27 @@ window.__ModuleLoader__ = {load:({factory})=>{
   if (${JSON.stringify(error)} === 'missing-anchor') document.querySelector('[data-conversation-header-corner]')?.remove();
   const events = ${JSON.stringify(error)} === 'missing-notify' ? {} : {dispatch:()=>{if (${JSON.stringify(error)} === 'throwing-notify') throw new Error('notification unavailable');return [(sessionId,name,result)=>window.__commandAcks.push({sessionId,name,result})]}};
   let dispose=()=>{};
+  const sessionSubscribers=new Set(); let activeSession='s1';
+  const sessionCurrent={getSnapshot:()=>({key:activeSession}),subscribe:fn=>{sessionSubscribers.add(fn);return()=>sessionSubscribers.delete(fn)}};
+  window.__setActiveSession=id=>{activeSession=id;for(const fn of sessionSubscribers)fn()};
   const activate=()=>factory(require).apply({
     get:n=>n==='sessions'?{scope:()=>scope}:undefined,remote,events,effect:start=>{dispose=start()},
-    slots:{inject:(n,cb)=>cb(),register:(spec,C)=>{regs[spec.name]={spec,C};return()=>{delete regs[spec.name]}}},
+    slots:{inject:(n,cb)=>cb(),register:(spec,C)=>{regs[spec.name]={spec,C};return()=>{delete regs[spec.name]}},scope:n=>n==='session'?{current:sessionCurrent}:undefined},
   });
   activate();
   const blank=${JSON.stringify(state==='blank'||state==='blank-history')};
-  const headerRoots={normal:ReactDOM.createRoot(document.getElementById('btn')),hero:ReactDOM.createRoot(document.getElementById('hero-options'))};
-  window.__switchHeader=(sessionId,isBlank)=>{for(const [key,slot,visible]of [['normal','conversation.session.header.utilities',!isBlank],['hero','conversation.hero.options',isBlank]]){const item=regs[slot];headerRoots[key].render(visible?React.createElement(item.C,{...item.spec.inject(sessionId),key:sessionId}):null)}};
-  window.__switchHeader('s1',blank);
+  let settingsRoot;
+  const mountSettings=()=>{
+    const item=regs['settings.section'];
+    const host=document.getElementById('ac-settings-host');
+    settingsRoot=ReactDOM.createRoot(host);
+    settingsRoot.render(React.createElement(item.C,{...item.spec.inject(),close:()=>{document.getElementById('host-settings').hidden=true}}));
+  };
+  mountSettings();
+  window.__openSettings=async(sessionId)=>{if(sessionId)window.__setActiveSession(sessionId);document.getElementById('host-settings').hidden=false};
+  window.__closeSettings=()=>{document.getElementById('host-settings').hidden=true};
+  window.__settingsOpen=()=>!document.getElementById('host-settings').hidden;
+  window.__registeredSlots=()=>Object.keys(regs);
   let overlayRoot;
   const mountOverlay=()=>{
     const overlay=regs['shell.overlay'];
@@ -379,14 +392,16 @@ window.__ModuleLoader__ = {load:({factory})=>{
   };
   mountOverlay();
   const composerRoots={mode:ReactDOM.createRoot(document.getElementById('mode')),settings:ReactDOM.createRoot(document.getElementById('settings'))};
-  window.__switchComposer=(sessionId,isBlank)=>{for(const [slot,id]of [['conversation.input.left','mode'],['conversation.input.dock','settings']]){const item=regs[slot];composerRoots[id].render(React.createElement(item.C,{...item.spec.inject(sessionId),session:{blank:isBlank}}))}};
+  window.__switchComposer=(sessionId,isBlank)=>{window.__setActiveSession(sessionId);for(const [slot,id]of [['conversation.input.left','mode'],['conversation.input.dock','settings']]){const item=regs[slot];composerRoots[id].render(React.createElement(item.C,{...item.spec.inject(sessionId),session:{blank:isBlank}}))}};
   window.__switchComposer('s1',blank);
   window.__reloadComparison=async(pauseMs=0)=>{
     dispose();
     overlayRoot.unmount();
+    settingsRoot.unmount();
+    delete regs['settings.section'];
     if(pauseMs)await new Promise(resolve=>setTimeout(resolve,pauseMs));
     activate();
-    window.__switchHeader('s1',blank);
+    mountSettings();
     window.__switchComposer('s1',blank);
     mountOverlay();
   };
@@ -399,7 +414,8 @@ window.__ModuleLoader__ = {load:({factory})=>{
       observer.observe(document.body,{childList:true,subtree:true,attributes:true});
     });
     void (async()=>{
-      const button=await ready('.ac-header-btn');button.focus();button.click();
+      await window.__openSettings();
+      const button=await ready('[data-ac-settings-history]');button.focus();button.click();
       if(${JSON.stringify(state==='guide')}) {
         await ready('.ac-hrow');
         (await ready('.ac-tabs .ac-tab:last-of-type')).click();
