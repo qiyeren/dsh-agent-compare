@@ -17,7 +17,7 @@
 [![npm version](https://img.shields.io/npm/v/dsh-agent-compare?label=npm&color=3657f5&style=flat&labelColor=0b1b4f&logo=npm&logoColor=white)](https://www.npmjs.com/package/dsh-agent-compare)
 [![CI](https://img.shields.io/github/actions/workflow/status/lijiaqi-AI-Product-Manager/dsh-agent-compare/ci.yml?branch=main&label=CI&logo=github&logoColor=white&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/LICENSE)
-[![DSH 0.3.0-rc.1 + rc.2](https://img.shields.io/badge/DSH-0.3.0--rc.1%20%2B%20rc.2-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
+[![DSH 0.3.0-rc.1 + rc.2 + rc.3](https://img.shields.io/badge/DSH-0.3.0--rc.1%20%2B%20rc.2%20%2B%20rc.3-4d6bfe?style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
 <sub><a href="https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/docs/npm-total-downloads.md">مصادر الأرقام والترتيب</a></sub>
 
@@ -200,7 +200,7 @@ dsh plugin --profile web add ./dsh-agent-compare-4.0.0.tgz
 [![Source version](https://img.shields.io/github/package-json/v/lijiaqi-AI-Product-Manager/dsh-agent-compare?label=source&color=3657f5&style=flat&labelColor=0b1b4f)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 [![Node.js ^22.22.2 || ^24.15.0 || >=26.0.0](https://img.shields.io/badge/Node.js-22%20%2F%2024%20%2F%2026%2B-238636?style=flat&labelColor=0b1b4f&logo=nodedotjs&logoColor=white)](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json)
 
-- **DSH.** نطاق التوافق المعلن هو `>=0.2.1-rc.3 <0.3.0-0 || =0.3.0-rc.1 || =0.3.0-rc.2`. يقتصر الدعم من سلسلة 0.3 على الإصدارين 0.3.0-rc.1 و0.3.0-rc.2.
+- **DSH.** نطاق التوافق المعلن هو `>=0.2.1-rc.3 <0.3.0-0 || =0.3.0-rc.1 || =0.3.0-rc.2 || =0.3.0-rc.3`. يقتصر الدعم من سلسلة 0.3 على الإصدارات الثلاثة 0.3.0-rc.1 و0.3.0-rc.2 و0.3.0-rc.3.
 - **Node.js.** راجع الإصدارات المقبولة في [ملف الحزمة](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/blob/main/package.json). تحتاج الصفحات التفاعلية إلى مشروع ويب قابل للتشغيل. يمكن مقارنة الردود والملفات من دون إنشاء صفحة.
 - **خارج Git،** تبدأ كل نسخة في مجلد فارغ ولا تُنسخ إليه ملفات المشروع الحالية. احفظ النتيجة في مجلد فرعي جديد. لتعديل الملفات الموجودة فعّل Git أولًا.
 - **التكلفة.** تستهلك كل نسخة موارد النموذج، ويختلف الوقت والسعر بحسب المهمة والنموذج. يمكنك إيقاف نسخة أو المقارنة بأكملها. يبقى الاستهلاك غير معروف إن لم يرد تقرير به.
