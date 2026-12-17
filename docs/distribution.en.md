@@ -12,7 +12,7 @@ Search terms include AgentCompare, dsh-agent-compare, A|B, live previews, blind 
 
 ## Host compatibility
 
-DSH evaluates `engines.dsh` with `includePrerelease: true`. The range `>=0.2.1-rc.3 <0.3.0-0 || =0.3.0-rc.1 || =0.3.0-rc.2 || =0.3.0-rc.3` admits only 0.3.0-rc.1, 0.3.0-rc.2 and 0.3.0-rc.3 from the 0.3 line. Other prereleases and stable versions require separate verification.
+DSH evaluates `engines.dsh` with `includePrerelease: true`. The range `>=0.2.1-rc.3 <0.3.0-0 || >=0.3.0-rc.1 <0.3.1-0` admits the 0.3.0 release-candidate line from 0.3.0-rc.1 through 0.3.0 itself. Builds after 0.3.0, such as 0.3.1-rc.1 and 0.3.1, require separate verification.
 
 Admission is separate from executed acceptance. Required Windows/Linux/macOS native runtime checks pin DSH 0.2.1-rc.5 and 0.2.2-rc.1. Separately named, non-blocking `next host canary` jobs track the next channel. Each run prints the resolved host version and exercises that host's actual compatibility evaluator at the boundaries. Canary failures require investigation and are not passes; these jobs do not establish external-model or final Desktop-shell acceptance. See [CI](https://github.com/lijiaqi-AI-Product-Manager/dsh-agent-compare/actions/workflows/ci.yml) for the latest results.
 

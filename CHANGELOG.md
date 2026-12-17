@@ -2,7 +2,7 @@
 
 ## Unreleased (fork)
 
-- Add DSH 0.3.0-rc.3 alongside 0.3.0-rc.2, 0.3.0-rc.1 and the existing 0.2 range. Later 0.3 builds still need separate verification.
+- Support the DSH 0.3.0 release-candidate line from 0.3.0-rc.1 through 0.3.0 (including later 0.3.0 release candidates) alongside the existing 0.2 range. Builds after 0.3.0, such as 0.3.1-rc.1 and 0.3.1, still require separate verification.
 - Add a local decision workbench to every revealed comparison. It shows a frozen-acceptance evidence matrix (passed, failed and unknown are distinct), a file-and-check difference map, retry of retained verification failures, a small-sample-aware local selection ledger, and comparison recipes stored on this machine. Recipes restore task, routes, version count and budgets against the current conversation directory; the same-model route must still be the current model.
 - Add a manual next-round entry point: after explicitly adopting the current winner into the workspace, start incremental challengers from that baseline with a new requirement and a prototype or fuller time budget. Individual versions can still be stopped manually. Nothing is adopted, advanced or eliminated automatically.
 - Add a prompt-assisted assembly bench: choose a base version and list other candidates' files or modules. It submits an explicit provenance and conflict brief to the existing independently verified synthesis S pipeline; it is not a deterministic Git cherry-pick, and never writes to the checkout or adopts automatically.
