@@ -531,6 +531,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   const copySettings = new CopyRootSettings(location.home, DEFAULT_COPY_ROOT)
   const copyLocation = await copySettings.startup(location.home)
   if (copyLocation.fallback) ctx.logger.warn('agent-compare: custom copy root unavailable, using default store')
+  if (copyLocation.migrationWarning) ctx.logger.warn(`agent-compare: ${copyLocation.migrationWarning}`)
   const copies = new RunStore(location.home, copyLocation.root)
   const recipes = new RecipeStore(store.home)
   ctx.effect(() => ctx.on('system-prompt/assemble', (_assembly: ComparisonAssembly, context: { agent?: AgentLike; scope?: unknown; signal?: AbortSignal }, next: () => Promise<ComparisonAssembly>) => withCurrentComparisonState(context, next, {

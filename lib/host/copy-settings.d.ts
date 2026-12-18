@@ -24,9 +24,11 @@ export declare class CopyRootSettings {
     private read;
     private safeTarget;
     private write;
+    private trustedRoot;
     startup(activeHome: string): Promise<{
         root: string;
         fallback: boolean;
+        migrationWarning?: string;
     }>;
     retentionDays(): number;
     describe(): CopySettingsStatus;

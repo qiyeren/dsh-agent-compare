@@ -111,7 +111,7 @@ export function StorageSettings({ call }: { call: Call }): React.ReactElement {
       setStatus(previous => ({ settings: response.settings, lastScan: previous?.lastScan ?? null }))
       setEditing(false)
       setNotice(response.settings.restartRequired
-        ? t('副本根目录已保存为 {0}。完全退出并重启 DSH 后生效；现有副本和缓存保留在原处。', { 0: response.settings.configuredRoot })
+        ? t('副本根目录已保存为 {0}。完全退出并重启 DSH 后生效，并自动迁移现有副本和缓存。', { 0: response.settings.configuredRoot })
         : t('副本根目录已保存，当前正在使用这个目录。'))
     } catch (reason) { if (alive.current) setError((reason as Error).message) }
     finally { if (alive.current) setSaving(undefined) }
@@ -178,11 +178,11 @@ export function StorageSettings({ call }: { call: Call }): React.ReactElement {
         </div>
         <button type="button" className="ac-btn sm" disabled={!!saving || !!settings.unreadable} onClick={() => { setRootText(settings.configuredRoot); setEditing(value => !value); setError(undefined) }}>{editing ? t('取消') : t('修改')}</button>
       </div>
-      {settings.restartRequired && <p className="ac-storage-restart" role="status">{t('新目录将在完全重启 DSH 后生效，当前仍使用 {0}。旧副本和缓存不会自动搬移。', { 0: settings.root })}</p>}
+      {settings.restartRequired && <p className="ac-storage-restart" role="status">{t('新目录将在完全重启 DSH 后生效并自动迁移旧副本和缓存；当前仍使用 {0}。', { 0: settings.root })}</p>}
       {editing && !settings.unreadable && <div className="ac-storage-edit">
         <label htmlFor="ac-storage-root">{t('新的副本根目录')}</label>
         <input id="ac-storage-root" type="text" autoComplete="off" spellCheck={false} disabled={!!saving} value={rootText} onChange={event => { setRootText(event.target.value); setError(undefined) }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void saveRoot() } }} />
-        <small>{t('请输入已存在的本地空目录的绝对路径。避开项目、原记录目录和链接；运行或预览进行中时不能切换。保存后需完全重启 DSH。')}</small>
+        <small>{t('请输入已存在的本地空目录的绝对路径。避开项目、原记录目录和链接；运行或预览进行中时不能切换。保存后需完全重启 DSH，重启时会自动迁移旧副本和缓存。')}</small>
         <div className="ac-storage-actions"><button type="button" className="ac-btn sm primary" disabled={!!saving || !rootText.trim()} onClick={() => { void saveRoot() }}>{saving === 'root' ? t('正在保存…') : t('保存目录')}</button><button type="button" className="ac-btn sm" disabled={!!saving} onClick={() => { setEditing(false); setError(undefined) }}>{t('取消')}</button></div>
       </div>}
       <div className="ac-settings-divider" role="presentation" />

@@ -3,6 +3,7 @@ import os from 'node:os'
 import { randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
 import { access, lstat, mkdir, readFile, readdir, realpath, rename, unlink, writeFile } from 'node:fs/promises'
+import { hasCommittedCopyMigration, migrateCopyRoot, resumeCopyMigration } from '../core/copy-migrate.ts'
 import { tryFileLease } from '../core/file-lock.ts'
 import { pending } from './home-settings.ts'
 
@@ -29,6 +30,8 @@ interface Stored {
   next: string
   known: Entry[]
   retentionDays: number
+  /** Generated copies/caches move from the still-active root to this target on the next startup. */
+  pending?: { from: string; to: string }
 }
 export interface CopySettingsStatus {
   readonly root: string
@@ -90,6 +93,14 @@ async function writeMarker(dir: string): Promise<void> {
   await writeFile(path.join(dir, MARKER), JSON.stringify({ version: 1, plugin: 'dsh-agent-compare' }) + '\n', { flag: 'wx', mode: 0o600 })
 }
 
+/** An older release left generated directories behind when the configured root changed. */
+async function hasGeneratedData(root: string): Promise<boolean> {
+  for (const name of ['w', 'd', 'ws']) {
+    if (await lstat(path.join(root, name)).catch(() => undefined)) return true
+  }
+  return false
+}
+
 /**
  * Copy and cache storage settings. Metadata (records, patches, screenshots)
  * stays at the resolved DSH store home; only generated copies and caches
@@ -119,7 +130,10 @@ export class CopyRootSettings {
       if (data?.version !== 1 || typeof data.revision !== 'string' || typeof data.next !== 'string'
         || !Array.isArray(data.known) || !data.known.every(item => typeof item?.dir === 'string' && typeof item.identity === 'string')
         || typeof data.retentionDays !== 'number' || !Number.isInteger(data.retentionDays)
-        || data.retentionDays < 1 || data.retentionDays > MAX_RETENTION_DAYS) throw new Error(unavailable)
+        || data.retentionDays < 1 || data.retentionDays > MAX_RETENTION_DAYS
+        || data.pending !== undefined && (typeof data.pending !== 'object' || data.pending === null
+          || typeof (data.pending as { from?: unknown }).from !== 'string' || typeof (data.pending as { to?: unknown }).to !== 'string'
+          || !path.isAbsolute((data.pending as { from: string }).from) || !path.isAbsolute((data.pending as { to: string }).to))) throw new Error(unavailable)
       return data as Stored
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return initial(this.defaultRoot)
@@ -156,8 +170,18 @@ export class CopyRootSettings {
     }
   }
 
+  /** A source can be migrated only when it is this store's default home or an owned root with an intact marker. */
+  private async trustedRoot(root: string): Promise<boolean> {
+    if (samePath(root, this.activeHome)) return true
+    const known = this.data.known.find(item => samePath(item.dir, root))
+    if (!known) return false
+    try {
+      return known.identity === await identityOf(root) && await markerState(root) === 'valid'
+    } catch { return false }
+  }
+
   /** Resolve the copy root for this host lifetime. A missing destination keeps the full store usable. */
-  async startup(activeHome: string): Promise<{ root: string; fallback: boolean }> {
+  async startup(activeHome: string): Promise<{ root: string; fallback: boolean; migrationWarning?: string }> {
     this.activeHome = path.resolve(activeHome)
     this.activeRoot = this.activeHome
     this.fallback = false
@@ -169,30 +193,71 @@ export class CopyRootSettings {
       this.unreadable = this.file
       return { root: this.activeRoot, fallback: true }
     }
-    if (!this.data.next) return { root: this.activeRoot, fallback: false }
+    let target: string | undefined
     try {
-      const target = await this.safeTarget(this.data.next)
-      const known = this.data.known.find(item => samePath(item.dir, target))
-      const identity = await identityOf(target)
-      if (known) {
-        if (known.identity !== identity || await markerState(target) !== 'valid') throw new Error(unavailable)
-        this.activeRoot = target
-        return { root: this.activeRoot, fallback: false }
+      target = this.data.next ? await this.safeTarget(this.data.next) : this.activeHome
+      if (this.data.next && target) {
+        const known = this.data.known.find(item => samePath(item.dir, target!))
+        const identity = await identityOf(target)
+        if (known) {
+          if (known.identity !== identity || await markerState(target) !== 'valid') throw new Error(unavailable)
+        } else {
+          // A deployment may seed the initial operator-selected root. Claim it once,
+          // only while it is empty (or already carries our own marker).
+          const marker = await markerState(target)
+          if (marker === 'bad' || marker === 'missing' && (await readdir(target)).length) throw new Error(unavailable)
+          if (marker === 'missing') await writeMarker(target)
+          const next = { ...this.data, known: [...this.data.known, { dir: target, identity }], revision: randomUUID() }
+          await this.write(next)
+          this.data = next
+        }
       }
-      // A deployment may seed the initial operator-selected root. Claim it once,
-      // only while it is empty (or already carries our own marker).
-      const marker = await markerState(target)
-      if (marker === 'bad' || marker === 'missing' && (await readdir(target)).length) throw new Error(unavailable)
-      if (marker === 'missing') await writeMarker(target)
-      const next = { ...this.data, known: [...this.data.known, { dir: target, identity }], revision: randomUUID() }
-      await this.write(next)
-      this.data = next
+      // Earlier releases changed the configured root without moving anything.
+      // Adopt that residual store once, but only into a still-clean destination;
+      // never overwrite copies created after an earlier manual restart.
+      if (!this.data.pending && this.data.next && target && !samePath(target, this.activeHome)
+        && !await hasGeneratedData(target) && await hasGeneratedData(this.activeHome)) {
+        const next = { ...this.data, pending: { from: this.activeRoot, to: target }, revision: randomUUID() }
+        await this.write(next)
+        this.data = next
+      }
+      const migration = this.data.pending
+      if (migration) {
+        if (!samePath(migration.to, target) || samePath(migration.from, target)
+          || !await this.trustedRoot(migration.from)) throw new Error(unavailable)
+        this.activeRoot = migration.from
+        const warning = await migrateCopyRoot({
+          from: migration.from,
+          to: target,
+          home: this.activeHome,
+          activate: async () => {
+            const cleared = structuredClone(this.data)
+            delete cleared.pending
+            cleared.revision = randomUUID()
+            await this.write(cleared)
+            this.data = cleared
+          },
+        })
+        this.activeRoot = target
+        return { root: this.activeRoot, fallback: false, ...(warning ? { migrationWarning: warning } : {}) }
+      }
+      const warning = await resumeCopyMigration(this.activeHome, target)
       this.activeRoot = target
-      return { root: this.activeRoot, fallback: false }
-    } catch {
-      this.activeRoot = this.activeHome
-      this.fallback = true
-      return { root: this.activeRoot, fallback: true }
+      return { root: this.activeRoot, fallback: false, ...(warning ? { migrationWarning: warning } : {}) }
+    } catch (error) {
+      // After the durable commit marker, the authoritative copy is the target.
+      // Report a disk problem instead of silently starting against the old root
+      // while records or Git administration may already have been published.
+      if (target && await hasCommittedCopyMigration(target).catch(() => false)) throw error
+      const old = this.data.pending?.from
+      const retained = old && await this.trustedRoot(old).catch(() => false) ? path.resolve(old) : this.activeHome
+      this.activeRoot = retained
+      this.fallback = samePath(retained, this.activeHome)
+      return {
+        root: this.activeRoot,
+        fallback: this.fallback,
+        ...(this.data.pending ? { migrationWarning: `副本自动迁移未完成，仍使用原目录：${(error as Error).message}` } : {}),
+      }
     }
   }
 
@@ -206,13 +271,13 @@ export class CopyRootSettings {
       home: this.activeHome,
       retentionDays: this.data.retentionDays,
       revision: this.data.revision,
-      restartRequired: !this.fallback && !!this.data.next && !samePath(this.data.next, this.activeRoot),
+      restartRequired: !this.fallback && !samePath(configuredRoot, this.activeRoot),
       fallback: this.fallback,
       ...(this.unreadable ? { unreadable: this.unreadable } : {}),
     }
   }
 
-  /** Explicit change: the next host lifetime switches roots. Existing copies and caches are not moved. */
+  /** Explicit change: the next host lifetime switches roots and migrates generated copies and caches. */
   async save(input: { root?: unknown; retentionDays?: unknown; revision?: unknown }, signal: AbortSignal): Promise<CopySettingsStatus> {
     if (this.unreadable) throw new Error(broken)
     if (typeof input.revision !== 'string') throw new Error(changed)
@@ -237,7 +302,8 @@ export class CopyRootSettings {
           if (!samePath(resolved, this.activeHome)) target = resolved
         }
         const previous = next.next || this.activeHome
-        if (!samePath(target || this.activeHome, previous) && await pending(this.activeHome)) throw new Error(inUse)
+        const configuredTarget = target || this.activeHome
+        if (!samePath(configuredTarget, previous) && await pending(this.activeHome)) throw new Error(inUse)
         if (target) {
           const known = next.known.find(item => samePath(item.dir, target))
           const identity = await identityOf(target)
@@ -251,6 +317,8 @@ export class CopyRootSettings {
           }
         }
         next.next = target
+        if (samePath(configuredTarget, this.activeRoot)) delete next.pending
+        else next.pending = { from: this.activeRoot, to: configuredTarget }
       }
       next.revision = randomUUID()
       signal.throwIfAborted()
