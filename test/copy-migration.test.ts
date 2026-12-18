@@ -12,8 +12,7 @@ import { tmp } from './fixture.ts'
 const OWNER_A = 'a'.repeat(24), OWNER_B = 'b'.repeat(24)
 const RUN_ID = '0a1b2c3d'
 
-async function sourceRepo(): Promise<{ repo: string; head: string }> {
-  const repo = await tmp('ac-migrate-repo')
+async function sourceRepo(repo: string): Promise<{ repo: string; head: string }> {
   await git(repo, ['init', '-q', '-b', 'main'])
   await git(repo, ['config', 'user.name', 'Fixture'])
   await git(repo, ['config', 'user.email', 'fixture@example.invalid'])
@@ -28,7 +27,11 @@ async function populate(home: string, from: string, seed = true) {
     const seeded = new CopyRootSettings(home, from)
     expect(await seeded.startup(home)).toEqual({ root: path.resolve(from), fallback: false })
   }
-  const { repo, head } = await sourceRepo()
+  // Real comparisons keep the main repository under ws/<runId>, beside d and
+  // w. Git worktree administration therefore moves together with that repo.
+  const repo = path.join(from, 'ws', RUN_ID)
+  await mkdir(repo, { recursive: true })
+  const { head } = await sourceRepo(repo)
   const record = fixtureRecord(RUN_ID)
   record.task = `Migration stays independent from ${from}`
   const store = new RunStore(home, from)
@@ -82,6 +85,7 @@ describe('automatic generated-copy migration', () => {
     const migrated = (await new RunStore(home, to).load(RUN_ID))!
     expect(migrated.rev).toBe(before.rev + 1)
     expect(migrated.task).toBe(before.task)
+    const migratedRepo = path.join(to, 'ws', RUN_ID)
     for (const [index, candidate] of migrated.candidates.entries()) {
       const original = before.candidates[index]!
       const owner = owners.get(candidate.label)!
@@ -89,8 +93,9 @@ describe('automatic generated-copy migration', () => {
       expect(await readFile(path.join(candidate.dir!, 'page.txt'), 'utf8')).toBe(`candidate ${candidate.label}\n`)
       expect(candidate.patchFile).toBe(original.patchFile)
       expect(existsSync(candidate.patchFile!)).toBe(true)
-      await ownedWorktreeAdmin(repo, candidate.dir!, owner)
-      expect(await ownedCopyTree(candidate.dir!, { repo, owner })).toMatch(/^[0-9a-f]{40}$/)
+      await ownedWorktreeAdmin(migratedRepo, candidate.dir!, owner)
+      expect(await ownedCopyTree(candidate.dir!, { repo: migratedRepo, owner })).toMatch(/^[0-9a-f]{40}$/)
+      expect((await git(candidate.dir!, ['status', '--porcelain'])).trim()).toMatch(/^M\s+page\.txt$/)
     }
 
     // Another full lifetime finds no pending transaction and leaves the record alone.
@@ -110,6 +115,9 @@ describe('automatic generated-copy migration', () => {
     const committed = (await new RunStore(home, to).load(RUN_ID))!
     expect(committed.rev).toBe(before.rev + 1)
     expect(committed.candidates.every(candidate => candidate.dir!.startsWith(to))).toBe(true)
+    // Simulate losing the old volume before the resumed cleanup ran. Repair
+    // must locate the new admin from the already-committed copy alone.
+    for (const name of ['w', 'd', 'ws']) await rm(path.join(from, name), { recursive: true, force: true })
 
     const settings = new CopyRootSettings(home, from)
     expect(await settings.startup(home)).toEqual({ root: path.resolve(to), fallback: false })
@@ -206,11 +214,14 @@ describe('automatic generated-copy migration', () => {
       candidate.patchFile = path.join(from, 'a', RUN_ID, `${candidate.label}.patch`)
     }
     record.adoption = { rehearsal: { dir: path.join(from, 'w', RUN_ID, 'rehearsal'), reused: false, tree: 'f'.repeat(40) } } as never
+    record.baseline.repoRoot = path.join(from, 'ws', RUN_ID)
     record.task = `${from}/w/readme stays text`
     const snapshot = structuredClone(record), next = remapRunRecord(record, from, to)
     expect(record).toEqual(snapshot)
     expect(next.candidates[0]).toMatchObject({ dir: path.join(to, 'w', RUN_ID, 'A'), preview: { cwd: path.join(to, 'ws', RUN_ID) }, patchFile: record.candidates[0]!.patchFile })
     expect(next.adoption?.rehearsal?.dir).toBe(path.join(to, 'w', RUN_ID, 'rehearsal'))
+    expect(next.baseline.repoRoot).toBe(path.join(to, 'ws', RUN_ID))
+    expect(record.baseline.repoRoot).toBe(path.join(from, 'ws', RUN_ID))
     expect(next.task).toBe(record.task)
     expect(next.candidates[1]!.dir).toBe(path.join(to, 'w', RUN_ID, 'B'))
   })

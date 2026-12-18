@@ -53,6 +53,8 @@ export function remapRunRecord(record: RunRecord, from: string, to: string): Run
       if (cwd !== undefined) (candidate.preview as { cwd: string }).cwd = cwd
     }
   }
+  const repoRoot = move(next.baseline.repoRoot)
+  if (repoRoot !== undefined) (next.baseline as { repoRoot: string }).repoRoot = repoRoot
   const rehearsal = next.adoption?.rehearsal
   if (rehearsal) {
     const dir = move(rehearsal.dir)
@@ -201,25 +203,26 @@ async function planGitRepairs(from: string, to: string): Promise<GitRepair[]> {
       if (!marker.isFile() || marker.isSymbolicLink()) throw new Error('副本的 Git 指针不是普通文件，未迁移')
       const pointer = /^gitdir: ([^\r\n]+)\r?\n?$/.exec((await regularText(pointerFile)).text)?.[1]
       if (!pointer) throw new Error('副本缺少有效的 Git 目录指针，未迁移')
-      const adminFromNew = path.resolve(newDir, pointer), adminFromOld = path.resolve(oldDir, pointer)
-      let admin: string | undefined
-      const candidates = [adminFromNew, adminFromOld].filter((candidate, index, all) =>
-        all.findIndex(other => samePath(candidate, other)) === index)
-      for (const candidate of candidates) {
-        const info = await lstat(candidate).catch(() => undefined)
-        if (!info?.isDirectory() || info.isSymbolicLink()) continue
-        let mark: { runId?: unknown; label?: unknown; token?: unknown }
-        try {
-          const markText = (await regularText(path.join(candidate, OWNER_FILE), 4096)).text
-          mark = JSON.parse(markText)
-        } catch { continue }
-        // A relative pointer can resolve to an unrelated directory in the new
-        // root. Only an admin carrying this exact run, label and token is ours.
-        if (mark.runId !== run.name || mark.label !== child.name || typeof mark.token !== 'string' || !/^[0-9a-f]{24}$/.test(mark.token)) continue
-        admin = candidate
-        break
+      // The repository under ws moved with the run. An absolute pointer still
+      // names the old volume, so relocate it into the new root before opening
+      // the admin directory; resolving it against newDir would follow the old
+      // path and edit (or miss) the source repository instead.
+      const relocatedAdmin = generatedPath(from, pointer)
+      const expectedAdmin = path.join(to, 'ws', run.name, '.git', 'worktrees', child.name)
+      const admin = relocatedAdmin ? path.join(to, relocatedAdmin) : path.resolve(newDir, pointer)
+      // Only this run's own worktree admin is a valid repair target, including
+      // when resuming after the old root has already been cleaned up.
+      if (!samePath(admin, expectedAdmin)) throw new Error('副本的 Git 管理目录不在迁移后的仓库内，未迁移')
+      const adminInfo = await lstat(admin).catch(() => undefined)
+      if (!adminInfo?.isDirectory() || adminInfo.isSymbolicLink()) throw new Error('找不到迁移后的副本 Git 管理目录，未迁移')
+      let mark: { runId?: unknown; label?: unknown; token?: unknown }
+      try {
+        mark = JSON.parse((await regularText(path.join(admin, OWNER_FILE), 4096)).text)
+      } catch { throw new Error('迁移后的副本 Git 管理目录缺少所有权标记，未迁移') }
+      // Only an admin carrying this exact run, label and token is ours.
+      if (mark.runId !== run.name || mark.label !== child.name || typeof mark.token !== 'string' || !/^[0-9a-f]{24}$/.test(mark.token)) {
+        throw new Error('找不到带匹配所有权标记的副本 Git 管理目录，未迁移')
       }
-      if (!admin) throw new Error('找不到带匹配所有权标记的副本 Git 管理目录，未迁移')
       const adminKey = process.platform === 'win32' ? admin.toLowerCase() : admin
       if (seen.has(adminKey)) throw new Error('多个副本指向同一个 Git 管理目录，未迁移')
       seen.add(adminKey)
