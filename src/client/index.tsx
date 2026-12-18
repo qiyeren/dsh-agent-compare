@@ -170,7 +170,7 @@ function returnToComposer(sessionId: string): void {
   if (openSession) { focusComposerOnClose = sessionId; setOpen(undefined) }
   else inputShell(sessionId)?.focus?.()
 }
-interface AbPreferences { enabled: boolean; mode: 'same-model' | 'cross-model'; generationMinutes: number; tokenBudget?: number; models: Route[]; versions?: number; styles?: StyleChoice[]; crossStyle?: StyleChoice; blind?: boolean; exampleKind?: 'quick' | 'full'; windowsProcessCompat?: 'auto' | 'off'; contextMode?: ContextMode; contextTurns?: number }
+interface AbPreferences { enabled: boolean; mode: 'same-model' | 'cross-model'; generationMinutes: number; tokenBudget?: number; models: Route[]; versions?: number; styles?: StyleChoice[]; crossStyle?: StyleChoice; blind?: boolean; exampleKind?: 'quick' | 'full'; windowsProcessCompat?: 'auto' | 'off'; contextMode?: ContextMode; contextTurns?: number; dismissedRunId?: string }
 const versionsOf = (p: AbPreferences): number => Math.min(MAX_VERSIONS, Math.max(MIN_VERSIONS, p.versions ?? MIN_VERSIONS))
 /** Saved settings with a new number of versions: styles and model slots follow. */
 function withVersions(p: AbPreferences, versions: number): AbPreferences {
@@ -178,7 +178,7 @@ function withVersions(p: AbPreferences, versions: number): AbPreferences {
   return { ...p, versions, styles: stylesFor(versions, p.styles), models }
 }
 /** Selected messages stay in this conversation's composer memory until submission. */
-interface AbMode { preferences: AbPreferences; version: number; loaded: boolean; loading: boolean; collapsed: boolean; saving: number; runId?: string; refreshVersion?: number; dismissedRunId?: string; autoCollapsedRunId?: string; contextSelection: SelectedMessage[]; error?: string; saveError?: string; submitError?: string; pending: Promise<void>; listeners: Set<() => void> }
+interface AbMode { preferences: AbPreferences; version: number; loaded: boolean; loading: boolean; collapsed: boolean; saving: number; runId?: string; refreshVersion?: number; dismissedRunId?: string; pendingDismissedRunId?: string; pendingDismissedChanges?: Partial<AbPreferences>; autoCollapsedRunId?: string; contextSelection: SelectedMessage[]; error?: string; saveError?: string; submitError?: string; pending: Promise<void>; listeners: Set<() => void> }
 const modes = new Map<string, AbMode>()
 const registeredShells = new WeakSet<InputShell>()
 function modeFor(sessionId: string): AbMode {
@@ -199,7 +199,8 @@ function savedPreferences(value: unknown): AbPreferences {
     preferences.models.length > MAX_VERSIONS || preferences.models.some(route => !route || typeof route !== 'object' || Array.isArray(route)) ||
     (preferences.versions !== undefined && (!Number.isSafeInteger(preferences.versions) || preferences.versions < MIN_VERSIONS || preferences.versions > MAX_VERSIONS)) ||
     (preferences.styles !== undefined && (!Array.isArray(preferences.styles) || !preferences.styles.every(isStyle))) ||
-    (preferences.crossStyle !== undefined && !isStyle(preferences.crossStyle))) {
+    (preferences.crossStyle !== undefined && !isStyle(preferences.crossStyle)) ||
+    (preferences.dismissedRunId !== undefined && !/^[a-f0-9]{8}$/.test(preferences.dismissedRunId))) {
     throw new Error("保存的比较设置无法读取。")
   }
   return preferences
@@ -208,8 +209,19 @@ async function loadMode(sessionId: string): Promise<void> {
   const mode = modeFor(sessionId)
   if (mode.loading) return
   mode.loading = true; delete mode.error; publishMode(mode)
-  try { mode.preferences = savedPreferences(await call('preferences', { sessionId })); mode.loaded = true }
-  catch (e) { mode.error = (e as Error).message }
+  try {
+    mode.preferences = savedPreferences(await call('preferences', { sessionId }))
+    mode.loaded = true
+    if (!mode.pendingDismissedRunId) mode.dismissedRunId = mode.preferences.dismissedRunId
+    // A close clicked while settings were still loading must still survive a reload.
+    const dismissedRunId = mode.pendingDismissedRunId
+    if (dismissedRunId) {
+      const changes = mode.pendingDismissedChanges ?? {}
+      delete mode.pendingDismissedRunId
+      delete mode.pendingDismissedChanges
+      saveMode(sessionId, { ...mode.preferences, ...changes, dismissedRunId })
+    }
+  } catch (e) { mode.error = (e as Error).message }
   finally { mode.loading = false; publishMode(mode) }
 }
 function saveMode(sessionId: string, next: AbPreferences): void {
@@ -233,6 +245,15 @@ function saveMode(sessionId: string, next: AbPreferences): void {
   mode.pending = pending
   publishMode(mode)
   void pending.catch(() => {})
+}
+/** Dismiss this run's resident bar for the conversation and persist that choice in the conversation's settings. */
+function dismissRun(sessionId: string, runId: string, changes: Partial<AbPreferences> = {}): void {
+  const mode = modeFor(sessionId)
+  mode.dismissedRunId = runId
+  if (mode.loaded) { saveMode(sessionId, { ...mode.preferences, ...changes, dismissedRunId: runId }); return }
+  mode.pendingDismissedRunId = runId
+  mode.pendingDismissedChanges = changes
+  publishMode(mode)
 }
 function useAbMode(sessionId: string | undefined): AbMode {
   const mode = modeFor(sessionId ?? '')
@@ -781,11 +802,16 @@ function ComposerDockState({ sessionId, session }: { sessionId: string; session?
     }
     setCollapsed(false)
   }
+  const closeResult = (): void => {
+    if (!runId) return
+    dismissRun(sessionId, runId)
+    setCollapsed(true)
+  }
   return <>
     {(runId || mode.preferences.enabled) && <div {...interfaceDirection()} className="ac-root ac-notice-root"><Styles /><StaleBackendNotice call={call} /></div>}
     {capabilityError && <div {...interfaceDirection()} className="ac-root"><Styles /><div className="ac-feedback ac-prerequisite" role="alert"><span><Diagnostic text={capabilityError} /></span><div className="ac-prerequisite-actions"><button className="ac-text-btn" onClick={() => { void loadMode(sessionId) }}>{t("重新检查接口")}</button><button className="ac-text-btn" onClick={() => setOpen(sessionId)}>{t("比较记录")}</button></div></div></div>}
     {runId && <section {...interfaceDirection()} className="ac-root ac-conversation-run" aria-label={t("本对话的 A|B 结果")}><Styles /><RunRing />
-      {collapsed && <div className="ac-conversation-run-head"><b>{t("本次比较")}</b><span className="ac-meta">{runId}</span><span className="ac-spacer" /><button className="ac-text-btn" onClick={() => setOpen(sessionId)}>{t("记录与教程")}</button><button className="ac-text-btn" onClick={expandResult}>{t("展开结果")}</button></div>}
+      {collapsed && <div className="ac-conversation-run-head"><b>{t("本次比较")}</b><span className="ac-meta">{runId}</span><span className="ac-spacer" /><button className="ac-text-btn" onClick={() => setOpen(sessionId)}>{t("记录与教程")}</button><button className="ac-text-btn" onClick={expandResult}>{t("展开结果")}</button><button className="ac-icon-btn ac-conversation-run-close" onClick={closeResult} aria-label={t("关闭本次比较")} title={t("关闭本次比较")}><IconClose /></button></div>}
       <div className="ac-conversation-run-scroll" hidden={collapsed}><RunView key={runId} runId={runId} sessionId={sessionId} compact {...(latest?.runId === runId ? { initial: latest } : {})} onExpand={() => setOpen(sessionId, runId)} onCollapse={() => setCollapsed(true)} /></div>
     </section>}
     {error && (blank || mode.preferences.enabled || mode.refreshVersion) ? <div {...interfaceDirection()} className="ac-root"><div className="ac-feedback" role="alert"><span>{t("读取比较记录失败：")}<Diagnostic text={error} /></span></div></div> : null}
@@ -1400,8 +1426,7 @@ function RunView({ runId, sessionId, initial, compact, onDone, onExpand, onColla
   const continueConversation = sessionId ? (): void => {
     if (!leaveMode(sessionId)) { setErr(t("消息正在提交，请等它结束后继续对话。")); return }
     const mode = modeFor(sessionId)
-    mode.dismissedRunId = runId
-    saveMode(sessionId, { ...mode.preferences, enabled: false })
+    dismissRun(sessionId, runId, { enabled: false })
     returnToComposer(sessionId)
   } : undefined
   const previewHosts = run.candidates.filter(c => c.previewUrl).map(c => { try { return new URL(c.previewUrl!).hostname } catch { return '' } })

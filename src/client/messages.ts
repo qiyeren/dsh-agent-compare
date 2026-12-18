@@ -369,6 +369,7 @@ export const messages: Readonly<Record<string, string>> = {
   "本次比较": "This comparison",
   "记录与教程": "Records and tutorial",
   "展开结果": "Expand results",
+  "关闭本次比较": "Close this comparison",
   "读取比较记录失败：": "Could not load comparison records: ",
   "觉得有用？": "Found it useful? ",
   "给项目点个 Star": "Star the project",

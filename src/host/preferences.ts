@@ -26,6 +26,8 @@ export interface AbPreferences {
   readonly contextMode?: ConversationContextMode
   /** Exchanges included by `recent`. */
   readonly contextTurns?: number
+  /** A resident result bar the user closed for this conversation. It stays out of the way on reload. */
+  readonly dismissedRunId?: string
 }
 
 export type ConversationContextMode = 'none' | 'recent' | 'selected'
@@ -70,6 +72,7 @@ export function parsePreferences(value: unknown): AbPreferences {
   if (p.windowsProcessCompat !== undefined && p.windowsProcessCompat !== 'auto' && p.windowsProcessCompat !== 'off') throw new Error('Windows 进程兼容设置无效')
   if (p.contextMode !== undefined && p.contextMode !== 'none' && p.contextMode !== 'recent' && p.contextMode !== 'selected') throw new Error('主对话上下文设置无效')
   if (p.contextTurns !== undefined && !(CONTEXT_TURNS as readonly unknown[]).includes(p.contextTurns)) throw new Error('主对话上下文轮数无效')
+  if (p.dismissedRunId !== undefined && (typeof p.dismissedRunId !== 'string' || !/^[a-f0-9]{8}$/.test(p.dismissedRunId))) throw new Error('已关闭的比较记录无效')
   if (!Array.isArray(p.models) || p.models.length < MIN_CANDIDATES || p.models.length > MAX_CANDIDATES) throw new Error(`模型设置需要 ${MIN_CANDIDATES} 到 ${MAX_CANDIDATES} 个位置`)
   const models = p.models.map((value: unknown): AgentRoute => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('模型设置无效')
@@ -94,7 +97,7 @@ export function parsePreferences(value: unknown): AbPreferences {
     ...(styles === undefined ? {} : { styles }),
     ...(crossStyle === undefined ? {} : { crossStyle }),
     ...(p.blind === undefined ? {} : { blind: p.blind as boolean }),
-    ...(p.exampleKind === undefined ? {} : { exampleKind: p.exampleKind as 'quick' | 'full' }), ...(p.windowsProcessCompat === undefined ? {} : { windowsProcessCompat: p.windowsProcessCompat as 'auto' | 'off' }), ...(p.contextMode === undefined ? {} : { contextMode: p.contextMode as ConversationContextMode }), ...(p.contextTurns === undefined ? {} : { contextTurns: p.contextTurns as number }),
+    ...(p.exampleKind === undefined ? {} : { exampleKind: p.exampleKind as 'quick' | 'full' }), ...(p.windowsProcessCompat === undefined ? {} : { windowsProcessCompat: p.windowsProcessCompat as 'auto' | 'off' }), ...(p.contextMode === undefined ? {} : { contextMode: p.contextMode as ConversationContextMode }), ...(p.contextTurns === undefined ? {} : { contextTurns: p.contextTurns as number }), ...(p.dismissedRunId === undefined ? {} : { dismissedRunId: p.dismissedRunId as string }),
   }
 }
 

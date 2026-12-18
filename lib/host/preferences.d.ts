@@ -15,6 +15,7 @@ export interface AbPreferences {
     readonly blind?: boolean;
     readonly contextMode?: ConversationContextMode;
     readonly contextTurns?: number;
+    readonly dismissedRunId?: string;
 }
 export type ConversationContextMode = 'none' | 'recent' | 'selected';
 export declare const CONTEXT_TURNS: readonly [1, 3, 6, 10];

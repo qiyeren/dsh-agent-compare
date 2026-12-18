@@ -327,6 +327,7 @@
   "本次比较": ["今回の比較","이번 비교","Esta comparación","Esta comparação","Cette comparaison","Dieser Vergleich","Bu karşılaştırma","Это сравнение","المقارنة الحالية"],
   "记录与教程": ["履歴とガイド","기록 및 가이드","Historial y guía","Histórico e guia","Historique et guide","Verlauf und Anleitung","Geçmiş ve kılavuz","История и обучение","السجل والدليل"],
   "展开结果": ["結果を開く","결과 펼치기","Ver resultados","Ver resultados","Voir les résultats","Ergebnisse zeigen","Sonuçları göster","Развернуть результаты","توسيع النتائج"],
+  "关闭本次比较": ["この比較を閉じる","이 비교 닫기","Cerrar esta comparación","Fechar esta comparação","Fermer cette comparaison","Diesen Vergleich schließen","Bu karşılaştırmayı kapat","Закрыть это сравнение","إغلاق هذه المقارنة"],
   "读取比较记录失败：": ["比較履歴の読込失敗： ","비교 기록 로드 실패: ","Error al cargar historial: ","Falha ao carregar histórico: ","Erreur de chargement de l’historique : ","Verlauf nicht geladen: ","Geçmiş yüklenemedi: ","Не удалось загрузить историю сравнений: ","تعذّرت قراءة سجل المقارنات: "],
   "觉得有用？": ["役立ちましたか？ ","도움이 됐나요? ","¿Te resultó útil? ","Foi útil? ","Utile ? ","Hilfreich? ","Faydalı mı? ","Пригодилось? ","هل أفادك؟ "],
   "给项目点个 Star": ["Star を付ける","프로젝트에 별 주기","Dar una estrella","Dar uma estrela","Ajouter une étoile","Stern vergeben","Projeye yıldız ver","Поставить звезду проекту","امنح المشروع نجمة على GitHub"],

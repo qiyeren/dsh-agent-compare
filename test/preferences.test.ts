@@ -32,6 +32,17 @@ describe('conversation comparison preferences', () => {
     expect((await first.load('s2')).windowsProcessCompat).toBeUndefined()
   })
 
+  it('keeps a closed resident comparison per conversation and rejects malformed run ids', async () => {
+    const root = await tmp('ac-dismissed-preferences'), first = new PreferencesStore(new RunStore(root))
+    const value = { ...defaultPreferences(), dismissedRunId: 'abc00002' }
+    await first.save('s1', value)
+    expect(await new PreferencesStore(new RunStore(root)).load('s1')).toEqual(value)
+    expect((await first.load('s2')).dismissedRunId).toBeUndefined()
+    expect((await first.load('s1')).dismissedRunId).toBe('abc00002')
+    expect(parsePreferences({ ...defaultPreferences(), dismissedRunId: undefined }).dismissedRunId).toBeUndefined()
+    for (const dismissedRunId of ['', 'ABC00002', 'abc0000', 'g0000000', 'abc00002 ', 123, ['abc00002']]) expect(() => parsePreferences({ ...defaultPreferences(), dismissedRunId })).toThrow(/已关闭的比较记录/)
+  })
+
   it('waits for an admitted save across store instances without blocking another conversation', async () => {
     const root = await tmp('ac-preferences-read-order'), writer = new RunStore(root)
     const entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>()
