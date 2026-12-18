@@ -13,7 +13,7 @@ const changed = '目录设置已变化，请重新打开设置。'
 type Entry = { dir: string; identity: string }
 const inUse = '请先结束运行和预览，并处理未完成的恢复，再切换副本目录。'
 
-async function pending(home: string): Promise<boolean> {
+export async function pending(home: string): Promise<boolean> {
   return (await new RunStore(home).list()).some(r =>
     ['running','adopting','recovery'].includes(r.state) ||
     (r.adoption && ['rehearsing','writing','reverting','needs-recovery'].includes(r.adoption.state)) ||

@@ -1,4 +1,6 @@
 import { HomeSettings } from './home-settings.ts'
+import { CopyRootSettings, DEFAULT_COPY_ROOT } from './copy-settings.ts'
+import { CopyRetention } from './copy-retention.ts'
 /**
  * DeepSeek Harness Host half of AgentCompare.
  *
@@ -526,12 +528,16 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   const location = await locations.startup()
   if (location.fallback) ctx.logger.warn('agent-compare: copy location unavailable, using default store')
   const store = new RunStore(location.home)
+  const copySettings = new CopyRootSettings(location.home, DEFAULT_COPY_ROOT)
+  const copyLocation = await copySettings.startup(location.home)
+  if (copyLocation.fallback) ctx.logger.warn('agent-compare: custom copy root unavailable, using default store')
+  const copies = new RunStore(location.home, copyLocation.root)
   const recipes = new RecipeStore(store.home)
   ctx.effect(() => ctx.on('system-prompt/assemble', (_assembly: ComparisonAssembly, context: { agent?: AgentLike; scope?: unknown; signal?: AbortSignal }, next: () => Promise<ComparisonAssembly>) => withCurrentComparisonState(context, next, {
     latest: async sessionId => (await store.list()).filter(record => record.sessionId === sessionId).sort((a, b) => b.updatedAt - a.updatedAt || b.rev - a.rev)[0],
     warn: message => ctx.logger.warn(message),
   })), 'agent-compare: current state in scoped prompt assembly')
-  const preferences = new PreferencesStore(store, defaultPreferences(config.generationMinutes ?? 30))
+  const preferences = new PreferencesStore(copies, defaultPreferences(config.generationMinutes ?? 30))
   // Each milestone of a run becomes one model-facing note in its conversation,
   // so the conversation remembers what was compared, chosen and adopted. The
   // note enters the conversation's own next step (see StepMemory).
@@ -546,7 +552,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   })), 'agent-compare: comparison notes in conversation steps')
   const bundledPnpm = (): ManagedPnpm | undefined => (ctx.get('profileContext') as { packageManager?: ManagedPnpm } | undefined)?.packageManager
   const comparer = new Comparer({
-    store,
+    store: copies,
     runner,
     version,
     prepareProjectProcess: createProjectProcess(() => ctx.get('sandbox') as ProjectSandbox | undefined, undefined, undefined, bundledPnpm, 'auto', () => managedNodeForCommands(store.home)),
@@ -577,6 +583,7 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
   ctx.effect(() => () => comparer.dispose(), 'agent-compare: stop previews and candidates')
   const recovered = await comparer.recover()
   if (recovered.length > 0) ctx.logger.info(`agent-compare: settled ${recovered.length} unfinished run(s) after restart`)
+  const retention = new CopyRetention(copies, copySettings, comparer)
 
   const repoFor = async (agent: AgentLike, signal: AbortSignal): Promise<string> => {
     const wd = (agent.ctx.get('workingDirectory') ?? ctx.get('workingDirectory')) as WorkingDirectory | undefined
@@ -765,6 +772,38 @@ export async function apply(ctx: HostCtx, config: Config = {}): Promise<void> {
     // The resolved root of records, patches and copies; the copy-space panel
     // shows it so a configured `home` can be checked against the real copies.
     async home() { return { home: store.home } },
+    /** Copy/cache storage and retention settings. Records and screenshots stay at the original store. */
+    async storageStatus() {
+      return { settings: copySettings.describe(), lastScan: retention.lastScan() }
+    },
+    async storageSave(b, signal) {
+      try {
+        return { settings: await copySettings.save({ root: b.root, retentionDays: b.retentionDays, revision: b.revision }, signal) }
+      } catch (error) {
+        if (signal.aborted) throw error
+        const message = (error as Error).message
+        throw new HttpError(/变化|请先结束|正在执行/.test(message) ? 409 : 400, message)
+      }
+    },
+    async storageScan(_b, signal) {
+      try {
+        return { settings: copySettings.describe(), scan: await retention.scan(signal) }
+      } catch (error) {
+        if (signal.aborted) throw error
+        const message = (error as Error).message
+        throw new HttpError(/正在执行/.test(message) ? 409 : 500, message)
+      }
+    },
+    /** Explicitly confirmed deletion from a reviewed storage scan. */
+    async storageCleanup(b, signal) {
+      try {
+        return await retention.cleanup(b.items, signal)
+      } catch (error) {
+        if (signal.aborted) throw error
+        const message = (error as Error).message
+        throw new HttpError(/变化|正在执行/.test(message) ? 409 : 400, message)
+      }
+    },
     async location(b, signal) {
       const agent = await agentFor(b, signal)
       signal.throwIfAborted()

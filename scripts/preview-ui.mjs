@@ -264,6 +264,39 @@ window.fetch = async (url, init) => {
   }
   if (m[1] === 'installNode') { window.__nodeStart = Date.now(); await new Promise(resolve => setTimeout(resolve, 2500)); window.__nodeInstalled = true; return Response.json({ ok: true, value: { version: '24.23.0' } }) }
   const runtimeMissing = ${JSON.stringify(error === 'runtime-missing')} && !window.__nodeInstalled;
+  if (m[1].startsWith('storage')) {
+    const mock = window.__storageMock ||= {
+      rev: 1, scans: 0, lastScan: null,
+      settings: { root: 'D:/AgentCompareData/copy-root', configuredRoot: 'D:/AgentCompareData/copy-root', home: 'C:/Users/demo/.dsh/agent-compare', retentionDays: 90, revision: 'storage-1', restartRequired: false, fallback: false },
+      items: [
+        { runId: 'aa11bb22', task: '导出报表布局', state: 'revealed', ageDays: 120, bytes: 5242880, copyBytes: 4194304, cacheBytes: 1048576, labels: ['A', 'B'], token: 'a'.repeat(64) },
+        { runId: 'cc33dd44', task: '缓存回收', state: 'revealed', ageDays: 100, bytes: 2048, copyBytes: 0, cacheBytes: 2048, labels: [], token: 'b'.repeat(64) },
+      ],
+      deferred: [{ runId: 'ee55ff66', task: '仍在使用的比较', state: 'running', ageDays: 95, reason: '比较仍在运行' }],
+    };
+    const scan = () => ({ version: 1, id: 'storage-scan-' + (++mock.scans), scannedAt: Date.now(), retentionDays: mock.settings.retentionDays, items: mock.items, deferred: mock.deferred, bytes: mock.items.reduce((sum, item) => sum + item.bytes, 0) });
+    if (m[1] === 'storageStatus') return Response.json({ ok: true, value: { settings: mock.settings, lastScan: mock.lastScan } });
+    if (m[1] === 'storageScan') { mock.lastScan = scan(); return Response.json({ ok: true, value: { settings: mock.settings, scan: mock.lastScan } }); }
+    if (m[1] === 'storageSave') {
+      if (body.revision !== mock.settings.revision) return Response.json({ ok: false, error: '副本设置已变化，请重新打开设置。' }, { status: 409 });
+      const settings = { ...mock.settings, revision: 'storage-' + (++mock.rev) };
+      if (body.retentionDays !== undefined) settings.retentionDays = body.retentionDays;
+      if (body.root !== undefined) { settings.configuredRoot = body.root; settings.restartRequired = body.root !== settings.root; }
+      mock.settings = settings;
+      return Response.json({ ok: true, value: { settings } });
+    }
+    if (m[1] === 'storageCleanup') {
+      const cleaned = [], failed = [];
+      for (const wanted of body.items ?? []) {
+        const found = mock.items.find(item => item.runId === wanted.runId);
+        if (!found || found.token !== wanted.token) { failed.push({ runId: wanted.runId, error: '清单或副本已变化，尚未删除这一项。请重新扫描后确认。' }); continue; }
+        if (wanted.runId === 'cc33dd44') { failed.push({ runId: wanted.runId, error: '缓存目录在确认后发生变化，已跳过删除。' }); mock.items = mock.items.map(item => item.runId === wanted.runId ? { ...item, token: 'c'.repeat(64) } : item); continue; }
+        mock.items = mock.items.filter(item => item.runId !== wanted.runId); cleaned.push({ runId: wanted.runId, ok: true, bytes: found.bytes });
+      }
+      mock.lastScan = scan();
+      return Response.json({ ok: true, value: { cleaned, failed, scan: mock.lastScan } });
+    }
+  }
   let value = m[1] === 'latest' ? listHistory(body).runs[0] ?? null
     : m[1] === 'list' ? listHistory(body)
     : m[1] === 'candidateFile' ? {path:body.path,size:42,binary:false,text:'# '+body.path+'\\nprint(len(open("notes.txt").read().split()))\\n',truncated:false}

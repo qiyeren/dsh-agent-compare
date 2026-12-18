@@ -1,3 +1,4 @@
+export declare function pending(home: string): Promise<boolean>;
 export declare class HomeSettings {
     private readonly base;
     private readonly fixed;

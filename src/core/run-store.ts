@@ -61,15 +61,22 @@ export class RunStore {
   private historyCacheBytes = 0
   readonly runsDir: string
   readonly worktreesDir: string
+  readonly warmDepsDir: string
+  readonly workspacesDir: string
   readonly artifactsDir: string
   readonly locksDir: string
   readonly examplesDir: string
   readonly home: string
+  /** Generated copies, private workspaces and dependency caches may live on another local drive. */
+  readonly copyRoot: string
 
-  constructor(home: string = defaultHome()) {
+  constructor(home: string = defaultHome(), copyRoot: string = home) {
     this.home = home = path.resolve(home)
+    this.copyRoot = copyRoot = path.resolve(copyRoot)
     this.runsDir = path.join(home, 'runs')
-    this.worktreesDir = path.join(home, 'w')
+    this.worktreesDir = path.join(copyRoot, 'w')
+    this.warmDepsDir = path.join(copyRoot, 'd')
+    this.workspacesDir = path.join(copyRoot, 'ws')
     this.artifactsDir = path.join(home, 'a')
     this.locksDir = path.join(home, 'locks')
     this.examplesDir = path.join(home, 'examples')
@@ -94,13 +101,13 @@ export class RunStore {
   /** Dependencies installed for a run while its versions generate; removed when verification ends. */
   warmDeps(runId: string): string {
     requireRunId(runId)
-    return path.join(this.home, 'd', runId)
+    return path.join(this.warmDepsDir, runId)
   }
 
   /** The private repository of a run that started from a folder outside Git. */
   workspace(runId: string): string {
     requireRunId(runId)
-    return path.join(this.home, 'ws', runId)
+    return path.join(this.workspacesDir, runId)
   }
 
   /**

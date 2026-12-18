@@ -1,4 +1,4 @@
-import { LocationControl } from './location.js'
+import { StorageSettings } from './storage.js'
 /**
  * Comparison controls and two live candidates belong in the conversation.
  * The settings page opens history and guidance. Labels stay A/B until a choice.
@@ -728,7 +728,6 @@ function ComposerSettings({ sessionId, session, onExpand }: { sessionId: string;
         <button className="ac-btn sm" disabled={busy || !mode.loaded || setup?.capabilities?.ok === false || !clientSupport(sessionId).canExecute || (p.mode === 'cross-model' ? !validPair : !setup?.current.model)} onClick={() => { void example() }}>{busy ? t("正在创建示例…") : t("试跑内置示例")}</button>
       </div>
       {setup?.projectProcess?.platform === 'win32' && setup.projectProcess.windowsCompatControl && <WindowsProcessControl mode={p.windowsProcessCompat} disabled={busy || !mode.loaded} onChange={windowsProcessCompat => saveMode(sessionId, { ...p, windowsProcessCompat })} />}
-      <LocationControl key={sessionId} sessionId={sessionId} call={call}/>
       <div className="ac-settings-foot"><span>{t("到时验收已写的改动 · 各版分别消耗用量 · 示例也使用真实模型，生成耗时随模型与环境变化 · ")}{mode.saving ? t("正在保存设置…") : mode.saveError ? t("等待重试保存") : mode.loaded ? t("设置已保存在此对话") : null}</span>{(p.exampleKind ?? 'quick') === 'quick' && <ExampleTimingEvidence />}</div>
     </div>
     </>}
@@ -1818,6 +1817,7 @@ function AgentCompareSettings({ close }: { close?: () => void }): React.ReactEle
           </div>
         </div>
       </section>
+      <StorageSettings call={call} />
       <section className="ac-settings-group" aria-label={t("记录与帮助")}>
         <h3 className="ac-settings-group-title">{t("记录与帮助")}</h3>
         <div className="ac-settings-card">

@@ -25,11 +25,14 @@ export declare class RunStore {
     private historyCacheBytes;
     readonly runsDir: string;
     readonly worktreesDir: string;
+    readonly warmDepsDir: string;
+    readonly workspacesDir: string;
     readonly artifactsDir: string;
     readonly locksDir: string;
     readonly examplesDir: string;
     readonly home: string;
-    constructor(home?: string);
+    readonly copyRoot: string;
+    constructor(home?: string, copyRoot?: string);
     file(runId: string): string;
     artifacts(runId: string): string;
     copies(runId: string): string;
